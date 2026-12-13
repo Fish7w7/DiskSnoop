@@ -5,6 +5,7 @@ const path = require("node:path");
 const os = require("node:os");
 const vm = require("node:vm");
 const { createRequire } = require("node:module");
+const { pathToFileURL } = require("node:url");
 const {
   languageFromSystemLocale,
   resolveInitialLanguage
@@ -68,6 +69,7 @@ async function startMain(directory, systemLanguage) {
   const display = { id: 1, workArea: { x: 0, y: 0, width: 1440, height: 900 } };
   let bootQuery;
   let initialize;
+  let createdWindow;
   const electron = {
     app: {
       commandLine: { appendSwitch() {} },
@@ -75,10 +77,15 @@ async function startMain(directory, systemLanguage) {
       setAppUserModelId() {},
       whenReady: () => ({ then(callback) { initialize = callback; } }),
       on() {},
+      requestSingleInstanceLock: () => true,
       getPath: () => directory,
       getPreferredSystemLanguages: () => [systemLanguage]
     },
     BrowserWindow: class {
+      constructor() {
+        this.webContents = {};
+        createdWindow = this;
+      }
       setIcon() {}
       setBackgroundColor() {}
       isDestroyed() { return false; }
@@ -96,11 +103,13 @@ async function startMain(directory, systemLanguage) {
     require: (id) => id === "electron" ? electron : createRequire(mainFile)(id)
   });
   await initialize();
+  const rendererUrl = pathToFileURL(path.resolve(__dirname, "../src/renderer/index.html")).href;
+  const event = { sender: createdWindow.webContents, senderFrame: { url: `${rendererUrl}?bootLanguage=en-US`, parent: null } };
   return {
     bootQuery,
-    getSettings: () => handlers.get("settings:get")(),
-    saveSettings: (value) => handlers.get("settings:save")(null, value),
-    resetSettings: () => handlers.get("settings:reset")()
+    getSettings: () => handlers.get("settings:get")(event),
+    saveSettings: (value) => handlers.get("settings:save")(event, value),
+    resetSettings: () => handlers.get("settings:reset")(event)
   };
 }
 
@@ -157,8 +166,10 @@ function startRenderer(main, staleLanguage = "pt-BR") {
     NodeFilter: { SHOW_TEXT: 4 },
     setTimeout: (callback) => callback()
   });
-  for (const [, inlineScript] of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) {
-    vm.runInContext(inlineScript, context);
+  // index.html has no inline scripts (Content Security Policy); run its boot scripts in order.
+  for (const bootScript of ["boot-theme-init.js", "boot-status.js"]) {
+    assert.match(html, new RegExp(`<script src="\\./${bootScript.replace(".", "\\.")}"></script>`));
+    runScript(path.resolve(__dirname, "../src/renderer", bootScript), context);
   }
   const bootText = status.textContent;
   runScript(candidateSpaceFile, context);

@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, shell, dialog, clipboard, nativeTheme, nativeImage, screen } = require("electron");
+const { app, BrowserWindow, ipcMain: electronIpcMain, shell, dialog, clipboard, nativeTheme, nativeImage, screen } = require("electron");
 const path = require("node:path");
 const fs = require("node:fs/promises");
 const fscb = require("node:fs");
@@ -19,8 +19,36 @@ const {
 const { resolveBootBackground, resolveBootThemePreference } = require("./boot-theme");
 const { createTaskbarBadgeController } = require("./taskbar-badge");
 const { isSupportedLanguage, resolveInitialLanguage } = require("./system-language");
+const { createSyncRootDetector, syncRootRelation } = require("./sync-roots");
+const {
+  createSenderValidator,
+  guardIpcMain,
+  isBoundedString,
+  isLocalPath,
+  isPlainObject,
+  isRecordId,
+  sanitizeDrive,
+  sanitizeSettingsPatch
+} = require("./ipc-guard");
+const {
+  MAX_CHECKSUM_BYTES,
+  MAX_REDIRECTS,
+  findChecksumAsset,
+  isAllowedUpdateUrl,
+  sha256File,
+  verifyDownloadedFile
+} = require("./update-integrity");
 const candidateSpace = require("../renderer/candidate-space");
-const { statIdentity } = require("../scanner/cleanup-context");
+const { protectedContext, statIdentity } = require("../scanner/cleanup-context");
+const {
+  OBJECT_FIELDS,
+  completeLinkedRestore,
+  deletionState,
+  discardInterruptedCopy,
+  finishedRestore,
+  matchesIdentity,
+  treeFootprint
+} = require("./quarantine-recovery");
 const { verifiedReportItem, validateLiveSource, validateQuarantinedItem, validateRestoreDestination, assertCurrentIdentity, removeQuarantinedTree } = require("./quarantine-source");
 const {
   MIN_WINDOW_WIDTH,
@@ -66,6 +94,16 @@ const paths = {
   icon: path.join(__dirname, "..", "assets", "app-icon.ico"),
   badgeScanComplete: path.join(__dirname, "..", "assets", "badge-scan-complete.png")
 };
+
+// Every IPC channel goes through this sender check: only the main frame of
+// DiskSnoop's window, showing the bundled index.html, is trusted.
+const isTrustedSender = createSenderValidator({
+  rendererPath: paths.renderer,
+  getWebContents: () => (mainWindow && !mainWindow.isDestroyed() ? mainWindow.webContents : null)
+});
+const ipcMain = guardIpcMain(electronIpcMain, isTrustedSender, {
+  onRejected: (channel) => console.warn(`DiskSnoop rejected IPC from an untrusted sender: ${channel}`)
+});
 
 function dataFile(name) {
   return path.join(app.getPath("userData"), name);
@@ -254,6 +292,28 @@ const installedAppsInventory = createInstalledAppsInventory({ runPowerShell });
 const authenticodeVerifier = createAuthenticodeVerifier({ runPowerShell });
 const diskHealthService = createDiskHealthService({ runPowerShell });
 const recheckPathsElevated = createElevatedRechecker({ app, execFile });
+const syncRootDetector = createSyncRootDetector({ runPowerShell });
+
+function withTimeout(promise, timeoutMs, fallback) {
+  let timer;
+  return Promise.race([
+    Promise.resolve(promise).catch(() => fallback),
+    new Promise((resolve) => { timer = setTimeout(() => resolve(fallback), timeoutMs); })
+  ]).finally(() => clearTimeout(timer));
+}
+
+// Conservative: an item is readable/movable only when the sync folders were
+// identified and the item is neither inside nor around one of them.
+async function assertOutsideSyncRoots(itemPath, { kind = "directory" } = {}) {
+  const detection = await withTimeout(syncRootDetector.detect(), 15000, syncRootDetector.current());
+  if (!detection.reliable) {
+    throw new Error("Não foi possível confirmar quais pastas são sincronizadas com a nuvem. Para não excluir arquivos da nuvem por engano, a movimentação fica bloqueada até essa verificação funcionar.");
+  }
+  const relation = syncRootRelation(itemPath, detection.roots);
+  if (relation === "inside" || (relation === "contains" && kind === "directory")) {
+    throw new Error("Item em pasta sincronizada com a nuvem. Mover para a quarentena excluiria o conteúdo da nuvem; use o próprio aplicativo de sincronização.");
+  }
+}
 
 async function getDrives() {
   if (process.platform !== "win32") {
@@ -356,6 +416,7 @@ async function validateQuarantineSource(item, quarantineRoot) {
   const source = verifiedReportItem(snapshot?.result, item.path);
   if (!source) throw new Error("Item protegido, de alto risco ou sem verificação atual. Revise o local ou faça um novo scan.");
   assertNotInternalPath(source.path, quarantineRoot);
+  await assertOutsideSyncRoots(source.path, { kind: source.kind });
 
   const inventory = await installedAppsInventory.load();
   const installed = installedLocations(inventory.apps).some((installLocation) => {
@@ -506,6 +567,32 @@ function ensureUniqueQuarantineIds(records) {
   return changed;
 }
 
+// Same conditions as a normal restore: trusted quarantine folder and an
+// original path the app is allowed to restore to.
+async function restoreRecoveryAllowed(record) {
+  if (!record.originalPath) return false;
+  try {
+    await assertSafeQuarantineRecord(record);
+    assertNotInternalPath(record.originalPath, path.dirname(record.quarantinePath));
+  } catch {
+    return false;
+  }
+  return !(isSensitiveWindowsPath(record.originalPath) && !isProtectedAppDataPath(record.originalPath));
+}
+
+// Recovery steps never throw: a step that cannot be proven safe leaves the
+// record as it is.
+async function attemptRecovery(kind, record, step) {
+  try {
+    const done = await step();
+    if (done) await appendAuditEntry("quarantine-recovery", { kind, originalPath: record.originalPath || "", quarantinePath: record.quarantinePath || "" }).catch(() => {});
+    return done;
+  } catch (error) {
+    await appendAuditEntry("quarantine-recovery", { kind, result: "skipped", quarantinePath: record.quarantinePath || "", error: error.message }).catch(() => {});
+    return false;
+  }
+}
+
 async function syncedQuarantine() {
   const records = await listQuarantine();
   let changed = ensureUniqueQuarantineIds(records);
@@ -528,7 +615,16 @@ async function syncedQuarantine() {
     if (target === undefined) continue;
     if (record.status === "Movimentação pendente") {
       const source = await inspectEntry(record.originalPath);
-      if (source === undefined || (source && target)) continue;
+      if (source === undefined) continue;
+      if (source && target) {
+        // Cross-volume copy interrupted before the source was removed.
+        if (await attemptRecovery("discard-interrupted-copy", record, async () =>
+          discardInterruptedCopy(record, { allowed: () => restoreRecoveryAllowed(record) }))) {
+          records.splice(records.indexOf(record), 1);
+          changed = true;
+        }
+        continue;
+      }
       if (source) records.splice(records.indexOf(record), 1);
       else if (target) {
         const identity = statIdentity(target);
@@ -541,6 +637,41 @@ async function syncedQuarantine() {
         record.status = "Arquivo ausente";
         record.missingAt = new Date().toISOString();
       }
+      changed = true;
+      continue;
+    }
+    if (record.status === "Em quarentena" && record.deletionStartedAt) {
+      // Permanent deletion that was started and maybe interrupted.
+      const state = await deletionState(record).catch(() => "partial");
+      if (state === "done") {
+        record.status = "Excluido permanentemente";
+        record.deletedAt = new Date().toISOString();
+        record.recoveredDeletion = true;
+        changed = true;
+      } else if (state === "untouched") {
+        delete record.deletionStartedAt;
+        delete record.deletionIdentity;
+        delete record.deletionFootprint;
+        changed = true;
+      }
+      continue;
+    }
+    if (record.status === "Em quarentena" && target && record.originalPath) {
+      // Restore interrupted after the hard link: both names, same file.
+      if (await attemptRecovery("complete-linked-restore", record, async () =>
+        completeLinkedRestore(record, { allowed: () => restoreRecoveryAllowed(record) }))) {
+        record.status = "Restaurado";
+        record.restoredAt = new Date().toISOString();
+        record.recoveredRestore = true;
+        changed = true;
+        continue;
+      }
+    }
+    if (record.status === "Em quarentena" && !target && await finishedRestore(record).catch(() => false)) {
+      // The restore finished on disk; only the record was not saved.
+      record.status = "Restaurado";
+      record.restoredAt = new Date().toISOString();
+      record.recoveredRestore = true;
       changed = true;
       continue;
     }
@@ -769,45 +900,80 @@ async function getUpdateState() {
   return next;
 }
 
-async function saveUpdateState(patch) {
-  const next = { ...(await getUpdateState()), ...patch };
-  await writeJson("update-state.json", next);
-  send("update:state", next);
-  return next;
+// Writes are serialized: download progress is saved without waiting, and an
+// unordered read-modify-write could overwrite the final "downloaded" state
+// (and with it the integrity record) with an older one.
+let updateStateQueue = Promise.resolve();
+function saveUpdateState(patch) {
+  const task = updateStateQueue.then(async () => {
+    const next = { ...(await getUpdateState()), ...patch };
+    await writeJsonAtomically("update-state.json", next);
+    send("update:state", next);
+    return next;
+  });
+  updateStateQueue = task.catch(() => {});
+  return task;
 }
 
-function requestJson(url) {
+// Update traffic only goes to GitHub over HTTPS, with a bounded redirect chain.
+function assertUpdateUrl(url) {
+  if (!isAllowedUpdateUrl(url)) throw new Error("A atualização apontou para um endereço não permitido. Baixe manualmente pela página de releases.");
+}
+
+function requestText(url, { accept = "", maxBytes = 8 * 1024 * 1024, redirects = 0, timeout = 15000 } = {}) {
   return new Promise((resolve, reject) => {
+    try {
+      assertUpdateUrl(url);
+    } catch (error) {
+      reject(error);
+      return;
+    }
     const request = https.get(url, {
-      headers: {
-        "User-Agent": "DiskSnoop",
-        "Accept": "application/vnd.github+json"
-      },
-      timeout: 15000
+      headers: { "User-Agent": "DiskSnoop", ...(accept && { Accept: accept }) },
+      timeout
     }, (response) => {
       if (response.statusCode >= 300 && response.statusCode < 400 && response.headers.location) {
         response.resume();
-        requestJson(response.headers.location).then(resolve, reject);
+        if (redirects >= MAX_REDIRECTS) {
+          reject(new Error("Redirecionamentos demais ao consultar o GitHub."));
+          return;
+        }
+        const next = new URL(response.headers.location, url).href;
+        requestText(next, { accept, maxBytes, redirects: redirects + 1, timeout }).then(resolve, reject);
         return;
       }
       let raw = "";
+      let received = 0;
       response.setEncoding("utf8");
-      response.on("data", (chunk) => { raw += chunk; });
+      response.on("data", (chunk) => {
+        received += Buffer.byteLength(chunk);
+        if (received > maxBytes) {
+          request.destroy(new Error("A resposta do GitHub excedeu o tamanho esperado."));
+          return;
+        }
+        raw += chunk;
+      });
+      response.on("aborted", () => reject(new Error("A resposta do GitHub foi interrompida.")));
       response.on("end", () => {
         if (response.statusCode < 200 || response.statusCode >= 300) {
           reject(new Error(`GitHub respondeu com status ${response.statusCode}.`));
           return;
         }
-        try {
-          resolve(JSON.parse(raw));
-        } catch {
-          reject(new Error("A resposta de releases veio em formato invalido."));
-        }
+        resolve(raw);
       });
     });
     request.on("timeout", () => request.destroy(Object.assign(new Error("Tempo esgotado ao verificar atualizacao."), { code: "ETIMEDOUT" })));
     request.on("error", reject);
   });
+}
+
+async function requestJson(url) {
+  const raw = await requestText(url, { accept: "application/vnd.github+json" });
+  try {
+    return JSON.parse(raw);
+  } catch {
+    throw new Error("A resposta de releases veio em formato invalido.");
+  }
 }
 
 function selectWindowsAsset(release) {
@@ -842,7 +1008,8 @@ function normalizeRelease(release) {
     publishedAt: release?.published_at || "",
     prerelease: Boolean(release?.prerelease),
     body: release?.body || "",
-    asset: selectWindowsAsset(release)
+    asset: selectWindowsAsset(release),
+    checksumAsset: findChecksumAsset(release?.assets)
   };
 }
 
@@ -1025,7 +1192,9 @@ async function checkForUpdates({ manual = false } = {}) {
       asset: latest.asset ? {
         name: latest.asset.name,
         size: latest.asset.size || 0,
-        url: latest.asset.browser_download_url
+        url: latest.asset.browser_download_url,
+        checksumName: latest.checksumAsset?.name || "",
+        checksumUrl: latest.checksumAsset?.browser_download_url || ""
       } : null,
       downloaded: null,
       progress: 0,
@@ -1050,11 +1219,21 @@ async function checkForUpdates({ manual = false } = {}) {
 
 function downloadFile(url, destination) {
   return new Promise((resolve, reject) => {
-    const start = (targetUrl) => {
+    const start = (targetUrl, redirects = 0) => {
+      try {
+        assertUpdateUrl(targetUrl);
+      } catch (error) {
+        reject(error);
+        return;
+      }
       const request = https.get(targetUrl, { headers: { "User-Agent": "DiskSnoop" }, timeout: 30000 }, (response) => {
         if (response.statusCode >= 300 && response.statusCode < 400 && response.headers.location) {
           response.resume();
-          start(response.headers.location);
+          if (redirects >= MAX_REDIRECTS) {
+            reject(new Error("Redirecionamentos demais durante o download."));
+            return;
+          }
+          start(new URL(response.headers.location, targetUrl).href, redirects + 1);
           return;
         }
         if (response.statusCode < 200 || response.statusCode >= 300) {
@@ -1074,6 +1253,10 @@ function downloadFile(url, destination) {
               saveUpdateState({ status: "downloading", progress }).catch(() => {});
             }
           }
+        });
+        response.on("aborted", () => {
+          stream.destroy();
+          reject(new Error("O download foi interrompido antes de terminar."));
         });
         response.pipe(stream);
         stream.on("finish", () => stream.close(resolve));
@@ -1116,7 +1299,20 @@ async function downloadUpdate() {
   await fs.rm(tempDestination, { force: true }).catch(() => {});
   await saveUpdateState({ status: "downloading", progress: 0, downloaded: null, error: "" });
   try {
+    if (!asset.checksumUrl) {
+      throw new Error("A release não publica o checksum SHA-256 deste arquivo. Por segurança, baixe a atualização manualmente pela página de releases.");
+    }
+    const checksumText = await requestText(asset.checksumUrl, { maxBytes: MAX_CHECKSUM_BYTES });
     await downloadFile(asset.url, tempDestination);
+    // Integrity check only: it proves the file matches the release's checksum
+    // list, not who published the release.
+    const integrity = await verifyDownloadedFile({
+      filePath: tempDestination,
+      assetName: asset.name,
+      expectedSize: asset.size,
+      checksumText
+    });
+    await fs.rm(destination, { force: true });
     await fs.rename(tempDestination, destination);
     return saveUpdateState({
       status: "downloaded",
@@ -1124,7 +1320,8 @@ async function downloadUpdate() {
       downloaded: {
         path: destination,
         name: fileName,
-        downloadedAt: new Date().toISOString()
+        downloadedAt: new Date().toISOString(),
+        integrity: { ...integrity, verifiedAt: new Date().toISOString() }
       },
       error: ""
     });
@@ -1217,6 +1414,14 @@ async function createWindow() {
       preload: path.join(__dirname, "preload.js"),
       contextIsolation: true,
       nodeIntegration: false,
+      nodeIntegrationInWorker: false,
+      nodeIntegrationInSubFrames: false,
+      sandbox: true,
+      webSecurity: true,
+      allowRunningInsecureContent: false,
+      webviewTag: false,
+      navigateOnDragDrop: false,
+      spellcheck: false,
       devTools: process.env.DISKSNOOP_DEVTOOLS === "1"
     }
   });
@@ -1244,8 +1449,52 @@ async function createWindow() {
   await mainWindow.loadFile(paths.renderer, { query: { bootTheme, bootLanguage: savedSettings.language } });
 }
 
+function isRendererUrl(url) {
+  return isTrustedSender({
+    sender: mainWindow?.webContents,
+    senderFrame: { url, parent: null }
+  });
+}
+
+// Applied to every web contents the app creates: the window may only show the
+// bundled page; it never navigates, opens windows, embeds webviews or gets
+// browser permissions (camera, notifications, geolocation...).
+const hardenedSessions = new WeakSet();
+app.on("web-contents-created", (_event, contents) => {
+  contents.on("will-navigate", (event, url) => {
+    if (!isRendererUrl(url)) event.preventDefault();
+  });
+  contents.on("will-redirect", (event, url) => {
+    if (!isRendererUrl(url)) event.preventDefault();
+  });
+  contents.on("will-attach-webview", (event) => event.preventDefault());
+  contents.setWindowOpenHandler(() => ({ action: "deny" }));
+  const contentSession = contents.session;
+  if (contentSession && !hardenedSessions.has(contentSession)) {
+    hardenedSessions.add(contentSession);
+    contentSession.setPermissionRequestHandler((_webContents, _permission, callback) => callback(false));
+    contentSession.setPermissionCheckHandler(() => false);
+  }
+});
+
 const elevatedRecheckMode = parseElevatedRecheckArgs(process.argv);
-if (elevatedRecheckMode) {
+// The elevated recheck is a separate, short-lived process of this same app; it
+// must not compete for the single-instance lock held by the visible window.
+const hasInstanceLock = elevatedRecheckMode ? true : app.requestSingleInstanceLock();
+if (!hasInstanceLock) {
+  app.quit();
+} else if (!elevatedRecheckMode) {
+  app.on("second-instance", () => {
+    if (!mainWindow || mainWindow.isDestroyed()) return;
+    if (mainWindow.isMinimized()) mainWindow.restore();
+    mainWindow.show();
+    mainWindow.focus();
+  });
+}
+
+if (!hasInstanceLock) {
+  // A second instance only hands focus to the first one and exits.
+} else if (elevatedRecheckMode) {
   app.whenReady().then(async () => {
     try {
       if (!validateHandoffPaths(elevatedRecheckMode.requestFile, elevatedRecheckMode.resultFile, app.getPath("userData"))) {
@@ -1267,14 +1516,15 @@ app.on("window-all-closed", () => {
 });
 
 app.on("activate", () => {
-  if (BrowserWindow.getAllWindows().length === 0) createWindow();
+  if (hasInstanceLock && !elevatedRecheckMode && BrowserWindow.getAllWindows().length === 0) createWindow();
 });
 
 ipcMain.handle("drives:list", async () => getDrives());
 ipcMain.handle("disk:health", async (_event, driveLetter) => diskHealthService.get(driveLetter));
 ipcMain.handle("access:recheckElevated", async (_event, pathsToRecheck = []) => {
   try {
-    return ipcOk(await recheckPathsElevated(pathsToRecheck));
+    if (!Array.isArray(pathsToRecheck)) throw new Error("Lista de caminhos inválida.");
+    return ipcOk(await recheckPathsElevated(pathsToRecheck.filter(isLocalPath)));
   } catch (error) {
     return ipcError(error);
   }
@@ -1298,6 +1548,8 @@ ipcMain.handle("taskbar:testBadge", async () => {
   return shown;
 });
 ipcMain.handle("settings:get", async () => getSettings());
+// Values the main process computes for each scan; never accepted from the renderer.
+const RESERVED_SETTING_KEYS = ["installedRoots", "syncRoots", "syncRootsReliable", "appInventoryReliable"];
 let settingsSaveQueue = Promise.resolve();
 
 function queueSettingsSave(save) {
@@ -1306,7 +1558,11 @@ function queueSettingsSave(save) {
   return result;
 }
 
-ipcMain.handle("settings:save", (_event, nextSettings) => queueSettingsSave(async () => {
+ipcMain.handle("settings:save", (_event, requestedSettings) => queueSettingsSave(async () => {
+  const nextSettings = sanitizeSettingsPatch(requestedSettings, defaultSettings, RESERVED_SETTING_KEYS);
+  if (Object.hasOwn(nextSettings, "quarantinePath") && nextSettings.quarantinePath && !isLocalPath(nextSettings.quarantinePath)) {
+    delete nextSettings.quarantinePath;
+  }
   const current = await getSettings();
   const settings = {
     ...current,
@@ -1356,6 +1612,7 @@ ipcMain.handle("history:clear", () => queueQuarantineAction(async () => {
   }
 }));
 ipcMain.handle("scan:snapshot", async (_event, id) => {
+  if (!isRecordId(String(id ?? ""))) return null;
   const snapshot = await findScanSnapshot(id);
   return snapshot?.result || null;
 });
@@ -1391,6 +1648,15 @@ ipcMain.handle("update:openDownloaded", async () => {
   if (!updateState.downloaded?.path || !fscb.existsSync(updateState.downloaded.path)) {
     throw new Error("Arquivo baixado nao encontrado.");
   }
+  // The executable is hashed again right before it runs, so a file replaced
+  // after the download (or downloaded by 1.14.0 without a check) never opens.
+  const integrity = updateState.downloaded.integrity;
+  const updatesDir = path.join(app.getPath("userData"), "Updates");
+  if (!integrity?.verified || !/^[a-f0-9]{64}$/.test(String(integrity.sha256 || ""))
+    || !sameOrInsidePath(updateState.downloaded.path, updatesDir)
+    || await sha256File(updateState.downloaded.path).catch(() => "") !== integrity.sha256) {
+    throw new Error("Não foi possível confirmar a integridade do arquivo baixado. Baixe a atualização novamente.");
+  }
   const result = await shell.openPath(updateState.downloaded.path);
   return result ? { ok: false, error: result } : { ok: true };
 });
@@ -1420,6 +1686,7 @@ ipcMain.handle("quarantine:list", () => queueQuarantineAction(syncedQuarantine))
 
 ipcMain.handle("path:listContents", async (_event, targetPath) => {
   if (!targetPath) return ipcError(new Error("Caminho ausente."));
+  if (!isLocalPath(targetPath)) return ipcError(new Error("Caminho inválido: use um caminho local."));
   try {
     let listPath = targetPath;
     const targetStat = await fs.lstat(targetPath);
@@ -1455,6 +1722,7 @@ ipcMain.handle("path:listContents", async (_event, targetPath) => {
 
 ipcMain.handle("path:measureSize", async (_event, targetPath) => {
   if (!targetPath) return ipcError(new Error("Caminho ausente."));
+  if (!isLocalPath(targetPath)) return ipcError(new Error("Caminho inválido: use um caminho local."));
   const result = await measurePath(targetPath);
   if (!result.accessible) return ipcError(new Error(`Não foi possível calcular o tamanho: ${result.error || "UNKNOWN"}`));
   return ipcOk(result);
@@ -1463,35 +1731,53 @@ ipcMain.handle("path:measureSize", async (_event, targetPath) => {
 ipcMain.handle("path:existsMany", async (_event, targetPaths = []) => {
   const paths = Array.isArray(targetPaths) ? targetPaths : [];
   const unique = [...new Set(paths.map((item) => String(item || "")).filter(Boolean))].slice(0, 2500);
-  return Object.fromEntries(unique.map((itemPath) => [itemPath, fscb.existsSync(itemPath)]));
+  return Object.fromEntries(unique.map((itemPath) => [itemPath, isLocalPath(itemPath) && fscb.existsSync(itemPath)]));
 });
 
+// Malformed paths are answered with the conservative value ("protected").
 ipcMain.on("path:isProtected", (event, targetPath) => {
-  event.returnValue = isSensitiveWindowsPath(targetPath);
+  event.returnValue = !isLocalPath(targetPath) || isSensitiveWindowsPath(targetPath);
 });
 
 ipcMain.on("path:protection", (event, targetPath) => {
-  event.returnValue = pathProtection(targetPath);
+  event.returnValue = isLocalPath(targetPath)
+    ? pathProtection(targetPath)
+    : { protected: true, code: "invalid-path", label: "Componente protegido", reason: "Caminho fora do formato esperado." };
 });
 
 ipcMain.on("path:deletionRisk", (event, targetPath) => {
-  event.returnValue = isElevatedDeletionRisk({ originalPath: targetPath });
+  event.returnValue = !isLocalPath(targetPath) || isElevatedDeletionRisk({ originalPath: targetPath });
 });
 
 ipcMain.handle("apps:listInstalled", async () => installedAppsInventory.load());
 
 ipcMain.handle("clipboard:writeText", async (_event, text) => {
   try {
-    clipboard.writeText(String(text || ""));
+    if (typeof text !== "string" || text.length > 4 * 1024 * 1024) throw new Error("Texto inválido para a área de transferência.");
+    clipboard.writeText(text);
     return ipcOk(true);
   } catch (error) {
     return ipcError(error);
   }
 });
 
+// Runs the sync folder detection again without restarting the app. Only the
+// outcome goes back to the renderer; the protection itself cannot be turned off.
+ipcMain.handle("sync:redetect", async () => {
+  const detection = await withTimeout(syncRootDetector.detect({ force: true }), 20000, { reliable: false, roots: [] });
+  return ipcOk({ reliable: detection.reliable === true, roots: detection.roots.length });
+});
+
 ipcMain.handle("signature:verify", async (_event, filePath) => {
   try {
-    return ipcOk(await authenticodeVerifier.verify(String(filePath || "")));
+    if (!isLocalPath(filePath)) throw new Error("Caminho inválido: use um caminho local.");
+    // Verifying a signature reads the whole file, which downloads a cloud-only
+    // placeholder. Skip it unless the file is known to be outside sync folders.
+    const detection = await withTimeout(syncRootDetector.detect(), 15000, syncRootDetector.current());
+    if (!detection.reliable || syncRootRelation(filePath, detection.roots) || protectedContext(filePath) === "cloudSync") {
+      return ipcOk({ status: "unknown", reason: "cloudSync" });
+    }
+    return ipcOk(await authenticodeVerifier.verify(filePath));
   } catch (error) {
     return ipcError(error);
   }
@@ -1518,14 +1804,29 @@ Checkpoint-Computer -Description "${description.replaceAll('"', '')}" -RestorePo
   }
 });
 
+// Opening a path through the shell would run executables, scripts and
+// shortcuts. Only local folders are opened; for a file, Explorer just shows
+// where it is, which is what the "Open" buttons of the app need.
 ipcMain.handle("path:open", async (_event, targetPath) => {
   if (!targetPath) return { ok: false, error: "Caminho ausente." };
+  if (!isLocalPath(targetPath)) return { ok: false, error: "Caminho inválido: use um caminho local." };
+  let stat;
+  try {
+    stat = await fs.stat(targetPath);
+  } catch (error) {
+    return { ok: false, error: error.code === "ENOENT" ? "Caminho nao encontrado." : `Não foi possível abrir: ${error.code || error.message}` };
+  }
+  if (!stat.isDirectory()) {
+    shell.showItemInFolder(targetPath);
+    return { ok: true, revealed: true };
+  }
   const result = await shell.openPath(targetPath);
   return result ? { ok: false, error: result } : { ok: true };
 });
 
 ipcMain.handle("path:showInFolder", async (_event, targetPath) => {
   if (!targetPath) return { ok: false, error: "Caminho ausente." };
+  if (!isLocalPath(targetPath)) return { ok: false, error: "Caminho inválido: use um caminho local." };
   if (!fscb.existsSync(targetPath)) return { ok: false, error: "Caminho nao encontrado." };
   shell.showItemInFolder(targetPath);
   return { ok: true };
@@ -1549,7 +1850,7 @@ ipcMain.handle("dialog:chooseQuarantineFolder", async () => {
 
 ipcMain.handle("ignore:add", (_event, itemPath) => queueSettingsSave(async () => {
   const settings = await getSettings();
-  if (itemPath && !settings.ignoredPaths.includes(itemPath)) {
+  if (isLocalPath(itemPath) && !settings.ignoredPaths.includes(itemPath)) {
     settings.ignoredPaths.push(itemPath);
     await writeSettings(settings);
   }
@@ -1568,6 +1869,9 @@ ipcMain.handle("quarantine:move", (_event, item) => queueQuarantineAction(async 
   protectedActionCount += 1;
   const reportRevision = scanRevision;
   try {
+    if (!isPlainObject(item) || !isLocalPath(item.path) || !isBoundedString(String(item.scanId ?? ""), 300)) {
+      throw new Error("Item inválido para a quarentena.");
+    }
     const settings = await getSettings();
     const quarantineRoot = normalizeQuarantineRoot(settings.quarantinePath);
     const source = await validateQuarantineSource(item, quarantineRoot);
@@ -1626,11 +1930,15 @@ ipcMain.handle("quarantine:restore", (_event, id) => queueQuarantineAction(async
   protectedActionCount += 1;
   let auditRecord = null;
   try {
+    if (!isRecordId(id)) throw new Error("Item de quarentena nao encontrado.");
     const records = await syncedQuarantine();
     const record = records.find((entry) => entry.id === id);
     auditRecord = record || null;
     if (!record) throw new Error("Item de quarentena nao encontrado.");
     if (record.status !== "Em quarentena") throw new Error("Este item nao esta disponivel para restauracao.");
+    if (record.deletionStartedAt) {
+      throw new Error("A exclusão permanente deste item foi iniciada e interrompida. Parte do conteúdo pode já ter sido apagada; conclua a exclusão.");
+    }
     if (!record.originalPath) throw new Error("Este item nao tem origem registrada. Abra a quarentena e restaure manualmente.");
     await assertSafeQuarantineRecord(record);
     assertNotInternalPath(record.originalPath, path.dirname(record.quarantinePath));
@@ -1671,6 +1979,7 @@ ipcMain.handle("quarantine:deletePermanent", (event, id) => queueQuarantineActio
   protectedActionCount += 1;
   let auditRecord = null;
   try {
+    if (!isRecordId(id)) throw new Error("Item de quarentena nao encontrado.");
     const records = await syncedQuarantine();
     const record = records.find((entry) => entry.id === id);
     auditRecord = record || null;
@@ -1692,8 +2001,38 @@ ipcMain.handle("quarantine:deletePermanent", (event, id) => queueQuarantineActio
       noLink: true
     });
     if (confirmation.response !== 1) return ipcOk(null);
-    const sourceStat = await validateQuarantinedItem(record.quarantinePath, { originalPath: record.originalPath, deleting: true, expected: record.quarantineIdentity });
-    await removeQuarantinedTree(record.quarantinePath, sourceStat, record.originalPath);
+    // A deletion interrupted earlier changed the folder (fewer entries), so
+    // only the folder itself must still be the same one; its remaining
+    // content is checked entry by entry as it is removed.
+    const resuming = Boolean(record.deletionStartedAt);
+    if (resuming && !matchesIdentity(await fs.lstat(record.quarantinePath), record.deletionIdentity, OBJECT_FIELDS)) {
+      throw new Error("O item na quarentena não é o mesmo da exclusão iniciada. Revise manualmente.");
+    }
+    const sourceStat = await validateQuarantinedItem(record.quarantinePath, {
+      originalPath: record.originalPath,
+      deleting: true,
+      expected: resuming ? undefined : record.quarantineIdentity
+    });
+    if (!resuming) {
+      // Recorded before anything is removed, so an interruption can be told
+      // apart from an intact item on the next start.
+      record.deletionStartedAt = new Date().toISOString();
+      record.deletionIdentity = statIdentity(sourceStat);
+      record.deletionFootprint = await treeFootprint(record.quarantinePath);
+      await saveQuarantine(records);
+    }
+    let removedAny = false;
+    try {
+      await removeQuarantinedTree(record.quarantinePath, sourceStat, record.originalPath, { onRemove: () => { removedAny = true; } });
+    } catch (error) {
+      if (!removedAny && !resuming) {
+        delete record.deletionStartedAt;
+        delete record.deletionIdentity;
+        delete record.deletionFootprint;
+        await saveQuarantine(records).catch(() => {});
+      }
+      throw error;
+    }
     if (fscb.existsSync(record.quarantinePath)) {
       throw new Error("O Windows nao confirmou a exclusao do item. Abra a quarentena e revise manualmente.");
     }
@@ -1726,6 +2065,7 @@ ipcMain.handle("quarantine:deletePermanent", (event, id) => queueQuarantineActio
 
 ipcMain.handle("quarantine:forgetMissing", (_event, id) => queueQuarantineAction(async () => {
   try {
+    if (!isRecordId(id)) throw new Error("Item de quarentena nao encontrado.");
     const records = await syncedQuarantine();
     const index = records.findIndex((entry) => entry.id === id);
     if (index === -1) throw new Error("Item de quarentena nao encontrado.");
@@ -1755,6 +2095,7 @@ ipcMain.handle("quarantine:cleanupRecords", () => queueQuarantineAction(async ()
 ipcMain.handle("scan:start", async (_event, options) => {
   if (protectedActionCount) throw new Error("Finalize a operação de arquivos antes de iniciar o scan.");
   const driveRoot = normalizeDriveRoot(options?.drive?.letter);
+  const drive = sanitizeDrive(options?.drive);
   const revision = ++scanRevision;
   if (activeScan) {
     activeScan.kill();
@@ -1762,6 +2103,13 @@ ipcMain.handle("scan:start", async (_event, options) => {
   }
 
   const settings = await getSettings();
+  // Protections depend on the app inventory and on the sync folders, so the
+  // scan waits for both. A timeout or failure is passed on as "unreliable"
+  // and the scanner then treats the affected areas as protected.
+  const [inventory, syncDetection] = await Promise.all([
+    withTimeout(installedAppsInventory.load(), 10000, null),
+    withTimeout(syncRootDetector.detect({ force: true }), 10000, null)
+  ]);
   if (protectedActionCount) throw new Error("Finalize a operação de arquivos antes de iniciar o scan.");
   if (revision !== scanRevision) return { ok: false };
   const worker = fork(paths.scanner, [], { windowsHide: true, stdio: ["pipe", "pipe", "pipe", "ipc"] });
@@ -1774,7 +2122,7 @@ ipcMain.handle("scan:start", async (_event, options) => {
         const history = await readRecordList("history.json");
         const freshDrives = await getDrives();
         if (activeScan !== worker) return;
-        const freshDrive = freshDrives.find((drive) => drive.letter === options.drive.letter) || options.drive;
+        const freshDrive = freshDrives.find((item) => item.letter === drive.letter) || drive;
         const reviewable = candidateSpace.uniqueBytes(message.result.candidates.filter(candidateSpace.isReviewable));
         message.result.drive = { ...message.result.drive, ...freshDrive };
         await saveScanSnapshot(message.result);
@@ -1782,14 +2130,14 @@ ipcMain.handle("scan:start", async (_event, options) => {
         history.unshift({
           id: message.result.id,
           date: message.result.finishedAt,
-          drive: options.drive.letter,
+          drive: drive.letter,
           candidates: message.result.candidates.length,
           duplicates: message.result.duplicateGroups?.length || 0,
           skipped: message.result.skipped || 0,
           reviewable,
           duplicateReviewable: (message.result.duplicateGroups || []).reduce((sum, group) => sum + (group.reviewableBytes || 0), 0),
-          usedBefore: options.drive.used,
-          freeBefore: options.drive.free,
+          usedBefore: drive.used,
+          freeBefore: drive.free,
           usedAfter: freshDrive.used,
           freeAfter: freshDrive.free,
           durationMs: new Date(message.result.finishedAt).getTime() - new Date(message.result.startedAt).getTime(),
@@ -1825,12 +2173,31 @@ ipcMain.handle("scan:start", async (_event, options) => {
     send("scan:error", { error: "Não foi possível concluir o scan com segurança." });
   });
 
-  const installedRoots = installedLocations(installedAppsInventory.cachedApps());
-  worker.send({ type: "start", payload: { drive: options.drive, root: driveRoot, settings: { ...settings, installedRoots } } });
+  const installedRoots = installedLocations(inventory?.apps || installedAppsInventory.cachedApps());
+  worker.send({
+    type: "start",
+    payload: {
+      drive,
+      root: driveRoot,
+      settings: {
+        ...settings,
+        installedRoots,
+        appInventoryReliable: inventory?.appxReliable === true,
+        syncRoots: (syncDetection?.roots || []).map((root) => root.path),
+        syncRootsReliable: syncDetection?.reliable === true
+      }
+    }
+  });
   return { ok: true };
 });
 
 ipcMain.handle("scan:control", async (_event, action) => {
+  if (action === "cancel" && !activeScan) {
+    // A scan still waiting for the protection checks has no worker yet:
+    // dropping its revision keeps it from starting after the cancel.
+    scanRevision += 1;
+    return { ok: true };
+  }
   if (!activeScan || !["pause", "resume", "cancel"].includes(action)) return { ok: false };
   activeScan.send({ type: action });
   return { ok: true };

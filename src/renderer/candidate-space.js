@@ -89,7 +89,32 @@
     return time >= Date.UTC(1990, 0, 1) && time <= now + 86400000 ? time : null;
   }
 
-  const api = { CLEANUP_CONTEXT_VERSION, riskLevel, pathKey, isDescendant, deduplicatePaths, removeCoveredItems, uniqueBytes, isReviewable, spaceTotals, reliableModifiedTime };
+  // Reports created before 1.14.1 derived duplicate copy IDs from a short path
+  // prefix, so copies under the same folder could share an ID. Reassign only the
+  // repeated IDs, in memory, keeping the stored snapshot untouched.
+  function ensureUniqueItemIds(result) {
+    if (!result || typeof result !== "object") return result;
+    const seen = new Set();
+    for (const item of [...(result.candidates || []), ...(result.largeFolders || [])]) {
+      if (item?.id != null) seen.add(String(item.id));
+    }
+    (result.duplicateGroups || []).forEach((group, groupIndex) => {
+      (group?.items || []).forEach((item, itemIndex) => {
+        if (!item || typeof item !== "object") return;
+        let id = String(item.id ?? "");
+        if (!id || seen.has(id)) {
+          const base = `dup-file-legacy-${groupIndex}-${itemIndex}`;
+          id = base;
+          for (let suffix = 1; seen.has(id); suffix += 1) id = `${base}-${suffix}`;
+          item.id = id;
+        }
+        seen.add(id);
+      });
+    });
+    return result;
+  }
+
+  const api = { CLEANUP_CONTEXT_VERSION, ensureUniqueItemIds, riskLevel, pathKey, isDescendant, deduplicatePaths, removeCoveredItems, uniqueBytes, isReviewable, spaceTotals, reliableModifiedTime };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   if (root) root.diskSnoopCandidateSpace = api;
 })(typeof window !== "undefined" ? window : null);

@@ -44,6 +44,16 @@ Open the [latest release](https://github.com/Fish7w7/DiskSnoop/releases/latest) 
 9. **Restore an item if needed.** Open **Quarantine → Active**, select the item, and click **Restore**. DiskSnoop uses the recorded original path and stops if an item already exists there.
 10. **Confirm permanent deletion.** In **Quarantine → Active**, verify the original path, click **Delete permanently**, type the word shown in the prompt, and confirm again in the native Windows dialog. DiskSnoop cannot recover items after deletion.
 
+## What's new in 1.14.1
+
+A security and stability release with no new features.
+
+* Cloud-synced folders (OneDrive, Dropbox, Google Drive, and others) are protected, because moving an item out of one to the quarantine would also delete it from the cloud. When DiskSnoop can't confirm which folders are synced, moving to the quarantine and hash verification of duplicates are blocked. A notice explains why and offers **Retry detection** without restarting the app.
+* Updates downloaded by the app are checked against the release's `SHA256SUMS.txt` before they are saved and again before they are opened.
+* A restore, a move between drives, or a permanent deletion that was interrupted (by a power loss, for example) is recognized on the next start. DiskSnoop completes it when it can prove the file is the same one; otherwise, the item stays blocked for review.
+* Only one DiskSnoop window stays open: launching the app again brings the existing window to the front.
+* **Open** on a file shows it in File Explorer instead of running it.
+
 ## What's new in 1.14.0
 
 * Choose the language from the welcome screen or Settings. DiskSnoop uses a supported system language on first launch and remembers your choice.
@@ -92,6 +102,9 @@ The optional AI review export includes contextual evidence, risk, confidence, an
 * DiskSnoop blocks folder moves to quarantine on another drive. It can copy regular files between drives and verify the copy before removing the source.
 * DiskSnoop records the original path before moving an item. Interrupted moves whose outcome is uncertain are marked **Pending move** for review. A restore may require temporary disk space when it cannot use a hard link. Concurrent external changes can interrupt an operation, including a directory deletion already in progress.
 * DiskSnoop waits until scans and quarantine operations finish before applying updates. Normal updates preserve settings, history, and quarantine.
+* Items in cloud-synced folders are never moved to the quarantine or read in full (hash or digital signature). Moving the item would delete it from the cloud, and reading a cloud-only file would download it. If detection of these folders is unavailable, the protection applies to the whole drive and cannot be turned off.
+* The window only shows the app's own screens. External navigation, new windows, browser permissions, and scripts from outside the package are blocked, and every request to the main process is validated.
+* Interrupted restores and deletions are completed automatically only when DiskSnoop proves the file is the same one that went to the quarantine. Nothing is overwritten, and no copy is removed without that check.
 
 ## Keyboard shortcuts
 
@@ -112,13 +125,17 @@ Open **Updates → Check now** to look for new versions and read available relea
 * **Setup** — DiskSnoop can download the update automatically if that option is enabled. Confirm **Restart to update** in the app to apply it.
 * **Portable** — DiskSnoop can download the new executable. Close the old copy and run the new file manually. You can also download it from [GitHub Releases](https://github.com/Fish7w7/DiskSnoop/releases).
 
+The portable build checks the downloaded executable's size and SHA-256 against the `SHA256SUMS.txt` published with the release before saving it, and computes the SHA-256 again before opening it. A file that doesn't match is discarded. Setup relies on the SHA-512 in `latest.yml`, which `electron-updater` verifies. These checks confirm the file is the one published in the release, not who published it.
+
 ## Known limitations
 
 * Locked files and paths without read permission may be skipped. An administrator recheck is read-only and requires UAC approval.
 * Some paths in `ProgramData`, `Program Files`, or `Windows` may require administrator permission to read.
 * Some USB and virtual drives, as well as drives behind certain storage controllers, provide no health data through Windows Storage cmdlets.
 * App leftover detection is conservative and can still flag folders used by installed software.
-* Concurrent disk changes can interrupt operations. If recursive deletion fails partway through, the app displays the error and records the failure in the audit log. Deletion totals in History count completed operations only.
+* Concurrent disk changes can interrupt operations. If a permanent deletion is interrupted partway through, the item is blocked from restoring, and you can finish the deletion later with a new confirmation. Deletion totals in History count completed operations only.
+* If a restore to another drive is interrupted during the copy, the partial file at the destination isn't deleted automatically, because DiskSnoop can't prove it created that file. The item stays in the quarantine, and restoring it is refused until you remove the partial file manually.
+* Without detection of synced folders (for example, when a policy blocks PowerShell), moving to the quarantine and hash verification of duplicates are unavailable.
 * Cleanup evidence cannot establish whether an app is currently using a file, a runtime version is obsolete, or a build can be recreated. Possible installers in Downloads require evidence in the name or format. DiskSnoop preserves original modification dates. Dates before 1990 or significantly in the future are treated as unreliable age signals. A modification date does not indicate last use. Reports generated before the refined protection rules remain readable. Scan again before moving their items or items that have changed.
 * The portable build cannot replace its executable while it is running.
 * Some Windows error messages may appear in the system language.
@@ -148,13 +165,13 @@ Tests cover quarantine safeguards, rendered translations, AppX protection, insta
 
 ```powershell
 npm ci
-npm run dist -- --publish never
+npm run dist
 ```
 
-The NSIS installer and portable executable are written to `release/`. To build only the portable executable, run:
+The NSIS installer, portable executable, `latest.yml`, and `SHA256SUMS.txt` are written to `release/`. `SHA256SUMS.txt` is computed from the final artifacts, and the command fails if any of them doesn't match. `npm run dist` doesn't publish anything. To build only the portable executable, run:
 
 ```powershell
-npm run dist:portable -- --publish never
+npm run dist:portable
 ```
 
 Setup installs into `%LOCALAPPDATA%\Programs\DiskSnoop` for the current user without requiring administrator permission.
@@ -169,11 +186,14 @@ Setup installs into `%LOCALAPPDATA%\Programs\DiskSnoop` for the current user wit
    npm test
    ```
 
-3. Build the artifacts:
+3. Build and check the artifacts:
 
    ```powershell
-   npm run dist -- --publish never
+   npm run dist
+   npm run release:verify
    ```
+
+   `release:verify` uses the version in `package.json` and succeeds only when Setup, Portable, the `.blockmap`, `latest.yml`, and `SHA256SUMS.txt` match each other.
 
 4. Create and push the matching tag:
 
@@ -188,6 +208,9 @@ Setup installs into `%LOCALAPPDATA%\Programs\DiskSnoop` for the current user wit
    * `DiskSnoop-Setup-X.Y.Z-x64.exe.blockmap`
    * `latest.yml`
    * `DiskSnoop-Portable-X.Y.Z-x64.exe`
+   * `SHA256SUMS.txt`
+
+   Without `SHA256SUMS.txt`, the portable build refuses the update starting with 1.14.1.
 
 The installed build can update directly from an older version when the release includes the matching installer, `latest.yml`, and blockmap.
 

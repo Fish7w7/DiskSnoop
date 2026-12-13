@@ -100,12 +100,16 @@ async function assertCurrentIdentity(itemPath, expected) {
   assertIdentity(current, statIdentity(expected));
 }
 
-async function removeQuarantinedTree(itemPath, expected, originalPath) {
+async function removeQuarantinedTree(itemPath, expected, originalPath, { onRemove = () => {} } = {}) {
   await assertCurrentIdentity(itemPath, expected);
   async function remove(currentPath, original, stat) {
     assertPlainItem(stat);
     if (protectedContext(original)) throw new Error("O item contém um componente protegido.");
-    if (!stat.isDirectory()) return fs.unlink(currentPath);
+    if (!stat.isDirectory()) {
+      await fs.unlink(currentPath);
+      onRemove();
+      return;
+    }
     const entries = await fs.readdir(currentPath, { withFileTypes: true });
     const names = entryNames(entries);
     if (directoryProtection(original, names) || directoryContentRestriction(original, names)) throw new Error("O item contém um componente protegido.");
@@ -115,6 +119,7 @@ async function removeQuarantinedTree(itemPath, expected, originalPath) {
       await remove(childPath, path.join(original, entry.name), await fs.lstat(childPath));
     }
     await fs.rmdir(currentPath);
+    onRemove();
   }
   await remove(itemPath, originalPath, expected);
 }
@@ -166,4 +171,4 @@ async function validateRestoreDestination(itemPath) {
   throw new Error("O caminho original já existe. Restauração manual recomendada.");
 }
 
-module.exports = { verifiedReportItem, validateLiveSource, validateQuarantinedItem, validateRestoreDestination, assertCurrentIdentity, removeQuarantinedTree };
+module.exports = { checkAncestors, verifiedReportItem, validateLiveSource, validateQuarantinedItem, validateRestoreDestination, assertCurrentIdentity, removeQuarantinedTree };

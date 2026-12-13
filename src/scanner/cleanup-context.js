@@ -24,6 +24,20 @@ const webCacheEntry = /^(?:cache_data|index|index-dir|index\.old|data_\d+|f_[0-9
 const cacheShard = /^(?:[a-f0-9]{16}(?:_\d+|_s)?|index(?:-dir|\.old)?|data_\d+|f_[0-9a-f]+|journal)$/;
 const cacheChildNames = new Set(["cache_data", "no_vary_search", "js", "wasm", "electron-preload", "index-dir"]);
 
+// Folder names used by cloud sync clients. These checks work without the
+// registry: when a folder looks like a sync root it is treated as one, because
+// moving content out of it deletes it from the cloud and reading a cloud-only
+// placeholder downloads it.
+const cloudSyncFolder = /^(?:onedrive(?: - .+)?|dropbox(?: \(.+\))?|icloud ?drive|google drive|nextcloud|pcloud ?drive|megasync|box sync)$/;
+const profileCloudSyncFolder = /^(?:box|mega|my drive|meu drive|sync)$/;
+const cloudSyncMarkers = [".dropbox", ".dropbox.cache"];
+
+function cloudSyncContext(parts) {
+  if (parts.some((part) => cloudSyncFolder.test(part))) return true;
+  const users = parts.indexOf("users");
+  return users >= 0 && parts.length > users + 2 && profileCloudSyncFolder.test(parts[users + 2]);
+}
+
 function partsOf(itemPath) {
   return String(itemPath || "").toLowerCase().split(/[\\/]+/).filter(Boolean);
 }
@@ -31,6 +45,7 @@ function partsOf(itemPath) {
 function protectedContext(itemPath) {
   if (isSensitiveWindowsPath(itemPath)) return "system";
   const parts = partsOf(itemPath);
+  if (cloudSyncContext(parts)) return "cloudSync";
   const segments = `/${parts.join("/")}/`;
   if (parts.includes("shared dictionary")) return "sharedDictionary";
   if (parts.slice(0, -1).includes("node_modules")) return "installedDependency";
@@ -55,6 +70,7 @@ function entryNames(entries) {
 function directoryProtection(itemPath, names) {
   const context = protectedContext(itemPath);
   if (context) return context;
+  if (cloudSyncMarkers.some((name) => names.has(name))) return "cloudSync";
   if (["pyvenv.cfg", "site-packages", "dist-packages", "node.exe", "python.exe", "pythonw.exe"].some((name) => names.has(name))) {
     return "runtime";
   }

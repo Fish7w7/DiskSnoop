@@ -8,7 +8,9 @@ const { removeRedundantChildCandidates, isInsideRoot } = require("../src/scanner
 const { deduplicatePaths, isDescendant, pathKey, removeCoveredItems, uniqueBytes, reliableModifiedTime } = require("../src/renderer/candidate-space");
 
 const MB = 1024 ** 2;
-const settings = { oldFileDays: 90, largeFileSize: 100 * MB, largeFolderSize: 100 * MB, verifyDuplicateHashes: false };
+// Healthy environment: the main process confirmed the app inventory and the
+// sync folders. The unreliable cases have their own tests.
+const settings = { oldFileDays: 90, largeFileSize: 100 * MB, largeFolderSize: 100 * MB, verifyDuplicateHashes: false, appInventoryReliable: true, syncRootsReliable: true, syncRoots: [] };
 const oldFile = { size: 200 * MB, mtime: new Date("2020-01-01") };
 const workspace = path.resolve(__dirname, "..", "tmp");
 
@@ -388,4 +390,39 @@ test("o escopo explícito não se amplia e arquivos excluídos tornam a pasta in
   assert.equal(report.files, 1);
   assert.equal(report.mappedBytes, 5);
   assert.equal(report.largeFolders[0].restrictionCode, "unverified");
+});
+
+test("scanner protege pastas sincronizadas, suspende hash sem detecção e bloqueia AppData sem inventário", async (t) => {
+  await fs.mkdir(workspace, { recursive: true });
+  const fixture = await fs.mkdtemp(path.join(workspace, "scan-sync-"));
+  t.after(() => fs.rm(fixture, { recursive: true, force: true }));
+  const root = path.join(fixture, "Volume");
+  const synced = path.join(root, "Trabalho");
+  const heuristic = path.join(root, "Dropbox (Pessoal)", "Projetos");
+  const cache = path.join(root, "AppData", "Local", "SyntheticApp", "Cache");
+  const copies = [path.join(root, "A", "copy.bin"), path.join(root, "B", "copy.bin")];
+  for (const dir of [synced, heuristic, cache, ...copies.map(path.dirname)]) await fs.mkdir(dir, { recursive: true });
+  await fs.writeFile(path.join(synced, "plano.docx"), "synthetic");
+  await fs.writeFile(path.join(heuristic, "plano.docx"), "synthetic");
+  await fs.writeFile(path.join(cache, "index"), "cache");
+  for (const copy of copies) await fs.writeFile(copy, "same size");
+  const lookup = (items, itemPath) => items.find((item) => pathKey(item.path) === pathKey(itemPath));
+
+  const healthy = await scan(root, { largeFolderSize: 1, duplicateFileSize: 1, verifyDuplicateHashes: true, syncRoots: [synced] });
+  assert.equal(lookup(healthy.largeFolders, synced)?.restrictionCode, "cloudSync");
+  assert.equal(lookup(healthy.largeFolders, path.dirname(heuristic))?.restrictionCode, "cloudSync");
+  assert.notEqual(lookup(healthy.largeFolders, cache)?.restrictionCode, "inventoryUnavailable");
+  assert.ok(healthy.duplicateGroups.find((item) => item.name === "copy.bin")?.contentHash, "hashing runs when sync folders are known");
+  // Files in protected folders (sync folders included) are never tracked as
+  // duplicates, so their content is never read.
+  assert.equal(healthy.duplicateGroups.some((item) => item.name === "plano.docx"), false);
+
+  const unknown = await scan(root, { largeFolderSize: 1, duplicateFileSize: 1, verifyDuplicateHashes: true, syncRootsReliable: false, appInventoryReliable: false });
+  const group = unknown.duplicateGroups.find((item) => item.name === "copy.bin");
+  assert.equal(group.contentHash, "");
+  assert.match(group.reason, /suspensa/);
+  assert.equal(unknown.duplicateHashDisabled, "syncDetectionUnavailable");
+  assert.equal(lookup(unknown.largeFolders, cache)?.restrictionCode, "inventoryUnavailable");
+  assert.equal(lookup(unknown.largeFolders, cache)?.riskLevel, "protected");
+  assert.equal(await fs.readFile(path.join(synced, "plano.docx"), "utf8"), "synthetic");
 });

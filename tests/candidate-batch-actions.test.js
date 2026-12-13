@@ -49,6 +49,13 @@ test("Selecionar APAGAR substitui a seleção e exclui MANTER, REVISAR e protegi
 test("diferencia item em uso, acesso negado e proteção do DiskSnoop", () => {
   assert.equal(moveFailureKind("[EBUSY] Item em uso por outro processo."), "in-use");
   assert.equal(moveFailureKind("[EACCES] Acesso negado ao mover este item."), "access-denied");
+  // Read from main.js, so a reworded message cannot silently lose its dialog.
+  const mainSource = require("node:fs").readFileSync(require("node:path").resolve(__dirname, "../src/main/main.js"), "utf8");
+  const unavailable = mainSource.match(/"(Não foi possível confirmar quais pastas são sincronizadas[^"]+)"/)?.[1];
+  const inside = mainSource.match(/"(Item em pasta sincronizada com a nuvem[^"]+)"/)?.[1];
+  assert.ok(unavailable && inside);
+  assert.equal(moveFailureKind(unavailable), "sync-unavailable");
+  assert.equal(moveFailureKind(inside), "sync-protected");
   assert.equal(moveFailureKind("O DiskSnoop nao move este caminho sensivel."), "protected");
 });
 

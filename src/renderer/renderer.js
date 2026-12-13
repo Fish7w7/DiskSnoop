@@ -26,9 +26,11 @@ const HIDDEN_PATHS_KEY = "disksnoop:hiddenPaths";
 const SAMPLE_WINDOW_MS = 10000;
 const progressSamples = [];
 let scanStartedAt = 0;
-let APP_VERSION_LABEL = "1.14.0";
+let APP_VERSION_LABEL = "1.14.1";
 
 const state = {
+  syncDetection: null,
+  syncRedetecting: false,
   screen: "welcome",
   tab: "overview",
   drives: [],
@@ -673,6 +675,26 @@ function friendlyMoveError(error, item) {
       icon: "shield"
     };
   }
+  if (kind === "sync-unavailable") {
+    return {
+      title: t("quarantine.moveSyncUnavailableTitle"),
+      message: t("quarantine.moveSyncUnavailableMessage", { name }),
+      reason: t("quarantine.moveSyncUnavailableReason"),
+      confirmText: t("sync.retry"),
+      cancelText: t("common.understood"),
+      retrySync: true,
+      icon: "shield"
+    };
+  }
+  if (kind === "sync-protected") {
+    return {
+      title: t("quarantine.moveSyncProtectedTitle"),
+      message: t("quarantine.moveSyncProtectedMessage", { name }),
+      reason: t("quarantine.moveSyncProtectedReason"),
+      confirmText: t("common.understood"),
+      icon: "shield"
+    };
+  }
   const reason = kind === "stale" ? t("cleanup.rescanToMove") : message;
   return {
     title: t("quarantine.moveFailedTitle"),
@@ -805,13 +827,31 @@ function clearHiddenPaths() {
   persistHiddenPaths();
 }
 
+// The cached copy only speeds up reopening the last report; scan snapshots in
+// the main process remain the source of truth, so storage failures are ignored.
+function persistLastScan(result) {
+  try {
+    localStorage.setItem(LAST_SCAN_KEY, JSON.stringify(result));
+    return true;
+  } catch {
+    forgetLastScan();
+    return false;
+  }
+}
+
+function forgetLastScan() {
+  try {
+    localStorage.removeItem(LAST_SCAN_KEY);
+  } catch {}
+}
+
 function readCachedScan() {
   try {
     const cached = JSON.parse(localStorage.getItem(LAST_SCAN_KEY) || "null");
     if (!cached?.id || !cached?.drive || !Array.isArray(cached.candidates)) return null;
-    return cached;
+    return candidateSpace.ensureUniqueItemIds(cached);
   } catch {
-    localStorage.removeItem(LAST_SCAN_KEY);
+    forgetLastScan();
     return null;
   }
 }
@@ -1435,6 +1475,42 @@ function isViewingHistoricalReport() {
   if (!state.scanResult?.id || isDevTestScan()) return false;
   if (state.reportMode === "review") return true;
   return !isLatestTrackedReport();
+}
+
+// Shown while the sync folders could not be confirmed. The block cannot be
+// bypassed; the only action offered is to run the detection again.
+function syncDetectionUnavailable() {
+  if (state.syncDetection) return state.syncDetection.reliable !== true;
+  return state.scanResult?.syncRootsReliable === false && state.reportMode !== "test";
+}
+
+function syncDetectionNote() {
+  if (!syncDetectionUnavailable()) return "";
+  return `
+    <div class="safety-note warning">
+      ${icon("shield")}
+      <div>
+        <strong>${escapeHtml(t("sync.unavailableTitle"))}</strong>
+        <p>${escapeHtml(t("sync.unavailableText"))}</p>
+        <p><button class="secondary" data-action="redetect-sync" ${state.syncRedetecting ? "disabled" : ""}>${icon("refresh")}${escapeHtml(t(state.syncRedetecting ? "sync.retrying" : "sync.retry"))}</button></p>
+      </div>
+    </div>
+  `;
+}
+
+async function redetectSyncRoots() {
+  if (state.syncRedetecting) return;
+  state.syncRedetecting = true;
+  render();
+  try {
+    const result = await api.redetectSyncRoots();
+    state.syncDetection = { reliable: result?.reliable === true };
+  } catch {
+    state.syncDetection = { reliable: false };
+  } finally {
+    state.syncRedetecting = false;
+  }
+  setToast(t(state.syncDetection.reliable ? "sync.retryOk" : "sync.retryFailed"));
 }
 
 function historicalReportNote() {
@@ -2265,6 +2341,7 @@ function signatureLabelFor(result) {
   }
   if (result.status === "unsigned") return t("signature.unsigned");
   if (result.status === "invalid") return t("signature.invalid");
+  if (result.reason === "cloudSync") return t("signature.cloudSync");
   return t("signature.unknown");
 }
 
@@ -2502,6 +2579,7 @@ function candidatesTab() {
         <p>${escapeHtml(t("cleanup.visible", { visible: items.length, total: totalCandidates }))}</p>
       </div>
       ${historicalReportNote()}
+      ${syncDetectionNote()}
       ${safetyNote("Revisão protegida", "Candidatos são sugestões de revisão, não comandos de limpeza. Itens protegidos, sensíveis ou ligados a apps instalados ficam bloqueados para quarentena normal.")}
       <div class="leftover-summary candidate-summary">
         ${Object.entries(summary).map(([level, count]) => `<span><strong>${count}</strong> ${escapeHtml(t(`cleanup.risk.${level}`))}</span>`).join("")}
@@ -2931,6 +3009,7 @@ function duplicatesTab() {
         <h1>Possíveis Duplicados</h1>
         <p>${groups.length} grupos visíveis. Espaço revisável estimado: ${compactBytes(reviewable)}.</p>
       </div>
+      ${syncDetectionNote()}
       ${safetyNote("Duplicados com cautela", hashEnabled
         ? "Duplicados são pré-filtrados por nome e tamanho e confirmados por hash SHA-256 quando o arquivo pode ser lido. Nada é removido automaticamente."
         : "Hash de duplicados está desativado nas configurações. Os grupos abaixo são apenas suspeitas por nome e tamanho.",
@@ -4273,7 +4352,7 @@ function mergeElevatedRecheckResults(results) {
   state.scanResult.skippedPaths = remaining;
   state.scanResult.skipped = remaining.length;
   state.scanResult.mappedBytes = Number(state.scanResult.mappedBytes || 0) + recoveredBytes;
-  localStorage.setItem(LAST_SCAN_KEY, JSON.stringify(state.scanResult));
+  persistLastScan(state.scanResult);
   return { recovered, remaining: remaining.length };
 }
 
@@ -4378,7 +4457,7 @@ function forgetMissingItemFromUi(targetPath, item = null) {
   const itemPath = item?.path || targetPath;
   if (!itemPath) return;
   removeMissingPathFromCurrentResult(itemPath);
-  localStorage.setItem(LAST_SCAN_KEY, JSON.stringify(state.scanResult));
+  persistLastScan(state.scanResult);
   refreshScanComparison().then(render).catch(() => render());
 }
 
@@ -4459,7 +4538,7 @@ function removePathFromCurrentResult(itemPath, options = {}) {
     })
     .filter((group) => (group.items || []).length > 1);
   if (affectedFolder(state.selectedItem?.path)) state.selectedItem = null;
-  if (options.persist !== false) localStorage.setItem(LAST_SCAN_KEY, JSON.stringify(state.scanResult));
+  if (options.persist !== false) persistLastScan(state.scanResult);
 }
 
 function removeMissingPathFromCurrentResult(itemPath) {
@@ -4484,7 +4563,7 @@ async function pruneMissingScanItems(options = {}) {
   const missing = paths.filter((itemPath) => existing[itemPath] === false);
   for (const itemPath of missing) removeMissingPathFromCurrentResult(itemPath);
   if (missing.length) {
-    localStorage.setItem(LAST_SCAN_KEY, JSON.stringify(state.scanResult));
+    persistLastScan(state.scanResult);
     await refreshScanComparison();
     if (options.toast !== false) setToast(`${missing.length} item(ns) apagado(s) fora do DiskSnoop foram removidos deste relatorio.`);
   }
@@ -4550,13 +4629,16 @@ async function quarantineItems(items) {
   if (result.failures.length) {
     if (valid.length === 1) {
       const [{ item, error }] = result.failures;
-      await confirmModal(friendlyMoveError(error, item));
+      const failure = friendlyMoveError(error, item);
+      if (failure.retrySync) state.syncDetection = { reliable: false };
+      if (await confirmModal(failure) && failure.retrySync) await redetectSyncRoots();
     } else {
       await confirmModal({
         title: t("quarantine.batchFailuresTitle"),
         message: summaryMessage,
         details: result.failures.map(({ item, error }) => {
           const failure = friendlyMoveError(error, item);
+          if (failure.retrySync) state.syncDetection = { reliable: false };
           return `${item?.name || t("quarantine.thisItem")}\n${failure.reason}`;
         }),
         confirmText: t("common.understood"),
@@ -4598,7 +4680,7 @@ async function undoLastQuarantine() {
   await refreshData();
   if (restoredCount === undo.records.length && undo.scanSnapshot && state.scanResult?.id === undo.scanId) {
     state.scanResult = undo.scanSnapshot;
-    localStorage.setItem(LAST_SCAN_KEY, JSON.stringify(state.scanResult));
+    persistLastScan(state.scanResult);
     await refreshScanComparison();
   }
   if (lastError) {
@@ -4777,6 +4859,10 @@ document.addEventListener("click", async (event) => {
     return;
   }
 
+  if (action === "redetect-sync") {
+    await redetectSyncRoots();
+    return;
+  }
   if (action === "modal-cancel") {
     const modal = state.modal;
     state.modal = null;
@@ -4841,7 +4927,7 @@ document.addEventListener("click", async (event) => {
     clearHiddenPaths();
     state.selectedIds.clear();
     resetCandidateAiAnalysis();
-    localStorage.setItem(LAST_SCAN_KEY, JSON.stringify(state.scanResult));
+    persistLastScan(state.scanResult);
     setToast("Bypass de teste carregado.");
     loadDiskHealth(state.selectedDrive?.letter).catch(() => {});
   }
@@ -5388,7 +5474,7 @@ document.addEventListener("click", async (event) => {
       variant: "danger"
     });
     if (!ok) return;
-    localStorage.removeItem(LAST_SCAN_KEY);
+    forgetLastScan();
     render();
     setToast("Último scan local limpo.");
   }
@@ -5430,7 +5516,7 @@ document.addEventListener("click", async (event) => {
         });
         return;
       }
-      state.scanResult = snapshot;
+      state.scanResult = candidateSpace.ensureUniqueItemIds(snapshot);
       resetLargeFolderExpansion();
       state.selectedDrive = state.drives.find((drive) => drive.letter === snapshot.drive?.letter) || snapshot.drive || state.selectedDrive;
       state.screen = "app";
@@ -5442,7 +5528,7 @@ document.addEventListener("click", async (event) => {
       state.selectedIds.clear();
       resetCandidateAiAnalysis();
       syncHiddenPathsFromQuarantine();
-      localStorage.setItem(LAST_SCAN_KEY, JSON.stringify(snapshot));
+      persistLastScan(snapshot);
       render();
       loadDiskHealth(state.selectedDrive?.letter).catch(() => {});
       refreshLoadedScanState().catch(() => {});
@@ -5707,7 +5793,8 @@ api.onScanProgress((payload) => {
 });
 
 api.onScanDone(async (result) => {
-  state.scanResult = result;
+  state.scanResult = candidateSpace.ensureUniqueItemIds(result);
+  state.syncDetection = null;
   state.selectedDrive = result.drive;
   state.screen = "app";
   state.tab = "overview";
@@ -5718,7 +5805,7 @@ api.onScanDone(async (result) => {
   clearHiddenPaths();
   state.selectedIds.clear();
   resetCandidateAiAnalysis();
-  localStorage.setItem(LAST_SCAN_KEY, JSON.stringify(result));
+  persistLastScan(result);
   loadDiskHealth(result.drive?.letter).catch(() => {});
   await refreshData();
   await refreshLoadedScanState({ toast: false });

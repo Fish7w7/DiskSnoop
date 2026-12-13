@@ -2,32 +2,10 @@
 <html lang="en-US">
   <head>
     <meta charset="UTF-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; media-src 'none'; manifest-src 'none'" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>DiskSnoop</title>
-    <script>
-      const bootLanguage = new URLSearchParams(location.search).get("bootLanguage");
-      document.documentElement.lang = bootLanguage === "pt-BR" ? "pt-BR" : "en-US";
-      try {
-        const bootTheme = new URLSearchParams(location.search).get("bootTheme");
-        const savedTheme = localStorage.getItem("disksnoop-theme");
-        const legacyThemes = { hacker: "graphite", neon: "graphite" };
-        const supportedThemes = ["light", "dark", "paper", "graphite", "system"];
-        const normalizeTheme = (value) => {
-          const theme = String(value || "").toLowerCase();
-          if (supportedThemes.includes(theme)) return theme;
-          return legacyThemes[theme] || "dark";
-        };
-        const normalizedSavedTheme = normalizeTheme(savedTheme);
-        document.documentElement.dataset.theme = savedTheme
-          ? normalizedSavedTheme
-          : bootTheme
-            ? normalizeTheme(bootTheme)
-            : normalizedSavedTheme;
-        if (savedTheme && savedTheme !== normalizedSavedTheme) {
-          localStorage.setItem("disksnoop-theme", normalizedSavedTheme);
-        }
-      } catch {}
-    </script>
+    <script src="./boot-theme-init.js"></script>
     <link rel="stylesheet" href="./styles.css" />
     <script src="./i18n.js"></script>
   </head>
@@ -49,30 +27,11 @@
           </div>
           <div class="boot-meta">
             <span class="boot-dot"></span>
-            <span class="boot-version">v1.14.0</span>
+            <span class="boot-version">v1.14.1</span>
           </div>
         </section>
       </main>
-      <script>
-        (() => {
-          const steps = { loading: "boot.loadingApp", ready: "boot.openingApp" };
-          const status = document.querySelector("[data-boot-status]");
-          let current = "loading";
-
-          const applyStep = () => {
-            status.textContent = window.diskSnoopI18n.translate(document.documentElement.lang, steps[current]);
-          };
-
-          window.diskSnoopBoot = {
-            setStep(step) {
-              current = step;
-              applyStep();
-            }
-          };
-
-          applyStep();
-        })();
-      </script>
+      <script src="./boot-status.js"></script>
     </div>
     <script src="./local-changelog.js"></script>
     <script src="./color-utils.js"></script>

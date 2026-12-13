@@ -50,6 +50,8 @@
     if (normalized.includes("mudou desde a analise")
       || normalized.includes("faca um novo scan")
       || normalized.includes("enoent")) return "stale";
+    if (normalized.includes("nao foi possivel confirmar quais pastas sao sincronizadas")) return "sync-unavailable";
+    if (normalized.includes("pasta sincronizada com a nuvem")) return "sync-protected";
     if (normalized.includes("protegido")
       || normalized.includes("sensivel")
       || normalized.includes("dados internos")

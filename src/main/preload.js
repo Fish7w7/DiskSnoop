@@ -35,6 +35,7 @@ contextBridge.exposeInMainWorld("diskScope", {
   isElevatedDeletionRisk: (targetPath) => ipcRenderer.sendSync("path:deletionRisk", targetPath),
   listInstalledApps: () => ipcRenderer.invoke("apps:listInstalled"),
   verifySignature: (targetPath) => unwrapInvoke("signature:verify", targetPath),
+  redetectSyncRoots: () => unwrapInvoke("sync:redetect"),
   copyText: (text) => unwrapInvoke("clipboard:writeText", String(text || "")),
   createRestorePoint: () => unwrapInvoke("system:createRestorePoint"),
   addIgnoredPath: (targetPath) => ipcRenderer.invoke("ignore:add", targetPath),

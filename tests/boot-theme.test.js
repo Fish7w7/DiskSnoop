@@ -50,7 +50,11 @@ test("usa o tema do sistema quando explícito e dark como fallback seguro", () =
   assert.equal(resolveBootBackground("unknown", true), "#05070a");
   assert.equal(resolveBootBackground(undefined, false), "#05070a");
 
-  const html = fs.readFileSync(path.join(__dirname, "..", "src", "renderer", "index.html"), "utf8");
+  const indexHtml = fs.readFileSync(path.join(__dirname, "..", "src", "renderer", "index.html"), "utf8");
+  // The boot script is an external file (CSP) and must run before the stylesheet.
+  assert.ok(indexHtml.indexOf("<script src=\"./boot-theme-init.js\"></script>") >= 0);
+  assert.ok(indexHtml.indexOf("boot-theme-init.js") < indexHtml.indexOf("styles.css"));
+  const html = fs.readFileSync(path.join(__dirname, "..", "src", "renderer", "boot-theme-init.js"), "utf8");
   assert.match(html, /new URLSearchParams\(location\.search\)\.get\("bootTheme"\)/);
   assert.match(html, /legacyThemes = \{ hacker: "graphite", neon: "graphite" \}/);
   assert.match(html, /supportedThemes = \["light", "dark", "paper", "graphite", "system"\]/);

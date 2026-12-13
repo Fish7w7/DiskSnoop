@@ -42,6 +42,16 @@ Abra a [release mais recente](https://github.com/Fish7w7/DiskSnoop/releases/late
 9. **Restaure se precisar.** Abra **Quarentena → Ativos**, selecione o item e clique em **Restaurar**. O DiskSnoop usa o caminho original registrado e bloqueia a restauração se já houver um item nesse local.
 10. **Confirme antes de excluir definitivamente.** Em **Quarentena → Ativos**, confira o caminho original, clique em **Excluir permanentemente**, digite a palavra solicitada e confirme também no diálogo nativo do Windows. Depois da exclusão, o DiskSnoop não consegue recuperar o item.
 
+## Novidades da versão 1.14.1
+
+Versão de segurança e estabilidade, sem recursos novos.
+
+* Pastas sincronizadas com a nuvem (OneDrive, Dropbox, Google Drive e outras) ficam protegidas, porque mover um item delas para a quarentena também o apagaria da nuvem. Quando o DiskSnoop não consegue confirmar quais pastas são sincronizadas, mover para a quarentena e a verificação de duplicados por hash ficam bloqueados. Um aviso explica o motivo e oferece **Repetir detecção**, sem reiniciar o aplicativo.
+* As atualizações baixadas pelo aplicativo são conferidas com o `SHA256SUMS.txt` da release antes de serem salvas e novamente antes de serem abertas.
+* Uma restauração, movimentação entre discos ou exclusão permanente interrompida (por queda de energia, por exemplo) é reconhecida no início seguinte. O DiskSnoop conclui a operação quando consegue comprovar que o arquivo é o mesmo; caso contrário, o item fica bloqueado para revisão.
+* Apenas uma janela do DiskSnoop fica aberta: abrir o aplicativo de novo traz a janela existente para a frente.
+* **Abrir** em um arquivo mostra o arquivo no Explorador em vez de executá-lo.
+
 ## Novidades da versão 1.14.0
 
 * Escolha o idioma na tela de boas-vindas ou nas Configurações. O DiskSnoop usa um idioma compatível do sistema na primeira execução e lembra sua escolha.
@@ -167,6 +177,8 @@ Em **Atualização**, clique em **Verificar agora** para buscar novas versões n
 * **Setup** — o aplicativo pode baixar a atualização automaticamente se essa opção estiver habilitada. Para aplicar a atualização, confirme o reinício no aplicativo.
 * **Portable** — o aplicativo pode baixar o novo executável. Feche a versão antiga e execute o novo arquivo manualmente. Você também pode baixá-lo no [GitHub Releases](https://github.com/Fish7w7/DiskSnoop/releases).
 
+O Portable confere o tamanho e o SHA-256 do executável baixado com o `SHA256SUMS.txt` publicado na release antes de salvá-lo, e calcula o SHA-256 de novo antes de abri-lo. Um arquivo que não confere é descartado. O Setup usa o SHA-512 do `latest.yml`, verificado pelo `electron-updater`. Essas verificações confirmam que o arquivo é o mesmo publicado na release, mas não quem o publicou.
+
 ## Segurança
 
 * Arquivos e pastas sensíveis do Windows podem aparecer no mapa de uso, mas não entram normalmente como candidatos de limpeza.
@@ -176,6 +188,9 @@ Em **Atualização**, clique em **Verificar agora** para buscar novas versões n
 * Ações como mover itens em lote ou excluir permanentemente podem oferecer a criação de um ponto de restauração do Windows quando o recurso estiver disponível.
 * Atualizações não são aplicadas durante uma análise ou enquanto ações de quarentena estão em andamento.
 * Configurações, histórico e quarentena não são removidos durante atualizações normais do aplicativo.
+* Itens em pastas sincronizadas com a nuvem não são movidos para a quarentena nem lidos por completo (hash ou assinatura digital). Mover o item o apagaria da nuvem, e ler um arquivo disponível apenas na nuvem faria o download dele. Se a detecção dessas pastas não estiver disponível, a proteção vale para todo o disco e não pode ser desativada.
+* A janela exibe somente as telas do próprio aplicativo. Navegação externa, novas janelas, permissões do navegador e scripts fora do pacote são bloqueados, e cada pedido ao processo principal é validado.
+* Restaurações e exclusões interrompidas só são concluídas automaticamente quando o DiskSnoop comprova que o arquivo é o mesmo que foi para a quarentena. Nada é sobrescrito, e nenhuma cópia é removida sem essa verificação.
 
 > [!NOTE]
 > O DiskSnoop bloqueia a movimentação de pastas para uma quarentena em outro disco. Arquivos comuns podem ser copiados entre discos, com verificação antes da remoção da origem.
@@ -186,7 +201,9 @@ Em **Atualização**, clique em **Verificar agora** para buscar novas versões n
 * Alguns discos USB, virtuais ou controladores específicos não fornecem dados de saúde pelos cmdlets de Storage.
 * Algumas pastas em `ProgramData`, `Program Files` ou `Windows` podem exigir permissão de administrador.
 * A detecção de sobras de aplicativos é conservadora e pode mostrar pastas que ainda pertencem a programas instalados.
-* Alterações concorrentes no disco podem interromper operações. Se uma exclusão recursiva falhar no meio, o aplicativo exibe o erro e registra a falha no log de auditoria. Os totais de exclusão do Histórico só contabilizam operações concluídas.
+* Alterações concorrentes no disco podem interromper operações. Se uma exclusão permanente for interrompida no meio, o item fica bloqueado para restauração, e a exclusão pode ser concluída depois com uma nova confirmação. Os totais de exclusão do Histórico só contabilizam operações concluídas.
+* Se uma restauração para outro disco for interrompida durante a cópia, o arquivo parcial no destino não é apagado automaticamente, porque não é possível provar que foi criado pelo DiskSnoop. O item continua na quarentena, e a restauração fica recusada até que o arquivo parcial seja removido manualmente.
+* Sem a detecção de pastas sincronizadas (por exemplo, quando o PowerShell está bloqueado por política), mover para a quarentena e a verificação de duplicados por hash ficam indisponíveis.
 * A versão portable não consegue substituir automaticamente o executável enquanto ele estiver aberto.
 * Algumas mensagens de erro do Windows podem aparecer no idioma original do sistema.
 
@@ -221,15 +238,15 @@ Também há regressões para proteção AppX, cache do inventário, Authenticode
 
 ```powershell
 npm ci
-npm run dist -- --publish never
+npm run dist
 ```
 
-O instalador NSIS e o portable serão gerados em `release/`.
+O instalador NSIS, o portable, o `latest.yml` e o `SHA256SUMS.txt` serão gerados em `release/`. O `SHA256SUMS.txt` é calculado sobre os artefatos finais, e o comando falha se algum deles não conferir. O `npm run dist` não publica nada.
 
 Para gerar apenas o portable:
 
 ```powershell
-npm run dist:portable -- --publish never
+npm run dist:portable
 ```
 
 O instalador é colocado em `%LOCALAPPDATA%\Programs\DiskSnoop` para o usuário atual, sem exigir permissão de administrador.
@@ -245,11 +262,14 @@ O instalador é colocado em `%LOCALAPPDATA%\Programs\DiskSnoop` para o usuário 
    npm test
    ```
 
-3. Gere os artefatos:
+3. Gere e confira os artefatos:
 
    ```powershell
-   npm run dist -- --publish never
+   npm run dist
+   npm run release:verify
    ```
+
+   O `release:verify` usa a versão do `package.json` e só termina sem erro quando o Setup, o Portable, o `.blockmap`, o `latest.yml` e o `SHA256SUMS.txt` conferem entre si.
 
 4. Crie e envie a tag:
 
@@ -264,6 +284,9 @@ O instalador é colocado em `%LOCALAPPDATA%\Programs\DiskSnoop` para o usuário 
    * `DiskSnoop-Setup-X.Y.Z-x64.exe.blockmap`
    * `latest.yml`
    * `DiskSnoop-Portable-X.Y.Z-x64.exe`
+   * `SHA256SUMS.txt`
+
+   Sem o `SHA256SUMS.txt`, o Portable a partir da 1.14.1 recusa a atualização.
 
 > O `electron-updater` pode atualizar diretamente de uma versão antiga para a mais recente, desde que a release inclua o instalador, o `latest.yml` e o `.blockmap` correspondentes.
 

@@ -1,4 +1,66 @@
 window.diskSnoopLocalChangelog = {
+  "1.14.1": {
+    "pt-BR": {
+      title: "DiskSnoop v1.14.1 — Security & Stability",
+      sections: [
+        {
+          title: "Segurança",
+          items: [
+            "Pastas sincronizadas com a nuvem (OneDrive, Dropbox, Google Drive e outras) ficam protegidas. Mover um item delas para a quarentena também o apagaria da nuvem e dos outros dispositivos. Esses arquivos também não são lidos por completo (hash ou assinatura digital), para não baixar arquivos disponíveis apenas na nuvem.",
+            "Quando o DiskSnoop não consegue confirmar quais pastas são sincronizadas, mover para a quarentena e a verificação de duplicados por hash ficam bloqueados. Um aviso explica o motivo e oferece Repetir detecção, sem reiniciar o aplicativo. A proteção não pode ser desativada.",
+            "As atualizações baixadas pelo Portable são conferidas com o SHA256SUMS.txt da release antes de serem salvas e novamente antes de serem abertas. Essas verificações garantem a integridade do arquivo, não quem o publicou.",
+            "A janela exibe somente as telas do próprio aplicativo. Navegação externa, novas janelas, permissões do navegador e scripts fora do pacote são bloqueados, e cada pedido ao processo principal é validado.",
+            "Abrir em um arquivo mostra o arquivo no Explorador em vez de executá-lo."
+          ]
+        },
+        {
+          title: "Correções",
+          items: [
+            "Uma restauração, movimentação entre discos ou exclusão permanente interrompida é reconhecida no início seguinte. O DiskSnoop conclui a operação só quando comprova que o arquivo é o mesmo; caso contrário, o item fica bloqueado para revisão. Nada é sobrescrito.",
+            "Apenas uma janela do DiskSnoop fica aberta. No Portable, abrir o executável de novo deixou de danificar a cópia que já estava em uso.",
+            "Um download de atualização concluído podia sumir e exigir um novo download. Cancelar um scan logo no início deixou de ser ignorado."
+          ]
+        },
+        {
+          title: "Limitações conhecidas",
+          items: [
+            "Sem a detecção de pastas sincronizadas, mover para a quarentena e a verificação de duplicados por hash ficam indisponíveis.",
+            "Downloads de atualização feitos pela 1.14.0 não são abertos pela 1.14.1, porque não foram verificados. Baixe a atualização de novo."
+          ]
+        }
+      ]
+    },
+    "en-US": {
+      title: "DiskSnoop v1.14.1 — Security & Stability",
+      sections: [
+        {
+          title: "Security",
+          items: [
+            "Cloud-synced folders (OneDrive, Dropbox, Google Drive, and others) are protected. Moving an item out of one to the quarantine would also delete it from the cloud and your other devices. These files are also never read in full (hash or digital signature), so cloud-only files aren't downloaded.",
+            "When DiskSnoop can't confirm which folders are synced, moving to the quarantine and hash verification of duplicates are blocked. A notice explains why and offers Retry detection without restarting the app. The protection cannot be turned off.",
+            "Updates downloaded by the portable build are checked against the release's SHA256SUMS.txt before they are saved and again before they are opened. These checks confirm the file's integrity, not who published it.",
+            "The window only shows the app's own screens. External navigation, new windows, browser permissions, and scripts from outside the package are blocked, and every request to the main process is validated.",
+            "Open on a file shows it in File Explorer instead of running it."
+          ]
+        },
+        {
+          title: "Fixed",
+          items: [
+            "A restore, a move between drives, or a permanent deletion that was interrupted is recognized on the next start. DiskSnoop completes it only when it can prove the file is the same one; otherwise, the item stays blocked for review. Nothing is overwritten.",
+            "Only one DiskSnoop window stays open. In the portable build, launching the executable again no longer damages the copy that is already running.",
+            "A completed update download could disappear and require downloading again. Canceling a scan right as it starts is no longer ignored."
+          ]
+        },
+        {
+          title: "Known limitations",
+          items: [
+            "Without detection of synced folders, moving to the quarantine and hash verification of duplicates are unavailable.",
+            "Update downloads made by 1.14.0 aren't opened by 1.14.1 because they weren't verified. Download the update again."
+          ]
+        }
+      ]
+    }
+  },
   "1.14.0": {
     "pt-BR": {
       title: "DiskSnoop v1.14.0 — Smarter & Safer Cleanup",

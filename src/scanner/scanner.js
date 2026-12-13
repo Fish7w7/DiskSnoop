@@ -66,6 +66,17 @@ function isIgnored(itemPath) {
   return config.ignoredPaths.some((ignored) => isInsideRoot(itemPath, ignored));
 }
 
+function isInsideSyncRoot(itemPath) {
+  const key = candidateSpace.pathKey(itemPath);
+  return config.syncRoots.some((root) => key === root || key.startsWith(`${root}\\`));
+}
+
+// Mirrors the quarantine policy: without a confirmed app inventory, folders
+// inside AppData cannot be told apart from data of installed apps.
+function inventoryRestriction(dirPath) {
+  return config.appInventoryReliable !== true && /[\\/]appdata[\\/]/i.test(dirPath) ? "inventoryUnavailable" : "";
+}
+
 function isInsideRoot(itemPath, rootPath) {
   const normalized = toLowerPath(path.resolve(itemPath));
   const root = toLowerPath(path.resolve(rootPath));
@@ -112,6 +123,12 @@ function addCandidate(candidate) {
   });
 }
 
+// Each file is visited once per scan, so a digest of the full normalized path is
+// unique within a report (a truncated path prefix was not).
+function duplicateItemId(filePath) {
+  return `dup-file-${crypto.createHash("sha256").update(candidateSpace.pathKey(filePath)).digest("hex").slice(0, 24)}`;
+}
+
 function trackDuplicateCandidate(filePath, stat) {
   const minSize = Number(config.duplicateFileSize || 50 * MB);
   if (stat.size < minSize || isSensitive(filePath)) return;
@@ -119,7 +136,7 @@ function trackDuplicateCandidate(filePath, stat) {
   const key = `${name.toLowerCase()}::${stat.size}`;
   const list = state.duplicateBuckets.get(key) || [];
   list.push({
-    id: `dup-file-${Buffer.from(filePath).toString("base64").slice(0, 18)}`,
+    id: duplicateItemId(filePath),
     name,
     path: filePath,
     size: stat.size,
@@ -146,7 +163,7 @@ function hashFile(filePath) {
   });
 }
 
-function duplicateGroupFromItems(items, index) {
+function duplicateGroupFromItems(items, index, { hashSuspended = false } = {}) {
   const sorted = [...items].sort((a, b) => new Date(b.modifiedAt || 0) - new Date(a.modifiedAt || 0));
   const size = sorted[0]?.size || 0;
   const contentHash = sorted[0]?.contentHash || "";
@@ -164,7 +181,9 @@ function duplicateGroupFromItems(items, index) {
     algorithm: hashConfirmed ? "SHA-256" : "Nome e tamanho",
     reason: hashConfirmed
       ? "Arquivos com mesmo nome, mesmo tamanho e mesmo hash SHA-256. Ainda assim, o DiskSnoop não move nada automaticamente."
-      : "Arquivos com mesmo nome e tamanho encontrados em caminhos diferentes. Ative a verificação por hash ou compare o conteúdo antes de mover qualquer cópia.",
+      : hashSuspended || (config?.verifyDuplicateHashes !== false && config?.syncRootsReliable !== true)
+        ? "Arquivos com mesmo nome e tamanho encontrados em caminhos diferentes. A verificação por hash foi suspensa porque não foi possível confirmar quais pastas são sincronizadas com a nuvem. Compare o conteúdo antes de mover qualquer cópia."
+        : "Arquivos com mesmo nome e tamanho encontrados em caminhos diferentes. Ative a verificação por hash ou compare o conteúdo antes de mover qualquer cópia.",
     items: sorted
   };
 }
@@ -175,9 +194,11 @@ async function duplicateGroups() {
     .sort((a, b) => (b[0]?.size || 0) * b.length - (a[0]?.size || 0) * a.length)
     .slice(0, 250);
 
-  if (config.verifyDuplicateHashes === false) {
+  // Reading a cloud-only placeholder downloads it. When the sync folders could
+  // not be identified, no file content is read at all.
+  if (config.verifyDuplicateHashes === false || config.syncRootsReliable !== true) {
     return candidateGroups
-      .map((items, index) => duplicateGroupFromItems(items, index))
+      .map((items, index) => duplicateGroupFromItems(items, index, { hashSuspended: config.verifyDuplicateHashes !== false }))
       .sort((a, b) => b.reviewableBytes - a.reviewableBytes)
       .slice(0, 250);
   }
@@ -187,6 +208,11 @@ async function duplicateGroups() {
   for (const items of candidateGroups) {
     await waitIfPaused();
     processed += 1;
+    // Files in a sync folder are never read: that would download placeholders.
+    if (items.some((item) => isInsideSyncRoot(item.path) || protectedContext(item.path) === "cloudSync")) {
+      groups.push(duplicateGroupFromItems(items, processed, { hashSuspended: true }));
+      continue;
+    }
     const byHash = new Map();
     for (const item of items) {
       await waitIfPaused();
@@ -276,8 +302,10 @@ async function scanDir(dirPath, directoryStat, parentNames, inheritedRestriction
   }
   const names = entryNames(entries);
   let cacheChildren;
-  const pathRestriction = inheritedRestriction || (config.installedRoots.has(candidateSpace.pathKey(dirPath)) ? "application" : directoryProtection(dirPath, names));
-  record.restriction = pathRestriction || directoryContentRestriction(dirPath, names);
+  const pathRestriction = inheritedRestriction
+    || (isInsideSyncRoot(dirPath) ? "cloudSync" : "")
+    || (config.installedRoots.has(candidateSpace.pathKey(dirPath)) ? "application" : directoryProtection(dirPath, names));
+  record.restriction = pathRestriction || directoryContentRestriction(dirPath, names) || inventoryRestriction(dirPath);
   const dependencyRoot = record.name.toLowerCase() === "node_modules";
 
   for (const entry of entries) {
@@ -418,7 +446,10 @@ async function start(payload) {
     ...payload.settings,
     ignoredPaths: payload.settings.ignoredPaths || [],
     includedPaths: payload.settings.includedPaths || [],
-    installedRoots: new Set((payload.settings.installedRoots || []).map(candidateSpace.pathKey))
+    installedRoots: new Set((payload.settings.installedRoots || []).map(candidateSpace.pathKey)),
+    syncRoots: (payload.settings.syncRoots || []).map(candidateSpace.pathKey).filter(Boolean),
+    syncRootsReliable: payload.settings.syncRootsReliable === true,
+    appInventoryReliable: payload.settings.appInventoryReliable === true
   };
   state.candidateRunId = crypto.randomBytes(8).toString("hex");
   state.startedAt = nowIso();
@@ -458,7 +489,10 @@ async function start(payload) {
       largeFolders: state.largeFolders.slice(0, 500),
       candidates: state.candidates.slice(0, 1000),
       duplicateGroups: await duplicateGroups(),
-      duplicateHashSkipped: state.duplicateHashSkipped
+      duplicateHashSkipped: state.duplicateHashSkipped,
+      duplicateHashDisabled: config.verifyDuplicateHashes === false ? "settings" : config.syncRootsReliable !== true ? "syncDetectionUnavailable" : "",
+      syncRootsReliable: config.syncRootsReliable,
+      appInventoryReliable: config.appInventoryReliable
     };
     post("progress", { progress: 100, currentPath: payload.root, files: state.files, directories: state.directories, skipped: state.skipped, mappedBytes: state.mappedBytes, candidates: state.candidates.length });
     if (process.send) process.send({ type: "done", result });
@@ -481,6 +515,7 @@ process.on("message", (message) => {
 
 module.exports = {
   buildLargeFolderItem,
+  duplicateItemId,
   removeRedundantChildCandidates,
   recordSkippedPath,
   isInsideRoot,

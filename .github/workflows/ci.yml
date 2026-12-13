@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    # DiskSnoop is Windows-only: the tests use NTFS links, Windows paths and
+    # PowerShell, so they run on a Windows runner.
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          # Full history and tags: one test runs the released 1.14.0 code.
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+        env:
+          # The tests do not start Electron; skip downloading its binary.
+          ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+      - name: Syntax check
+        run: npm run check
+      - name: Tests
+        run: npm test
+      - name: Unused code report (knip)
+        run: npx knip --no-progress
+        continue-on-error: true
