@@ -19,6 +19,7 @@
     "lint:baseline": "node scripts/lint.js --update-baseline",
     "test": "npm run build && node --test \"tests/*.test.js\"",
     "test:e2e": "npm run build && playwright test",
+    "test:mutation": "npm run build && node scripts/mutation-check.js",
     "pack": "npm run build && electron-builder --dir",
     "dist": "npm run build && electron-builder --win --publish never && node scripts/release-checksums.js verify && node scripts/verify-package.js",
     "dist:portable": "npm run build && electron-builder --win portable --publish never && node scripts/verify-package.js",

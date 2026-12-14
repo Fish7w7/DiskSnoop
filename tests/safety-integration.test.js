@@ -1075,17 +1075,26 @@ test("cancelar o scan enquanto as proteções são verificadas impede que ele co
     }
   });
   const drive = { letter: "C:", total: 1, free: 1, used: 0 };
+  // Waits for the condition instead of a fixed time: the first start also
+  // saves settings.json (flushed to disk), which takes longer on slow disks.
+  const waitFor = async (condition, label) => {
+    const deadline = Date.now() + 10000;
+    while (!condition()) {
+      if (Date.now() > deadline) assert.fail(label);
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+  };
   const pending = invoke("scan:start", { drive });
-  await new Promise((resolve) => setTimeout(resolve, 50));
-  assert.equal(typeof answerDetection, "function", "the scan is waiting for detection");
+  await waitFor(() => typeof answerDetection === "function", "the scan is waiting for detection");
   assert.deepEqual(JSON.parse(JSON.stringify(await invoke("scan:control", "cancel"))), { ok: true });
   answerDetection();
   assert.deepEqual(JSON.parse(JSON.stringify(await pending)), { ok: false });
   assert.equal(forks.length, 0, "no scanner process starts after the cancel");
 
   // Without a cancel, the same path does start the scanner.
+  const firstAnswer = answerDetection;
   const started = invoke("scan:start", { drive });
-  await new Promise((resolve) => setTimeout(resolve, 50));
+  await waitFor(() => answerDetection !== firstAnswer, "the second scan is waiting for detection");
   answerDetection();
   assert.deepEqual(JSON.parse(JSON.stringify(await started)), { ok: true });
   assert.equal(forks.length, 1);
@@ -1138,4 +1147,47 @@ test("recuperação automática recusa caminhos indiretos, registros fora da qua
   const invokeConfirmed = await loadQuarantineHandlers(userData, [], { confirm: async () => ({ response: 1 }) });
   assert.match((await invokeConfirmed("deletePermanent", "s")).error, /não é o mesmo da exclusão iniciada/);
   assert.equal(await fs.readFile(path.join(swapped, "a.txt"), "utf8"), "abc");
+});
+
+test("registro de quarentena ilegível não é trocado pelo backup: operações param e o arquivo é preservado", async (t) => {
+  const { userData, quarantine, record } = await recoveryFixture(t);
+  await fs.writeFile(path.join(quarantine, "a-a.txt"), "synthetic");
+  // A valid previous version exists, but the current file is torn.
+  await fs.writeFile(path.join(userData, "quarantine.json.bak"), JSON.stringify([record("a", "a.txt")]));
+  const torn = '[{"id": "a", "name": "a.txt", "status": "Em quar';
+  await fs.writeFile(path.join(userData, "quarantine.json"), torn);
+  const invoke = await loadQuarantineHandlers(userData, []);
+  // Quarantine operations stop instead of guessing from the backup.
+  await assert.rejects(Promise.resolve().then(() => invoke("list")), /registros existentes foram preservados/);
+  const moved = await invoke("move", { path: path.join(quarantine, "..", "x.txt"), scanId: "s" });
+  assert.equal(moved?.ok === true, false);
+  assert.equal(await fs.readFile(path.join(userData, "quarantine.json"), "utf8"), torn, "the unreadable file is untouched");
+  const copies = await fs.readdir(path.join(userData, "Recovery"));
+  assert.equal(copies.filter((name) => name.startsWith("quarantine.json.corrupt-")).length, 1);
+  assert.equal(await fs.readFile(path.join(quarantine, "a-a.txt"), "utf8"), "synthetic");
+});
+
+test("limpar o histórico remove também os backups, para que a recuperação não traga de volta o que foi limpo", async (t) => {
+  const { userData } = await recoveryFixture(t);
+  const invoke = await loadQuarantineHandlers(userData, []);
+  const entry = { id: "scan-1", date: "2026-12-01T00:00:00.000Z", drive: "C:" };
+  await fs.writeFile(path.join(userData, "history.json"), JSON.stringify([entry]));
+  await fs.writeFile(path.join(userData, "scan-snapshots.json"), JSON.stringify([{ id: "scan-1", result: { id: "scan-1" } }]));
+  assert.deepEqual(JSON.parse(JSON.stringify(await invoke("history:clear"))), []);
+  // Later the history file is damaged: the cleared entry must not return.
+  await fs.writeFile(path.join(userData, "history.json"), "[{");
+  await fs.writeFile(path.join(userData, "scan-snapshots.json"), "[{");
+  const history = await invoke("history:list");
+  assert.ok(!JSON.stringify(history).includes("scan-1"));
+});
+
+test("histórico ilegível volta à versão anterior, com cópia do arquivo danificado", async (t) => {
+  const { userData } = await recoveryFixture(t);
+  const invoke = await loadQuarantineHandlers(userData, []);
+  await fs.writeFile(path.join(userData, "history.json.bak"), JSON.stringify([{ id: "scan-0", date: "2026-11-01T00:00:00.000Z", drive: "C:" }]));
+  await fs.writeFile(path.join(userData, "history.json"), "[{\"id\": \"scan-1\"");
+  const history = await invoke("history:list");
+  assert.deepEqual(history.map((item) => item.id), ["scan-0"]);
+  const copies = await fs.readdir(path.join(userData, "Recovery"));
+  assert.equal(copies.filter((name) => name.startsWith("history.json.corrupt-")).length, 1);
 });

@@ -17,4 +17,9 @@
   };
 
   applyStep();
+
+  // Version from package.json, passed by the main process (appVersion).
+  const version = new URLSearchParams(location.search).get("appVersion") || "";
+  const versionLabel = document.querySelector(".boot-version");
+  if (versionLabel && /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(version)) versionLabel.textContent = `v${version}`;
 })();

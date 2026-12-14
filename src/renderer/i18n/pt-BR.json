@@ -1,7 +1,6 @@
 {
   "languageName": "Português (Brasil)",
   "appName": "DiskSnoop",
-  "version": "1.14.1",
   "messages": {
     "common.undo": "Desfazer",
     "common.understood": "Entendi",
@@ -123,6 +122,9 @@
     "access.timeout": "A verificação elevada excedeu o limite de 60 segundos.",
     "access.failed": "Não foi possível concluir a verificação elevada.",
     "access.completed": "Verificação concluída: {recovered} acessíveis, {remaining} ainda sem acesso.",
+    "access.partialList": "Mostrando {shown} de {total} itens sem acesso. O total está correto; a lista guarda só os primeiros caminhos encontrados.",
+    "access.partialRecheck": "A verificação como administrador alcança só esses {shown} caminhos; os outros {unlisted} não foram registrados e precisam de uma nova análise.",
+    "access.completedPartial": "Verificação concluída nos caminhos listados: {recovered} acessíveis, {remaining} ainda sem acesso. Outros {unlisted} não foram verificados.",
     "disk.healthy": "Disco saudável",
     "disk.attention": "Verificar saúde do disco",
     "disk.healthUnavailable": "Dados de saúde indisponíveis",

@@ -4741,6 +4741,7 @@ details.settings-card[open] summary::after {
 }
 
 .inaccessible-heading p,
+.inaccessible-partial-note,
 .inaccessible-readonly-note {
   color: var(--textMuted);
   font-size: var(--text-xs);
@@ -4779,6 +4780,11 @@ details.settings-card[open] summary::after {
 
 .inaccessible-readonly-note {
   margin: var(--space-3) 0 0;
+}
+
+.inaccessible-partial-note {
+  margin: var(--space-3) 0 0;
+  font-weight: 600;
 }
 
 .overview-section .category-panel,

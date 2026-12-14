@@ -5,6 +5,7 @@ const path = require("node:path");
 const os = require("node:os");
 const vm = require("node:vm");
 const { createRequire } = require("node:module");
+const packageVersion = require("../package.json").version;
 const { pathToFileURL } = require("node:url");
 const {
   languageFromSystemLocale,
@@ -79,6 +80,7 @@ async function startMain(directory, systemLanguage) {
       on() {},
       requestSingleInstanceLock: () => true,
       getPath: () => directory,
+      getVersion: () => packageVersion,
       getPreferredSystemLanguages: () => [systemLanguage]
     },
     BrowserWindow: class {
@@ -135,9 +137,10 @@ function startRenderer(main, staleLanguage = "pt-BR") {
     }
   };
   const status = { textContent: "" };
+  const versionLabel = { textContent: "" };
   const document = {
     documentElement: { lang: "en-US", dataset: {}, style: { removeProperty() {} } },
-    querySelector: (selector) => ({ "#app": app, "[data-boot-status]": status }[selector] ?? null),
+    querySelector: (selector) => ({ "#app": app, "[data-boot-status]": status, ".boot-version": versionLabel }[selector] ?? null),
     createTreeWalker: () => ({ nextNode: () => false }),
     addEventListener: (name, listener) => listeners.set(name, listener)
   };
@@ -172,12 +175,15 @@ function startRenderer(main, staleLanguage = "pt-BR") {
     runScript(path.resolve(__dirname, "../src/renderer", bootScript), context);
   }
   const bootText = status.textContent;
+  const bootVersion = versionLabel.textContent;
   runScript(candidateSpaceFile, context);
   runScript(rendererFile, context);
   return {
     app,
     document,
     bootText,
+    bootVersion,
+    context,
     ready,
     changeLanguage: (value) => listeners.get("change")({ target: { dataset: { field: "language" }, value } }),
     displaySettings: () => vm.runInContext('state.screen = "app"; state.tab = "settings"; render()', context),
@@ -190,8 +196,13 @@ test("troca imediata na tela inicial, sincronização e persistência em nova se
   t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
   const main = await startMain(directory, "fr-FR");
   assert.equal(main.bootQuery.bootLanguage, "en-US");
+  // The version shown on the boot screen and in the renderer comes from
+  // package.json, through the main process.
+  assert.equal(main.bootQuery.appVersion, packageVersion);
   const renderer = startRenderer(main);
   assert.equal(renderer.bootText, "Preparing DiskSnoop...");
+  assert.equal(renderer.bootVersion, `v${packageVersion}`);
+  assert.equal(vm.runInContext("APP_VERSION_LABEL", renderer.context), packageVersion);
   await renderer.ready;
   assert.match(renderer.app.innerHTML, /welcome-language-select[\s\S]*English<\/option>/);
   assert.match(renderer.app.innerHTML, /value="en-US" selected>English/);

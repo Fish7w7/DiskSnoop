@@ -34,6 +34,8 @@ function runScanner({ scannerPath, root, keepResult = false }) {
   return new Promise((resolve, reject) => {
     const child = fork(path.join(__dirname, "scanner-host.js"), [], {
       execPath: common.electronExecutable(),
+      // Node options of the parent (such as node --test's) are not Electron's.
+      execArgv: [],
       env: { ...process.env, ELECTRON_RUN_AS_NODE: "1", BENCH_SCANNER: scannerPath },
       stdio: ["ignore", "ignore", "pipe", "ipc"],
       windowsHide: true

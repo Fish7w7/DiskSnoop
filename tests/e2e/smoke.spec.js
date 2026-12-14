@@ -141,6 +141,21 @@ test("scan real, as dez abas em pt-BR e en-US, e quarentena de ida e volta", asy
     }, { ...candidate, path: "C:\\Windows\\notepad.exe", name: "notepad.exe", scanId: scan.id });
     expect(refused).not.toBe("moved");
     expect(fs.existsSync("C:\\Windows\\notepad.exe")).toBe(true);
+
+    // A report with more inaccessible paths than the scanner lists (500):
+    // the exact total and a note that the list is partial, with numbers
+    // formatted for the language.
+    await page.evaluate(() => {
+      const report = JSON.parse(localStorage.getItem("disksnoop:lastScan"));
+      report.skipped = 1234;
+      report.skippedPaths = Array.from({ length: 500 }, (_, index) => ({ path: `C:\\Locked\\item-${index}`, reason: "EPERM" }));
+      localStorage.setItem("disksnoop:lastScan", JSON.stringify(report));
+    });
+    await page.reload();
+    await e2e.harness.waitReady(page);
+    await e2e.openTab(page, "overview");
+    await expect(page.locator(".inaccessible-partial-note")).toContainText("500 de 1.234");
+    await expect(page.locator(".inaccessible-partial-note")).toContainText("os outros 734 não foram registrados");
     expect(session.problems).toEqual([]);
     await session.app.close();
 
@@ -150,19 +165,49 @@ test("scan real, as dez abas em pt-BR e en-US, e quarentena de ida e volta", asy
     await session.page.waitForSelector(".nav-item[data-tab]");
     for (const tab of e2e.TABS) await e2e.openTab(session.page, tab);
     expect(await session.page.evaluate(() => document.documentElement.lang)).toBe("en-US");
+    await e2e.openTab(session.page, "overview");
+    await expect(session.page.locator(".inaccessible-partial-note")).toContainText("500 of 1,234");
+    await expect(session.page.locator(".inaccessible-partial-note")).toContainText("the other 734 weren't recorded");
+    // The version shown comes from package.json, through the main process.
+    expect(new URL(session.page.url()).searchParams.get("appVersion")).toBe(e2e.VERSION);
+    await expect(session.page.locator(".sidebar-info")).toContainText(`v${e2e.VERSION}`);
     expect(session.problems).toEqual([]);
   } finally {
     await session.app.close().catch(() => {});
   }
 });
 
-test("os cinco temas abrem sem erros", async () => {
-  const profile = e2e.newProfile("themes");
+test("os cinco temas abrem sem erros, sem tela preta e sem flash de outro tema", async () => {
+  const { resolveBootBackground } = require("../../src/main/boot-theme");
   for (const theme of e2e.THEMES) {
+    // A fresh profile per theme: the boot script prefers the theme the
+    // renderer last saved (localStorage) over settings.json, so reusing one
+    // profile would start each theme with the previous one (1.14.1 behavior,
+    // only visible when settings.json is changed outside the app).
+    const profile = e2e.newProfile(`theme-${theme}`);
     const { app, page, problems } = await e2e.start(profile, { "settings.json": e2e.settings({ theme }) });
     try {
       const applied = await page.evaluate(() => document.documentElement.dataset.theme);
       expect(applied).toBe(theme);
+      // Before the first frame, the window is painted with the theme's color.
+      const native = await app.evaluate(({ BrowserWindow, nativeTheme }) => ({
+        background: BrowserWindow.getAllWindows()[0].getBackgroundColor().toLowerCase(),
+        dark: nativeTheme.shouldUseDarkColors
+      }));
+      expect(native.background).toBe(resolveBootBackground(theme, native.dark).toLowerCase());
+      // Every frame from a fresh load until the app is ready has the theme's
+      // brightness: no black frame in light themes, no white one in dark ones.
+      // Playwright emulates a light color scheme by default; without it, the
+      // "system" theme follows Windows, as it does for users.
+      await page.emulateMedia({ colorScheme: null });
+      expect(await page.evaluate(() => matchMedia("(prefers-color-scheme: dark)").matches)).toBe(native.dark);
+      const darkTheme = theme === "dark" || theme === "graphite" || (theme === "system" && native.dark);
+      const frames = await e2e.bootFrames(page);
+      expect(frames.length).toBeGreaterThan(0);
+      for (const luminance of frames) {
+        if (darkTheme) expect(luminance).toBeLessThan(0.35);
+        else expect(luminance).toBeGreaterThan(0.65);
+      }
       expect(problems).toEqual([]);
     } finally {
       await app.close();

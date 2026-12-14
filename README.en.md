@@ -106,6 +106,15 @@ The optional AI review export includes contextual evidence, risk, confidence, an
 * The window only shows the app's own screens. External navigation, new windows, browser permissions, and scripts from outside the package are blocked, and every request to the main process is validated.
 * Interrupted restores and deletions are completed automatically only when DiskSnoop proves the file is the same one that went to the quarantine. Nothing is overwritten, and no copy is removed without that check.
 
+### Local data and audit log
+
+Data is stored in `%APPDATA%\DiskSnoop` (or the folder given with `--user-data-dir`).
+
+* **Writes:** each file (`settings.json`, `quarantine.json`, `history.json`, `scan-snapshots.json`, and the state files) is written to a temporary file, flushed to disk with `fsync`, and only then replaces the previous one. Before the replacement, the previous valid version is kept as `<file>.bak`, **including the quarantine's** (only `window-state.json` has no copy). A crash leaves the old content or the new one, never half of it. `fsync` reduces but doesn't remove the risk of loss on power failure, because disks and controllers can acknowledge writes they haven't stored yet.
+* **Unreadable file:** a copy goes to `Recovery\`. History, snapshots, settings, and update state are **restored automatically** from `.bak`. The quarantine **has a backup but is never restored automatically**: the `.bak` may lack the latest move and would lead to restoring or deleting with outdated information. The quarantine list and its operations are blocked with a notice instead, and `quarantine.json`, `quarantine.json.bak`, and the copy in `Recovery\` are kept for manual review.
+* **Temporary files:** at startup, only files with the exact names DiskSnoop uses are checked. Those no longer needed are removed; ambiguous ones are moved to `Recovery\` and recorded in the log. Other `.tmp` files aren't touched.
+* **Audit log (`audit-log.jsonl`):** records quarantine actions, recoveries, and restore points. Each file holds up to 5 MB. Past that, the current file becomes `audit-log.1.jsonl`, older ones move up to `audit-log.4.jsonl`, and the oldest is deleted: at most 5 files (about 25 MB), including the active one. An entry counts as written only after `fsync`. On a crash, the last entry can be lost or left incomplete; earlier entries remain readable.
+
 ## Keyboard shortcuts
 
 | Shortcut | Action |
@@ -129,7 +138,7 @@ The portable build checks the downloaded executable's size and SHA-256 against t
 
 ## Known limitations
 
-* Locked files and paths without read permission may be skipped. An administrator recheck is read-only and requires UAC approval.
+* Locked files and paths without read permission may be skipped. An administrator recheck is read-only and requires UAC approval. The number of inaccessible items is exact, but the list keeps only the first 500 paths, and the recheck covers only those.
 * Some paths in `ProgramData`, `Program Files`, or `Windows` may require administrator permission to read.
 * Some USB and virtual drives, as well as drives behind certain storage controllers, provide no health data through Windows Storage cmdlets.
 * App leftover detection is conservative and can still flag folders used by installed software.

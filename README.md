@@ -192,12 +192,21 @@ O Portable confere o tamanho e o SHA-256 do executável baixado com o `SHA256SUM
 * A janela exibe somente as telas do próprio aplicativo. Navegação externa, novas janelas, permissões do navegador e scripts fora do pacote são bloqueados, e cada pedido ao processo principal é validado.
 * Restaurações e exclusões interrompidas só são concluídas automaticamente quando o DiskSnoop comprova que o arquivo é o mesmo que foi para a quarentena. Nada é sobrescrito, e nenhuma cópia é removida sem essa verificação.
 
+### Dados locais e log de auditoria
+
+Os dados ficam em `%APPDATA%\DiskSnoop` (ou na pasta indicada por `--user-data-dir`).
+
+* **Gravação:** cada arquivo (`settings.json`, `quarantine.json`, `history.json`, `scan-snapshots.json` e os de estado) é gravado primeiro num arquivo temporário, enviado ao disco com `fsync` e só então troca o anterior. Antes da troca, a versão anterior válida é guardada em `<arquivo>.bak`, **inclusive a da quarentena** (só `window-state.json` não tem cópia). Uma queda deixa o arquivo com o conteúdo antigo ou com o novo, nunca pela metade. O `fsync` reduz, mas não elimina, o risco de perda numa queda de energia, porque discos e controladores podem confirmar gravações que ainda não fizeram.
+* **Arquivo ilegível:** uma cópia vai para `Recovery\`. Histórico, snapshots, configurações e estado das atualizações são **restaurados automaticamente** do `.bak`. A quarentena **tem backup, mas não é restaurada automaticamente**: o `.bak` pode não conter a última movimentação e levaria a restaurar ou excluir com informações antigas. Por isso a lista e as operações da quarentena ficam bloqueadas, com aviso, e `quarantine.json`, `quarantine.json.bak` e a cópia em `Recovery\` são preservados para revisão manual.
+* **Temporários:** na inicialização, só arquivos com os nomes exatos que o DiskSnoop usa são avaliados. Os que já não têm utilidade são removidos; os ambíguos vão para `Recovery\` e ficam registrados no log. Outros arquivos `.tmp` não são tocados.
+* **Log de auditoria (`audit-log.jsonl`):** registra ações da quarentena, recuperações e pontos de restauração. Cada arquivo tem até 5 MB. Ao passar disso, o atual vira `audit-log.1.jsonl`, os anteriores avançam até `audit-log.4.jsonl` e o mais antigo é apagado: no máximo 5 arquivos (cerca de 25 MB), contando o ativo. Uma entrada só é considerada gravada depois do `fsync`. Numa queda, a última entrada pode se perder ou ficar incompleta; as anteriores continuam legíveis.
+
 > [!NOTE]
 > O DiskSnoop bloqueia a movimentação de pastas para uma quarentena em outro disco. Arquivos comuns podem ser copiados entre discos, com verificação antes da remoção da origem.
 
 ## Limites conhecidos
 
-* Arquivos bloqueados ou sem permissão podem não ser analisados completamente; a rechecagem elevada depende de confirmação no UAC e continua sendo somente leitura.
+* Arquivos bloqueados ou sem permissão podem não ser analisados completamente; a rechecagem elevada depende de confirmação no UAC e continua sendo somente leitura. O total de itens sem acesso é exato, mas a lista guarda só os primeiros 500 caminhos, e a rechecagem considera apenas esses.
 * Alguns discos USB, virtuais ou controladores específicos não fornecem dados de saúde pelos cmdlets de Storage.
 * Algumas pastas em `ProgramData`, `Program Files` ou `Windows` podem exigir permissão de administrador.
 * A detecção de sobras de aplicativos é conservadora e pode mostrar pastas que ainda pertencem a programas instalados.

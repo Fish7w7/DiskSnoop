@@ -1,7 +1,6 @@
 {
   "languageName": "English",
   "appName": "DiskSnoop",
-  "version": "1.14.1",
   "messages": {
     "common.undo": "Undo",
     "common.understood": "Got it",
@@ -123,6 +122,9 @@
     "access.timeout": "The elevated check exceeded the 60-second limit.",
     "access.failed": "Could not complete the elevated check.",
     "access.completed": "Check completed: {recovered} accessible, {remaining} still inaccessible.",
+    "access.partialList": "Showing {shown} of {total} inaccessible items. The total is exact; the list keeps only the first paths found.",
+    "access.partialRecheck": "The administrator check covers only these {shown} paths; the other {unlisted} weren't recorded and need a new scan.",
+    "access.completedPartial": "Check completed on the listed paths: {recovered} accessible, {remaining} still inaccessible. {unlisted} others weren't checked.",
     "disk.healthy": "Healthy drive",
     "disk.attention": "Check drive health",
     "disk.healthUnavailable": "Health data unavailable",

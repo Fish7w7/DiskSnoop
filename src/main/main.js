@@ -17,6 +17,8 @@ const {
   validateHandoffPaths
 } = require("./elevated-recheck");
 const { resolveBootBackground, resolveBootThemePreference } = require("./boot-theme");
+const { createDurableStore } = require("./durable-store");
+const { createAuditLog } = require("./audit-log");
 const { createTaskbarBadgeController } = require("./taskbar-badge");
 const { isSupportedLanguage, resolveInitialLanguage } = require("./system-language");
 const { createSyncRootDetector, syncRootRelation } = require("./sync-roots");
@@ -169,61 +171,80 @@ const updateConfig = {
   releasesPage: "https://github.com/Fish7w7/DiskSnoop/releases"
 };
 
+// Local data files: atomic, flushed writes with a backup of the previous
+// version, serialized per file (see durable-store.js). Created on first use,
+// after --user-data-dir has been applied.
+let durableStore = null;
+let auditLog = null;
+const reportedStorageEvents = new Set();
+
+function store() {
+  durableStore ||= createDurableStore({ dir: app.getPath("userData"), fs, syncFs: fscb, onEvent: storageEvent });
+  return durableStore;
+}
+
+function audit() {
+  auditLog ||= createAuditLog({ dir: app.getPath("userData"), fs });
+  return auditLog;
+}
+
+// Recoveries and preserved files are recorded once per session in the audit
+// log; retried renames only in the console.
+function storageEvent(event) {
+  if (event.type === "rename-retried") {
+    console.warn(`DiskSnoop: ${event.file} was locked; saved after ${event.retries} retries.`);
+    return;
+  }
+  const key = JSON.stringify(event);
+  if (reportedStorageEvents.has(key)) return;
+  reportedStorageEvents.add(key);
+  console.warn("DiskSnoop storage:", event);
+  void appendAuditEntry("storage-recovery", event);
+}
+
 async function readJson(fileName, fallback) {
-  try {
-    const raw = await fs.readFile(dataFile(fileName), "utf8");
-    return JSON.parse(raw);
-  } catch {
-    return fallback;
-  }
+  return store().readJson(fileName, fallback, { allowBackup: true });
 }
 
+// Record lists. quarantine.json is never replaced by its backup
+// automatically: an unreadable file stops quarantine operations and is kept
+// (and copied to Recovery/) as it is. History and scan snapshots fall back to
+// their previous version.
 async function readRecordList(fileName) {
-  try {
-    const records = JSON.parse(await fs.readFile(dataFile(fileName), "utf8"));
-    if (!Array.isArray(records)) throw new Error("Invalid record format");
-    return records;
-  } catch (error) {
-    if (error.code === "ENOENT") return [];
-    throw new Error("Não foi possível ler os registros locais. Os registros existentes foram preservados.", { cause: error });
+  const result = await store().read(fileName, { allowBackup: fileName !== "quarantine.json", validate: Array.isArray });
+  if (!result.exists) return [];
+  if (result.corrupt) {
+    throw new Error("Não foi possível ler os registros locais. Os registros existentes foram preservados.", { cause: result.corrupt });
   }
+  return result.value;
 }
 
-async function writeJson(fileName, value) {
-  await fs.mkdir(app.getPath("userData"), { recursive: true });
-  await fs.writeFile(dataFile(fileName), JSON.stringify(value, null, 2), "utf8");
-  return value;
+function writeJsonAtomically(fileName, value) {
+  return store().writeJson(fileName, value);
 }
 
-async function writeJsonAtomically(fileName, value) {
-  const temporaryFile = `${fileName}-${crypto.randomUUID()}.tmp`;
-  try {
-    await writeJson(temporaryFile, value);
-    await fs.rename(dataFile(temporaryFile), dataFile(fileName));
-    return value;
-  } catch (error) {
-    await fs.rm(dataFile(temporaryFile), { force: true }).catch(() => {});
-    throw error;
-  }
+// Read-modify-write of a record list, in the file's write queue.
+function updateRecordList(fileName, mutate) {
+  return store().update(fileName, mutate, { fallback: () => [], allowBackup: true, validate: Array.isArray });
 }
 
 function writeSettings(settings) {
   return writeJsonAtomically("settings.json", settings);
 }
 
+// Resolves with { persisted: true } once the entry is flushed to disk, or
+// { persisted: false, error } (see audit-log.js). Never throws.
 async function appendAuditEntry(action, details = {}) {
-  try {
-    await fs.mkdir(app.getPath("userData"), { recursive: true });
-    const entry = {
-      timestamp: new Date().toISOString(),
-      action,
-      appVersion: app.getVersion(),
-      ...details
-    };
-    await fs.appendFile(dataFile("audit-log.jsonl"), `${JSON.stringify(entry)}\n`, "utf8");
-  } catch (error) {
-    console.error("DiskSnoop audit log failure:", error);
-  }
+  const entry = {
+    timestamp: new Date().toISOString(),
+    action,
+    appVersion: app.getVersion(),
+    ...details
+  };
+  const result = await audit().append(entry);
+  if (!result.persisted) console.error("DiskSnoop audit log failure:", result.error);
+  if (result.rotationError) console.error("DiskSnoop audit log rotation failure:", result.rotationError);
+  return result;
 }
 
 async function getSettings() {
@@ -739,14 +760,12 @@ function ipcError(error) {
 }
 
 async function saveScanSnapshot(result) {
-  const snapshots = await readRecordList("scan-snapshots.json");
-  snapshots.unshift({
+  return updateRecordList("scan-snapshots.json", (snapshots) => [{
     id: result.id,
     date: result.finishedAt,
     drive: result.drive?.letter || "",
     result
-  });
-  return writeJsonAtomically("scan-snapshots.json", snapshots.slice(0, 20));
+  }, ...snapshots].slice(0, 20));
 }
 
 async function findScanSnapshot(id) {
@@ -757,14 +776,23 @@ async function findScanSnapshot(id) {
 }
 
 async function updateLatestHistory(patch) {
-  const history = await readRecordList("history.json");
-  if (!history.length) return history;
+  let unchanged = null;
+  const updated = await updateRecordList("history.json", (history) => {
+    const next = patchHistory(history, patch);
+    if (!next) unchanged = history;
+    return next || undefined;
+  });
+  return unchanged || updated;
+}
+
+function patchHistory(history, patch) {
+  if (!history.length) return null;
   const hasScanId = Object.prototype.hasOwnProperty.call(patch, "scanId");
-  if (hasScanId && !patch.scanId) return history;
+  if (hasScanId && !patch.scanId) return null;
   const targetIndex = hasScanId
     ? history.findIndex((item) => String(item.id) === String(patch.scanId))
     : 0;
-  if (targetIndex === -1) return history;
+  if (targetIndex === -1) return null;
   const nextPatch = { ...patch };
   delete nextPatch.scanId;
   history[targetIndex] = {
@@ -777,8 +805,7 @@ async function updateLatestHistory(patch) {
   delete history[targetIndex].movedToQuarantineDelta;
   delete history[targetIndex].permanentlyDeletedDelta;
   delete history[targetIndex].restoredFromQuarantineDelta;
-  await writeJsonAtomically("history.json", history.slice(0, 50));
-  return history;
+  return history.slice(0, 50);
 }
 
 function safeName(name) {
@@ -1363,7 +1390,7 @@ function currentWindowState(window) {
 function saveWindowState(window) {
   const state = currentWindowState(window);
   if (!state) return Promise.resolve();
-  return writeJson("window-state.json", state).catch((error) => {
+  return store().writeJson("window-state.json", state, { backup: false }).catch((error) => {
     console.error("DiskSnoop window state save failure:", error);
   });
 }
@@ -1382,8 +1409,7 @@ function saveWindowStateBeforeClose(window) {
   const state = currentWindowState(window);
   if (!state) return;
   try {
-    fscb.mkdirSync(app.getPath("userData"), { recursive: true });
-    fscb.writeFileSync(dataFile("window-state.json"), JSON.stringify(state, null, 2), "utf8");
+    store().writeJsonSync("window-state.json", state);
   } catch (error) {
     console.error("DiskSnoop window state final save failure:", error);
   }
@@ -1446,7 +1472,7 @@ async function createWindow() {
     }
   });
 
-  await mainWindow.loadFile(paths.renderer, { query: { bootTheme, bootLanguage: savedSettings.language } });
+  await mainWindow.loadFile(paths.renderer, { query: { bootTheme, bootLanguage: savedSettings.language, appVersion: app.getVersion() } });
 }
 
 function isRendererUrl(url) {
@@ -1508,8 +1534,34 @@ if (!hasInstanceLock) {
     }
   });
 } else {
-  app.whenReady().then(createWindow);
+  app.whenReady().then(async () => {
+    await sweepTemporaryFiles();
+    return createWindow();
+  });
 }
+
+// Leftovers of interrupted writes, classified before anything is written.
+// Only this process (the one holding the single-instance lock) writes the
+// data folder, so no write of another DiskSnoop process can be in flight.
+async function sweepTemporaryFiles() {
+  try {
+    // Removed and preserved files are reported through storageEvent.
+    await store().sweepTemporaryFiles({ updatesDir: path.join(app.getPath("userData"), "Updates") });
+  } catch (error) {
+    console.error("DiskSnoop temporary file check failed:", error);
+  }
+}
+
+// Pending data and audit writes get a short time to finish when the app
+// quits normally.
+let flushedBeforeQuit = false;
+app.on("before-quit", (event) => {
+  if (flushedBeforeQuit || (!durableStore && !auditLog)) return;
+  flushedBeforeQuit = true;
+  event.preventDefault();
+  const pending = Promise.all([durableStore?.flush(), auditLog?.flush()]).catch(() => {});
+  Promise.race([pending, new Promise((resolve) => setTimeout(resolve, 3000))]).finally(() => app.quit());
+});
 
 app.on("window-all-closed", () => {
   if (process.platform !== "darwin") app.quit();
@@ -1606,6 +1658,9 @@ ipcMain.handle("history:clear", () => queueQuarantineAction(async () => {
   try {
     await writeJsonAtomically("history.json", []);
     await writeJsonAtomically("scan-snapshots.json", []);
+    // The backups hold the cleared entries: remove them so a later recovery
+    // cannot bring the cleared history back.
+    await Promise.all(["history.json.bak", "scan-snapshots.json.bak"].map((name) => fs.rm(dataFile(name), { force: true })));
     return [];
   } finally {
     protectedActionCount -= 1;
@@ -2119,7 +2174,9 @@ ipcMain.handle("scan:start", async (_event, options) => {
     if (activeScan !== worker || !message?.type) return;
     if (message.type === "done") {
       try {
-        const history = await readRecordList("history.json");
+        // Fails early, before the snapshot is saved, if the history cannot
+        // be read.
+        await readRecordList("history.json");
         const freshDrives = await getDrives();
         if (activeScan !== worker) return;
         const freshDrive = freshDrives.find((item) => item.letter === drive.letter) || drive;
@@ -2127,7 +2184,7 @@ ipcMain.handle("scan:start", async (_event, options) => {
         message.result.drive = { ...message.result.drive, ...freshDrive };
         await saveScanSnapshot(message.result);
         if (activeScan !== worker) return;
-        history.unshift({
+        const historyEntry = {
           id: message.result.id,
           date: message.result.finishedAt,
           drive: drive.letter,
@@ -2144,8 +2201,8 @@ ipcMain.handle("scan:start", async (_event, options) => {
           movedToQuarantine: 0,
           restoredFromQuarantine: 0,
           permanentlyDeleted: 0
-        });
-        await writeJsonAtomically("history.json", history.slice(0, 50));
+        };
+        await updateRecordList("history.json", (history) => [historyEntry, ...history].slice(0, 50));
         if (activeScan !== worker) return;
         send("scan:done", message.result);
         taskbarBadge.markScanCompleteIfUnfocused(mainWindow, settings.language);

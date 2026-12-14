@@ -22,6 +22,9 @@ const harness = require("./lib/app-harness");
 const png = require("./lib/png");
 
 const args = common.parseArgs(process.argv.slice(2), { label: "baseline-1.14.1", boots: "5", rounds: "5" });
+// --boot-only: boot runs (welcome and restored report) and the scan they
+// need, without metrics sampling, render timing or screenshots.
+const bootOnly = Boolean(args["boot-only"]);
 const appDir = path.resolve(args.app || common.REPO_ROOT);
 const corpusDir = path.join(common.BENCH_ROOT, "corpus-s115-x1");
 const workDir = path.join(common.BENCH_ROOT, `app-${args.label}`);
@@ -209,14 +212,42 @@ async function bootRuns(count, settings, userData) {
     harness.seedFiles(userData, { "settings.json": settings });
     const session = await harness.launch({ appDir, appDataRoot });
     const readyInPageMs = await harness.waitReady(session.page);
-    runs.push({ wallMs: Date.now() - session.startedAt, readyInPageMs });
+    runs.push({ wallMs: Date.now() - session.startedAt, readyInPageMs, phases: await bootPhases(session) });
     await session.app.close();
   }
   return {
     wallMs: common.summarize(runs.map((run) => run.wallMs)),
     readyInPageMs: common.summarize(runs.map((run) => run.readyInPageMs)),
+    phases: Object.fromEntries(["main", "html", "data"].map((key) => [key, common.summarize(runs.map((run) => run.phases?.[key]))])),
     runs
   };
+}
+
+// Where boot time goes (for the report; nothing here changes the app):
+//   main: main process start -> renderer navigation start
+//   html: navigation start -> index.html parsed (DOMContentLoaded)
+//   data: DOMContentLoaded -> app ready (initial IPC data + first render)
+// plus the time of each initial IPC call, measured again after boot (warm).
+async function bootPhases(session) {
+  const mainCreatedAt = await session.app.evaluate(() => process.getCreationTime());
+  return session.page.evaluate(async (mainCreated) => {
+    const navigation = performance.getEntriesByType("navigation")[0];
+    const bundle = performance.getEntriesByType("resource").find((entry) => entry.name.endsWith("renderer.bundle.js"));
+    const ready = performance.now();
+    const ipc = {};
+    for (const name of ["getSettings", "listDrives", "listQuarantine", "listHistory", "appPaths"]) {
+      const started = performance.now();
+      await window.diskScope[name]();
+      ipc[name] = performance.now() - started;
+    }
+    return {
+      main: performance.timeOrigin - mainCreated,
+      html: navigation.domContentLoadedEventEnd,
+      bundleLoaded: bundle ? bundle.responseEnd : null,
+      data: ready - navigation.domContentLoadedEventEnd,
+      ipcWarm: ipc
+    };
+  }, mainCreatedAt);
 }
 
 async function screenshots(language, theme, dir, userData) {
@@ -253,8 +284,8 @@ async function main() {
   {
     const { app, page } = await harness.launch({ appDir, appDataRoot });
     await harness.waitReady(page);
-    await sleep(3000);
-    const idle = await sampleMetrics(app, 10, 500);
+    if (!bootOnly) await sleep(3000);
+    const idle = bootOnly ? [] : await sampleMetrics(app, 10, 500);
     const before = await harness.appMetrics(app);
     const scanStarted = Date.now();
     const driveLetter = path.parse(corpusDir).root.slice(0, 2).toUpperCase();
@@ -269,8 +300,8 @@ async function main() {
     }
     const scanWallMs = Date.now() - scanStarted;
     const afterScanMetrics = await harness.appMetrics(app);
-    await sleep(3000);
-    const after = await sampleMetrics(app, 10, 500);
+    if (!bootOnly) await sleep(3000);
+    const after = bootOnly ? [] : await sampleMetrics(app, 10, 500);
     const scanSummary = await page.evaluate(() => {
       const cached = JSON.parse(localStorage.getItem("disksnoop:lastScan") || "null");
       return cached && { files: cached.files, directories: cached.directories, mappedBytes: cached.mappedBytes, candidates: cached.candidates.length, largeFolders: cached.largeFolders.length, duplicateGroups: cached.duplicateGroups.length, durationMs: Date.parse(cached.finishedAt) - Date.parse(cached.startedAt) };
@@ -285,7 +316,7 @@ async function main() {
     };
     report.scanInApp = { wallMs: scanWallMs, scannerReportedMs: scanSummary?.durationMs, result: scanSummary };
     console.log(`scan in app: ${scanWallMs} ms (scanner ${scanSummary?.durationMs} ms)`);
-    report.renderPtBR = await renderTiming(page, Number(args.rounds));
+    if (!bootOnly) report.renderPtBR = await renderTiming(page, Number(args.rounds));
     await app.close();
   }
 
@@ -294,7 +325,7 @@ async function main() {
   console.log(`boot (restored): median ${Math.round(report.bootRestored.wallMs.median)} ms`);
 
   // 3. Render timing in en-US.
-  {
+  if (!bootOnly) {
     harness.seedFiles(userData, { "settings.json": settingsFor("light", "en-US") });
     const { app, page } = await harness.launch({ appDir, appDataRoot });
     await harness.waitReady(page);
@@ -303,7 +334,7 @@ async function main() {
   }
 
   // 4. Screenshots and noise floor.
-  if (!args["skip-screens"]) {
+  if (!args["skip-screens"] && !bootOnly) {
     fs.rmSync(screensDir, { recursive: true, force: true });
     fs.mkdirSync(screensDir, { recursive: true });
     const manifest = [];
@@ -333,6 +364,7 @@ async function main() {
     console.log(`screenshots: ${manifest.length}, noise max ratio ${Math.max(...noise.map((item) => item.ratio || 0))}`);
   }
 
+  if (bootOnly) report.bootOnly = true;
   const outFile = path.join(common.OUT_ROOT, `app-${args.label}.json`);
   common.writeJson(outFile, report);
   console.log(`Saved ${outFile}`);

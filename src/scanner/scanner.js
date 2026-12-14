@@ -13,6 +13,11 @@ let lastProgressAt = 0;
 
 const GB = 1024 * 1024 * 1024;
 const MB = 1024 * 1024;
+// Paths without access are listed individually up to this limit (the same
+// limit as the elevated recheck). `skipped` keeps the exact total; the
+// report is incomplete when skipped > skippedPaths.length. The limit only
+// affects this list: classification, protections and totals do not use it.
+const MAX_SKIPPED_PATH_DETAILS = 500;
 
 const state = {
   files: 0,
@@ -48,7 +53,9 @@ function recordSkippedPath(itemPath, error) {
   state.skipped += 1;
   const normalizedPath = String(itemPath || "").trim();
   if (!normalizedPath) return;
-  state.skippedPaths.set(normalizedPath.toLowerCase(), {
+  const key = normalizedPath.toLowerCase();
+  if (!state.skippedPaths.has(key) && state.skippedPaths.size >= MAX_SKIPPED_PATH_DETAILS) return;
+  state.skippedPaths.set(key, {
     path: normalizedPath,
     reason: skippedReason(error)
   });
@@ -519,5 +526,6 @@ module.exports = {
   removeRedundantChildCandidates,
   recordSkippedPath,
   isInsideRoot,
-  skippedReason
+  skippedReason,
+  MAX_SKIPPED_PATH_DETAILS
 };

@@ -10,12 +10,22 @@ const packageJson = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "packa
 const ptBR = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "src", "renderer", "i18n", "pt-BR.json"), "utf8"));
 const enUS = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "src", "renderer", "i18n", "en-US.json"), "utf8"));
 
-test("fallbacks visuais acompanham a versão do pacote", () => {
-  const escapedVersion = packageJson.version.replaceAll(".", "\\.");
-  assert.match(indexHtml, new RegExp(`<span class="boot-version">v${escapedVersion}</span>`));
-  assert.match(renderer, new RegExp(`let APP_VERSION_LABEL = "${escapedVersion}";`));
-  assert.equal(ptBR.version, packageJson.version);
-  assert.equal(enUS.version, packageJson.version);
+test("a versão do app só existe no package.json (o changelog local guarda as históricas)", () => {
+  // The boot screen and the renderer receive it from the main process
+  // (system-language.test.js and the end-to-end tests check the values).
+  assert.match(indexHtml, /<span class="boot-version"><\/span>/);
+  assert.match(renderer, /let APP_VERSION_LABEL = bootQueryVersion\(\);/);
+  assert.equal("version" in ptBR, false);
+  assert.equal("version" in enUS, false);
+  const sourceDir = path.join(__dirname, "..", "src");
+  const files = fs.readdirSync(sourceDir, { recursive: true })
+    .filter((file) => /\.(?:js|html|json)$/.test(file) && !/[\\/]dist[\\/]/.test(file) && !file.endsWith("local-changelog.js"));
+  for (const file of files) {
+    const text = fs.readFileSync(path.join(sourceDir, file), "utf8");
+    assert.equal(text.includes(`"${packageJson.version}"`) || text.includes(`v${packageJson.version}<`), false, file);
+  }
+  const changelog = fs.readFileSync(path.join(sourceDir, "renderer", "local-changelog.js"), "utf8");
+  assert.ok(changelog.includes(`"${packageJson.version}": {`), "local changelog has notes for the current version");
 });
 
 test("backdrop preserva transparência em hover, foco e clique", () => {
@@ -450,7 +460,16 @@ test("Overview mostra saúde fail-safe e revisão em lote dos caminhos sem acess
   assert.match(renderer, /data-action="retry-inaccessible"/);
   assert.match(renderer, /api\.recheckPathsElevated\(paths\)/);
   assert.match(renderer, /state\.scanResult\.skippedPaths = remaining/);
-  assert.match(renderer, /state\.scanResult\.skipped = remaining\.length/);
+  assert.match(renderer, /state\.scanResult\.skipped = Math\.max\(remaining\.length, Number\(state\.scanResult\.skipped \|\| 0\) - recovered\)/);
+  assert.match(renderer, /t\("access\.partialList"/);
+  assert.match(ptBR.messages["access.partialList"], /\{shown\}[\s\S]*\{total\}/);
+  assert.match(enUS.messages["access.partialList"], /\{shown\}[\s\S]*\{total\}/);
+  // The elevated recheck only covers the listed paths, and says so.
+  for (const messages of [ptBR.messages, enUS.messages]) {
+    assert.match(messages["access.partialRecheck"], /\{shown\}[\s\S]*\{unlisted\}/);
+    assert.match(messages["access.completedPartial"], /\{unlisted\}/);
+  }
+  assert.match(renderer, /unlisted\s*\n?\s*\? t\("access\.completedPartial"/);
   assert.equal(ptBR.messages["access.retryElevated"], "Tentar novamente como administrador");
   assert.equal(enUS.messages["disk.healthUnavailable"], "Health data unavailable");
   assert.match(css, /\.inaccessible-section\s*\{/);

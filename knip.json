@@ -6,7 +6,8 @@
     "src/renderer/*.js",
     "tests/*.test.js",
     "bench/**/*.js",
-    "tests/e2e/*.js"
+    "tests/e2e/*.js",
+    "tests/helpers/*-child.js"
   ],
   "project": [
     "src/**/*.js",

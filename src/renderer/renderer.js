@@ -26,7 +26,18 @@ const HIDDEN_PATHS_KEY = "disksnoop:hiddenPaths";
 const SAMPLE_WINDOW_MS = 10000;
 const progressSamples = [];
 let scanStartedAt = 0;
-let APP_VERSION_LABEL = "1.14.1";
+// package.json is the only source of the version: the main process passes it
+// in index.html's query string (appVersion) and again in app:paths.
+let APP_VERSION_LABEL = bootQueryVersion();
+
+function bootQueryVersion() {
+  try {
+    const value = new URLSearchParams(globalThis.location?.search || "").get("appVersion") || "";
+    return /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(value) ? value : "";
+  } catch {
+    return "";
+  }
+}
 
 const state = {
   syncDetection: null,
@@ -1596,7 +1607,7 @@ function signedBytes(value) {
 
 function signedCount(value) {
   const sign = value > 0 ? "+" : value < 0 ? "-" : "";
-  return `${sign}${Math.abs(value || 0).toLocaleString("pt-BR")}`;
+  return `${sign}${formatCount(Math.abs(value || 0))}`;
 }
 
 function deltaBadge(value) {
@@ -1664,6 +1675,8 @@ async function loadDiskHealth(driveLetter) {
 function inaccessibleItemsPanel() {
   const items = Array.isArray(state.scanResult?.skippedPaths) ? state.scanResult.skippedPaths : [];
   if (!items.length) return "";
+  // The scanner lists at most 500 paths; `skipped` is the exact total.
+  const total = Math.max(Number(state.scanResult?.skipped || 0), items.length);
   return `
     <section class="overview-section inaccessible-section">
       <div class="inaccessible-heading">
@@ -1675,6 +1688,7 @@ function inaccessibleItemsPanel() {
           ${icon("shield")}${escapeHtml(t(state.accessRetrying ? "access.retrying" : "access.retryElevated"))}
         </button>
       </div>
+      ${total > items.length ? `<p class="inaccessible-partial-note">${escapeHtml(t("access.partialList", { shown: formatCount(items.length), total: formatCount(total) }))} ${escapeHtml(t("access.partialRecheck", { shown: formatCount(items.length), unlisted: formatCount(total - items.length) }))}</p>` : ""}
       <div class="inaccessible-list">
         ${items.map((item) => `
           <div class="inaccessible-row">
@@ -3020,7 +3034,7 @@ function duplicatesTab() {
         <span><strong>${totalCopies}</strong> cópias</span>
         <span><strong>${compactBytes(reviewable)}</strong> estimado</span>
         ${hashEnabled
-          ? `<span><strong>${hashSkipped.toLocaleString("pt-BR")}</strong> sem hash</span>`
+          ? `<span><strong>${formatCount(hashSkipped)}</strong> sem hash</span>`
           : "<span><strong>Hash</strong> desativado</span>"}
       </div>
       <div class="filters-row duplicates-filters">
@@ -3044,7 +3058,7 @@ function duplicatesTab() {
                 ${groups.map((group) => `
                   <tr class="${selected?.id === group.id ? "selected" : ""}" data-action="select-duplicate" data-id="${escapeHtml(group.id)}">
                     <td class="name-cell"><span class="folder-icon">${icon("copy")}</span><span>${escapeHtml(group.name)}</span></td>
-                    <td>${Number(group.copies || group.items?.length || 0).toLocaleString("pt-BR")}</td>
+                    <td>${formatCount(group.copies || group.items?.length || 0)}</td>
                     <td>${compactBytes(group.size)}</td>
                     <td>${compactBytes(group.reviewableBytes)}</td>
                     <td>${badge(group.confidence || "Possível", duplicateConfidenceKind(group.confidence))}</td>
@@ -3074,7 +3088,7 @@ function duplicateDetails(group) {
           <small>${escapeHtml(group.reason || "Possíveis duplicados por nome e tamanho.")}</small>
         </div>
         <div class="candidate-detail-meta">
-          <span>Cópias <strong>${Number(items.length).toLocaleString("pt-BR")}</strong></span>
+          <span>Cópias <strong>${formatCount(items.length)}</strong></span>
           <span>Tamanho cada <strong>${compactBytes(group.size)}</strong></span>
           <span>Estimativa <strong>${compactBytes(group.reviewableBytes)}</strong></span>
           <span>Verificação <strong>${escapeHtml(group.algorithm || "Nome e tamanho")}</strong></span>
@@ -3661,9 +3675,9 @@ function historyTab() {
               </div>
             </div>
             <div class="history-scan-metrics">
-              <span><strong>${Number(item.candidates || 0).toLocaleString("pt-BR")}</strong> candidatos</span>
-              <span><strong>${Number(item.duplicates || 0).toLocaleString("pt-BR")}</strong> duplicados</span>
-              <span><strong>${Number(item.skipped || 0).toLocaleString("pt-BR")}</strong> sem acesso</span>
+              <span><strong>${formatCount(item.candidates || 0)}</strong> candidatos</span>
+              <span><strong>${formatCount(item.duplicates || 0)}</strong> duplicados</span>
+              <span><strong>${formatCount(item.skipped || 0)}</strong> sem acesso</span>
               <span><strong>${compactBytes(item.reviewable || 0)}</strong> revisável</span>
               <span><strong>${compactBytes(item.movedToQuarantine || 0)}</strong> quarentena</span>
               <span><strong>${compactBytes(item.restoredFromQuarantine || 0)}</strong> restaurado</span>
@@ -4093,11 +4107,8 @@ function render({ suppressDetailAnimation = false } = {}) {
   lastRenderedTab = state.screen === "app" ? state.tab : null;
 }
 
-const MIN_BOOT_MS = 900;
-const MIN_READY_BOOT_MS = 420;
-
+// The boot screen stays only while the initial data loads: no minimum time.
 async function loadBasics() {
-  const bootStart = Date.now();
   try {
     setBootStep("loading");
     loadHiddenPaths();
@@ -4111,12 +4122,7 @@ async function loadBasics() {
       api.listHistory(),
       api.appPaths()
     ]);
-    const elapsed = Date.now() - bootStart;
     setBootStep("ready");
-    const readyDelay = Math.max(MIN_BOOT_MS - elapsed, MIN_READY_BOOT_MS);
-    if (readyDelay > 0) {
-      await new Promise((resolve) => setTimeout(resolve, readyDelay));
-    }
 
     state.drives = drives;
     state.isPackaged = Boolean(appPaths?.isPackaged);
@@ -4350,7 +4356,8 @@ function mergeElevatedRecheckResults(results) {
   }
 
   state.scanResult.skippedPaths = remaining;
-  state.scanResult.skipped = remaining.length;
+  // Paths beyond the listed ones were not rechecked and still count.
+  state.scanResult.skipped = Math.max(remaining.length, Number(state.scanResult.skipped || 0) - recovered);
   state.scanResult.mappedBytes = Number(state.scanResult.mappedBytes || 0) + recoveredBytes;
   persistLastScan(state.scanResult);
   return { recovered, remaining: remaining.length };
@@ -4359,6 +4366,9 @@ function mergeElevatedRecheckResults(results) {
 async function retryInaccessiblePaths() {
   const paths = (state.scanResult?.skippedPaths || []).map((item) => item.path).filter(Boolean);
   if (!paths.length || state.accessRetrying || !api.recheckPathsElevated) return;
+  // Paths beyond the listed ones were never recorded, so they cannot be
+  // rechecked: the result says so instead of implying the total was checked.
+  const unlisted = Math.max(0, Number(state.scanResult?.skipped || 0) - (state.scanResult?.skippedPaths || []).length);
   state.accessRetrying = true;
   render();
   try {
@@ -4377,7 +4387,9 @@ async function retryInaccessiblePaths() {
     }
     const merged = mergeElevatedRecheckResults(response.results);
     setToast({
-      message: t("access.completed", { recovered: merged.recovered, remaining: merged.remaining }),
+      message: unlisted
+        ? t("access.completedPartial", { recovered: merged.recovered, remaining: merged.remaining, unlisted: formatCount(unlisted) })
+        : t("access.completed", { recovered: merged.recovered, remaining: merged.remaining }),
       tone: merged.remaining ? "warning" : "success"
     });
   } catch {

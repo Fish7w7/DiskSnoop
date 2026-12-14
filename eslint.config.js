@@ -46,7 +46,7 @@ module.exports = [
   },
   {
     // Main process, preload, scanner, build scripts and unit tests.
-    files: ["src/main/**/*.js", "src/scanner/**/*.js", "scripts/**/*.js", "tests/*.js", "eslint.config.js", "playwright.config.js"],
+    files: ["src/main/**/*.js", "src/scanner/**/*.js", "scripts/**/*.js", "tests/*.js", "tests/helpers/**/*.js", "eslint.config.js", "playwright.config.js"],
     languageOptions: { ecmaVersion: "latest", sourceType: "commonjs", globals: toGlobals(node) }
   },
   {

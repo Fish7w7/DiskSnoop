@@ -48,7 +48,7 @@ Estas regras valem para todas as versões e só mudam com aprovação explícita
 | Versão | Tema | Status | Depende de |
 |---|---|---|---|
 | 1.14.1 | Security & Stability | 🚀 Publicado (validações manuais pendentes, ver a seção da versão) | — |
-| 1.15.0 | Foundation Update | 🟡 Em desenvolvimento (F2) | 1.14.1 |
+| 1.15.0 | Foundation Update | 🟡 Em desenvolvimento (F4) | 1.14.1 |
 | 1.16.0 | Performance Update (+ decisão sobre o motor nativo) | ⚪ Planejado | 1.15.0 |
 | 1.17.0 | Intelligent Cleanup | ⚪ Planejado | 1.15.0, 1.16.0 |
 | 1.18.0 | Native Engine (se aprovado na 1.16) | ⚪ Planejado | 1.16.0, assinatura digital |
@@ -180,7 +180,7 @@ Tornar dados e código evolutivos **sem mudança visível**, com uma linha de ba
 | F0 | Branch, roadmap e validações pendentes da 1.14.1 | 🟢 Validado (aprovado em 14/12/2026) |
 | F1 | Linha de base da 1.14.1: `bench/`, corpus, métricas, render por aba, capturas, fixtures de dados antigos | 🟢 Validado (aprovado em 14/12/2026; cache frio pendente, não bloqueia a F2) |
 | F2 | `node --test`, ESLint, esbuild (só o renderer), Playwright no CI | 🟢 Validado (aprovado em 14/12/2026; o CI ampliado ainda não rodou no GitHub). Detalhes abaixo. |
-| F3 | Durabilidade das gravações, rotação do log de auditoria, limite de `skippedPaths`, fim da espera artificial, versão centralizada, formatação por idioma | ⚪ Planejado |
+| F3 | Durabilidade das gravações, rotação do log de auditoria, limite de `skippedPaths`, fim da espera artificial, versão centralizada, formatação por idioma | 🟢 Validado (aprovado em 14/12/2026, com os ajustes finais). Detalhes abaixo. |
 | F4 | Códigos canônicos, erros IPC `{code, params}`, migração da quarentena | ⚪ Planejado |
 | F5 | Snapshots em `scans/<id>.json.gz` + `scans/index.json` | ⚪ Planejado |
 | F6 | Hard links e `measurementVersion: 2` | ⚪ Planejado |
@@ -211,6 +211,50 @@ Tornar dados e código evolutivos **sem mudança visível**, com uma linha de ba
 - **Dependência declarada:** `@electron/asar` 3.4.1 (desenvolvimento), a mesma versão que o electron-builder já instalava, usada por `verify-package.js`.
 - **Capturas:** 80 de 100 idênticas à 1.14.1; as 20 diferentes (Quarentena e Histórico) mostram dados da execução (caminho da pasta de trabalho e duração do scan). Diferença aceita pelo mantenedor.
 - **Pendências:** cache frio (desde a F1). **O novo CI (build, lint e smoke tests do Electron) ainda não foi executado no GitHub**; roda no primeiro push da branch.
+
+#### F3 — Durabilidade e correções pequenas (🟢 Validado em 14/12/2026)
+
+- **Gravações** (`src/main/durable-store.js`): temporário exclusivo `<arquivo>-<uuid>.tmp` → `fsync` → fecha → versão anterior em `<arquivo>.bak` (hard link, cópia se falhar) → `rename` com novas tentativas em EPERM/EACCES/EBUSY (até cerca de 3,3 s). Fila por arquivo; ler-alterar-gravar (`update`) dentro da fila. Formato JSON idêntico ao da 1.14.1. Na falha, o temporário é removido e o arquivo anterior fica intacto. A gravação final de `window-state.json` ao fechar é síncrona; ao sair, as filas são esvaziadas (limite de 3 s).
+- **Backup × restauração:** o `.bak` é **criado** para todos os arquivos, inclusive `quarantine.json` (exceto `window-state.json`). A **restauração automática** do `.bak` vale para configurações, histórico, snapshots e estado das atualizações; **nunca para `quarantine.json`**, porque o `.bak` pode não ter a última movimentação. Com a quarentena ilegível, a lista e as operações são recusadas com aviso e os três arquivos (original, `.bak` e cópia em `Recovery/`) ficam para revisão manual.
+- **Leitura:** arquivo ilegível é copiado para `Recovery/` (sem duplicar por conteúdo). Limpar o histórico apaga também os `.bak`, para que nada antigo volte.
+- **Temporários na inicialização:** só nomes exatos de arquivos do DiskSnoop. Incompleto com destino válido → removido; incompleto sem destino válido → `Recovery/`; completo e o destino não existe (primeira gravação interrompida antes da troca) → só o mais novo pode virar o arquivo, e só se tiver a estrutura que o app grava (lista de objetos; na quarentena, `id` único e caminhos original e da quarentena em todo registro); senão ele e os mais antigos vão para `Recovery/`; igual ao destino → removido; mais antigo que o destino (exceto quarentena) → removido; o resto → `Recovery/`. Handoffs da rechecagem com mais de 10 min e `Updates/*.download` fora de download são removidos. Toda decisão vai para o log de auditoria.
+- **Log de auditoria** (`src/main/audit-log.js`): 5 MB por arquivo, no máximo 5 contando o ativo (decisão A3). Fila única, `datasync` por entrada; `append` informa `persisted` e nunca lança erro. Rotação segura (falha na rotação não perde entradas: continuam no ativo). Linha cortada por queda é isolada com uma quebra de linha antes da próxima entrada. Entradas acima de 64 KB são truncadas e marcadas.
+- **`skippedPaths`:** no máximo 500 caminhos, total `skipped` exato. A interface mostra "Mostrando 500 de 1.234…" quando a lista é parcial. Classificação, proteções e totais do scanner não mudam (teste real com 620 pastas negadas por ACL).
+- **Boot:** sem tempo mínimo (`MIN_BOOT_MS` 900 ms / `MIN_READY_BOOT_MS` 420 ms removidos). A identidade visual continua.
+- **Versão:** `package.json` → `app.getVersion()` → query `appVersion` do `loadFile` (sem API nova) → tela de boot e rótulo inicial; `appPaths.version` continua confirmando. Removidas as cópias do `index.html` e dos JSON de idioma; `local-changelog.js` mantém o histórico. Exe com metadados 1.14.1, iguais ao `package.json`.
+- **Formatação:** os 7 `toLocaleString("pt-BR")` do renderer passaram a seguir o idioma escolhido.
+
+**Evidências**
+- `npm test`: 231/231 (eram 203). Novos: `durable-store` (14, com processos filhos mortos de verdade em cada etapa, 8 mortes aleatórias, disco cheio, arquivo travado pelo Windows, `rename` com erro, concorrência e fixtures antigas), `audit-log` (10, com mortes reais inclusive no meio da rotação), `scanner-skipped` (ACL real) e 3 na integração da quarentena e do histórico.
+- **Mutação** (`npm run test:mutation`): 18/18 mutações pegas por testes que falham (gravação, fila, temporários, Recovery, quarentena estrita, `.bak` do histórico, persistência do log, rotação, linha cortada, limite e total de `skippedPaths`, remetente do IPC e caminhos sensíveis do Windows).
+- **Playwright:** 5/5 no código de desenvolvimento e no executável empacotado (`tmp/bench/f3-release`, `verify-package` OK). Novos: versão vinda do `package.json`; em cada um dos 5 temas, a cor nativa da janela e todos os quadros do recarregamento até ficar pronto têm o brilho do tema; aviso de lista parcial em pt-BR e en-US. Portable aberto com `--user-data-dir` isolado: grava `settings.json` e `.bak`, sem temporários.
+- **Boot** (`bench/app-bench.js --boot-only`, 7 execuções, cache quente, mesma sessão; F2 = worktree do commit `0887611`):
+
+  | Mediana | F2 | F3 |
+  |---|---|---|
+  | Tela inicial, total | 3223 ms | 3029 ms |
+  | Tela inicial, na página | 2824 ms | 2581 ms |
+  | Com relatório, total | 3754 ms | 3173 ms |
+  | Com relatório, na página | 3319 ms | 2772 ms |
+
+  A espera removida era de pelo menos 420 ms em todo boot. O resto do tempo é quase todo `listDrives` (cerca de 2,5 a 2,8 s; consultas de saúde dos discos via PowerShell): processo principal até a navegação ≈ 0,4 s, HTML ≈ 0,15 s, os demais IPCs < 7 ms. Otimizar isso fica para a 1.16.
+- **Custo das gravações** (`bench/write-cost.js`, HDD D:, mediana de 30):
+
+  | Arquivo | Tamanho | 1.14.1 | F3 |
+  |---|---|---|---|
+  | settings.json | 0,2 KB | 1,5 ms | 41,9 ms |
+  | quarantine.json | 21,5 KB | 1,7 ms | 24,1 ms |
+  | history.json | 18,3 KB | 1,8 ms | 33,3 ms |
+  | scan-snapshots.json | 1,2 MB | 7,3 ms | 58,7 ms |
+
+  Quase todo o custo é o `fsync` no HD. As gravações acontecem por ação do usuário ou no fim do scan (histórico + snapshot ≈ +80 ms), fora do caminho do boot.
+- Builds oficiais em `release/` intactos (hash conferido antes e depois).
+
+**Ajustes da aprovação (14/12/2026):** política de backup × restauração explicitada; promoção de temporário com validação de estrutura (mutações D8 e D9); a interface explica que a rechecagem elevada só alcança os caminhos listados (aviso no painel e mensagem própria no resultado); custos das gravações e medições descartadas em [`docs/benchmarks/2026-12-14-f3.md`](benchmarks/2026-12-14-f3.md). Os ajustes da F2 estão no commit `0887611` (`@electron/asar` declarado, exceção do knip removida, lint que falha com baseline obsoleto).
+
+**Diferenças visuais intencionais:** números em en-US com separador do inglês (1,234); aviso de lista parcial e do alcance da rechecagem; boot sem tempo mínimo; versão do boot preenchida pelo main.
+
+**Pendências:** cache frio (desde a F1); CI ainda não executado no GitHub; consumo de `fsync` não medido em SSD.
 
 ### 3. Decisões aprovadas (14/12/2026)
 
@@ -244,7 +288,7 @@ Tornar dados e código evolutivos **sem mudança visível**, com uma linha de ba
 
 **Durabilidade (F3)**
 - `fsync` reduz a janela de perda, mas **não é garantia**: há cache do disco, controladoras e sistemas de arquivos que mentem. A recuperação continua obrigatória.
-- Um `*.tmp` órfão só é removido quando o arquivo de destino existe, é válido e é mais novo. Se o destino estiver ausente ou ilegível e o tmp for válido, o tmp é **preservado** em `recovery/` e usado na reconciliação; nunca é apagado às cegas.
+- Um `*.tmp` órfão só é removido quando o arquivo de destino existe, é válido e é mais novo. Se o destino estiver ausente ou ilegível e o tmp for válido, o tmp é **preservado** em `recovery/` e usado na reconciliação; nunca é apagado às cegas. *(Implementado na F3: destino ilegível → `Recovery/`; destino ausente → o tmp completo mais novo vira o arquivo, e os registros da quarentena passam pela reconciliação de sempre.)*
 - Cenários obrigatórios: interrupção em cada etapa, disco cheio, falha de gravação e corrupção parcial (arquivo truncado).
 
 **Modularização e lit-html (F8)**

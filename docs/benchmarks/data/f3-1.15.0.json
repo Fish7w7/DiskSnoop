@@ -1,0 +1,296 @@
+{
+  "kind": "f3",
+  "environment": {
+    "date": "2026-12-14T22:10:28.482Z",
+    "os": "Windows_NT 10.0.26300",
+    "cpu": "Intel(R) Core(TM) i3-10100F CPU @ 3.60GHz",
+    "logicalCpus": 8,
+    "totalMemoryGB": 15.9,
+    "node": "v24.21.0",
+    "electron": "43.1.1"
+  },
+  "boot": {
+    "f2": {
+      "label": "boot-f2",
+      "code": {
+        "appDir": "D:\\ProjetosVscode\\DiskSnoop\\tmp\\bench\\wt-f2",
+        "appVersion": "1.14.1"
+      },
+      "bootWelcome": {
+        "wallMs": {
+          "n": 7,
+          "median": 3223,
+          "p90": 3323,
+          "min": 3188,
+          "max": 3323
+        },
+        "readyInPageMs": {
+          "n": 7,
+          "median": 2823.7000000029802,
+          "p90": 2899.300000011921,
+          "min": 2779.2999999970198,
+          "max": 2899.300000011921
+        },
+        "phases": {
+          "main": {
+            "n": 7,
+            "median": 376.8740234375,
+            "p90": 397.89892578125,
+            "min": 365.7919921875,
+            "max": 397.89892578125
+          },
+          "html": {
+            "n": 7,
+            "median": 121.20000000298023,
+            "p90": 176.1000000089407,
+            "min": 117.5,
+            "max": 176.1000000089407
+          },
+          "data": {
+            "n": 7,
+            "median": 2694.2000000029802,
+            "p90": 2787.2000000029802,
+            "min": 2653.3999999910593,
+            "max": 2787.2000000029802
+          }
+        }
+      },
+      "bootRestored": {
+        "wallMs": {
+          "n": 7,
+          "median": 3754,
+          "p90": 5103,
+          "min": 3348,
+          "max": 5103
+        },
+        "readyInPageMs": {
+          "n": 7,
+          "median": 3319.2999999970198,
+          "p90": 4388.0999999940395,
+          "min": 2919,
+          "max": 4388.0999999940395
+        },
+        "phases": {
+          "main": {
+            "n": 7,
+            "median": 423.4599609375,
+            "p90": 602.406005859375,
+            "min": 369.199951171875,
+            "max": 602.406005859375
+          },
+          "html": {
+            "n": 7,
+            "median": 163.09999999403954,
+            "p90": 231.20000000298023,
+            "min": 129.19999998807907,
+            "max": 231.20000000298023
+          },
+          "data": {
+            "n": 7,
+            "median": 3158.2999999970198,
+            "p90": 4233.9000000059605,
+            "min": 2775.6000000089407,
+            "max": 4233.9000000059605
+          }
+        }
+      },
+      "ipcWarm": {
+        "getSettings": 3.3999999910593033,
+        "listDrives": 2210.1000000089407,
+        "listQuarantine": 3.2999999970197678,
+        "listHistory": 1.5,
+        "appPaths": 1.0999999940395355
+      },
+      "scanInApp": 11821
+    },
+    "f3": {
+      "label": "boot-f3",
+      "code": {
+        "appDir": "D:\\ProjetosVscode\\DiskSnoop",
+        "appVersion": "1.14.1",
+        "commit": "08876115d2338a78d0c88b6c659c5fb4d86eec9e",
+        "branch": "release/1.15.0",
+        "srcMatchesTag": false
+      },
+      "bootWelcome": {
+        "wallMs": {
+          "n": 7,
+          "median": 3029,
+          "p90": 3684,
+          "min": 2872,
+          "max": 3684
+        },
+        "readyInPageMs": {
+          "n": 7,
+          "median": 2580.5,
+          "p90": 3057.6000000089407,
+          "min": 2447,
+          "max": 3057.6000000089407
+        },
+        "phases": {
+          "main": {
+            "n": 7,
+            "median": 403.25390625,
+            "p90": 474.426025390625,
+            "min": 382.783203125,
+            "max": 474.426025390625
+          },
+          "html": {
+            "n": 7,
+            "median": 148.29999999701977,
+            "p90": 307.40000000596046,
+            "min": 131.90000000596046,
+            "max": 307.40000000596046
+          },
+          "data": {
+            "n": 7,
+            "median": 2444.3999999910593,
+            "p90": 2912.5999999940395,
+            "min": 2319.7000000029802,
+            "max": 2912.5999999940395
+          }
+        }
+      },
+      "bootRestored": {
+        "wallMs": {
+          "n": 7,
+          "median": 3173,
+          "p90": 3870,
+          "min": 2803,
+          "max": 3870
+        },
+        "readyInPageMs": {
+          "n": 7,
+          "median": 2772.0999999940395,
+          "p90": 3387.7999999970198,
+          "min": 2425.4000000059605,
+          "max": 3387.7999999970198
+        },
+        "phases": {
+          "main": {
+            "n": 7,
+            "median": 419.89501953125,
+            "p90": 780.306884765625,
+            "min": 356.255126953125,
+            "max": 780.306884765625
+          },
+          "html": {
+            "n": 7,
+            "median": 149.5,
+            "p90": 232.20000000298023,
+            "min": 117.1000000089407,
+            "max": 232.20000000298023
+          },
+          "data": {
+            "n": 7,
+            "median": 2630.7000000029802,
+            "p90": 3160.3999999910593,
+            "min": 2312.3999999910593,
+            "max": 3160.3999999910593
+          }
+        }
+      },
+      "ipcWarm": {
+        "getSettings": 6.5,
+        "listDrives": 2783.7999999970198,
+        "listQuarantine": 3.5,
+        "listHistory": 1.2999999970197678,
+        "appPaths": 1
+      },
+      "scanInApp": 12872
+    },
+    "discarded": [
+      {
+        "label": "boot-f2 (1a execução)",
+        "reason": "scan no app 21,7 s (scanner 13,5 s), quase o dobro das outras; interferência no disco",
+        "bootWelcomeWallMedian": 3559,
+        "bootWelcomeWallP90": 4876,
+        "bootWelcomeInPageMedian": 3073,
+        "bootRestoredWallMedian": 3545,
+        "bootRestoredWallP90": 3785,
+        "bootRestoredInPageMedian": 3128
+      },
+      {
+        "label": "boot-f2 (interrompida)",
+        "reason": "rodou junto com os testes de durabilidade (fsync no mesmo HD); parada antes de gerar números"
+      }
+    ]
+  },
+  "writeCost": {
+    "runs": 30,
+    "rows": [
+      {
+        "file": "settings.json",
+        "bytes": 159,
+        "legacy": {
+          "n": 30,
+          "median": 1.4855,
+          "p90": 2.1885,
+          "min": 1.0291,
+          "max": 4.1448
+        },
+        "durable": {
+          "n": 30,
+          "median": 41.8956,
+          "p90": 58.0996,
+          "min": 37.5056,
+          "max": 111.1144
+        }
+      },
+      {
+        "file": "quarantine.json",
+        "bytes": 22038,
+        "legacy": {
+          "n": 30,
+          "median": 1.7051,
+          "p90": 2.7897,
+          "min": 1.4981,
+          "max": 5.977
+        },
+        "durable": {
+          "n": 30,
+          "median": 24.0595,
+          "p90": 52.9526,
+          "min": 16.2131,
+          "max": 59.6206
+        }
+      },
+      {
+        "file": "history.json",
+        "bytes": 18692,
+        "legacy": {
+          "n": 30,
+          "median": 1.7565,
+          "p90": 2.7936,
+          "min": 1.3891,
+          "max": 4.5883
+        },
+        "durable": {
+          "n": 30,
+          "median": 33.3247,
+          "p90": 43.8235,
+          "min": 22.4519,
+          "max": 77.3604
+        }
+      },
+      {
+        "file": "scan-snapshots.json",
+        "bytes": 1236012,
+        "legacy": {
+          "n": 30,
+          "median": 7.2517,
+          "p90": 10.1994,
+          "min": 6.3761,
+          "max": 16.4856
+        },
+        "durable": {
+          "n": 30,
+          "median": 58.6759,
+          "p90": 66.8699,
+          "min": 48.992,
+          "max": 96.4327
+        }
+      }
+    ]
+  }
+}

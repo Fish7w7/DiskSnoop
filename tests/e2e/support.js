@@ -10,6 +10,8 @@ const common = require("../../bench/lib/common");
 const harness = require("../../bench/lib/app-harness");
 
 const MB = 1024 * 1024;
+const VERSION = require("../../package.json").version;
+const png = require("../../bench/lib/png");
 const OLD_TIME = Date.UTC(2024, 0, 15) / 1000;
 const EXECUTABLE = process.env.E2E_EXECUTABLE ? path.resolve(process.env.E2E_EXECUTABLE) : "";
 const TABS = ["overview", "folders", "files", "candidates", "duplicates", "leftovers", "quarantine", "history", "updates", "settings"];
@@ -64,9 +66,39 @@ async function start(profile, seed = {}) {
   return { ...session, problems };
 }
 
+// Reloads the page and captures frames until the app is ready again.
+// Returns the mean luminance (0..1) of each frame.
+async function bootFrames(page) {
+  const frames = [];
+  const reload = page.reload();
+  for (let index = 0; index < 60; index += 1) {
+    // A screenshot can fail while the document is being replaced.
+    const shot = await page.screenshot().catch(() => null);
+    if (shot) frames.push(meanLuminance(png.decode(shot)));
+    const ready = await page.evaluate(() => !document.querySelector("#app .boot-screen") && Boolean(document.querySelector("#app .window"))).catch(() => false);
+    if (ready && index > 0) break;
+  }
+  await reload;
+  return frames;
+}
+
+function meanLuminance(image) {
+  const channels = image.pixels.length / (image.width * image.height);
+  let sum = 0;
+  let count = 0;
+  for (let y = 0; y < image.height; y += 16) {
+    for (let x = 0; x < image.width; x += 16) {
+      const offset = (y * image.width + x) * channels;
+      sum += (0.2126 * image.pixels[offset] + 0.7152 * image.pixels[offset + 1] + 0.0722 * image.pixels[offset + 2]) / 255;
+      count += 1;
+    }
+  }
+  return sum / count;
+}
+
 async function openTab(page, tab) {
   await page.click(`.nav-item[data-tab="${tab}"]`);
   await page.waitForFunction((target) => document.querySelector(".nav-item.active")?.dataset.tab === target, tab);
 }
 
-module.exports = { MB, EXECUTABLE, TABS, THEMES, createScanFixture, newProfile, settings, start, openTab, harness, common };
+module.exports = { MB, VERSION, EXECUTABLE, TABS, THEMES, createScanFixture, newProfile, settings, start, openTab, bootFrames, harness, common };
