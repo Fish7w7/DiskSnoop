@@ -4,10 +4,12 @@
     "src/main/preload.js",
     "src/scanner/scanner.js",
     "src/renderer/*.js",
-    "tests/*.test.js"
+    "tests/*.test.js",
+    "bench/**/*.js"
   ],
   "project": [
     "src/**/*.js",
-    "tests/**/*.js"
+    "tests/**/*.js",
+    "bench/**/*.js"
   ]
 }

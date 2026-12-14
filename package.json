@@ -104,6 +104,7 @@
     "electron-updater": "^6.8.9"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.0",
     "electron": "^43.1.1",
     "electron-builder": "^26.15.3",
     "knip": "^6.29.0"

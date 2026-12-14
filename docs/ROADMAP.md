@@ -1,6 +1,6 @@
 # Roadmap técnico do DiskSnoop
 
-> Documento vivo. A versão oficial publicada continua sendo a **1.14.0** até a aprovação explícita do mantenedor.
+> Documento vivo. A versão oficial publicada é a **1.14.1** (tag `v1.14.1`, commit `2264b1f`). A 1.15.0 está em desenvolvimento na branch `release/1.15.0` e só é publicada com aprovação explícita do mantenedor.
 > Benchmarks e evidências ficam em [`docs/benchmarks/`](benchmarks/). Estimativas e hipóteses aparecem sempre marcadas como tal.
 
 ## Visão
@@ -47,8 +47,8 @@ Estas regras valem para todas as versões e só mudam com aprovação explícita
 
 | Versão | Tema | Status | Depende de |
 |---|---|---|---|
-| 1.14.1 | Security & Stability | 🔵 Implementado e validado tecnicamente (checklist manual pendente) | — |
-| 1.15.0 | Foundation Update | ⚪ Planejado | 1.14.1 |
+| 1.14.1 | Security & Stability | 🚀 Publicado (validações manuais pendentes, ver a seção da versão) | — |
+| 1.15.0 | Foundation Update | 🟡 Em desenvolvimento (F2) | 1.14.1 |
 | 1.16.0 | Performance Update (+ decisão sobre o motor nativo) | ⚪ Planejado | 1.15.0 |
 | 1.17.0 | Intelligent Cleanup | ⚪ Planejado | 1.15.0, 1.16.0 |
 | 1.18.0 | Native Engine (se aprovado na 1.16) | ⚪ Planejado | 1.16.0, assinatura digital |
@@ -74,7 +74,20 @@ Resumo de [`benchmarks/2026-12-13-exploratorio.md`](benchmarks/2026-12-13-explor
 
 ---
 
-## 1.14.1 — Security & Stability · 🔵 Implementado e validado tecnicamente (checklist manual pendente)
+## 1.14.1 — Security & Stability · 🚀 Publicado (validações manuais pendentes)
+
+Publicada em 13/12/2026 (tag `v1.14.1`). A publicação **não** valida os itens manuais abaixo: eles continuam pendentes até a confirmação do mantenedor. Os itens da tabela seguinte mantêm o status técnico (🔵) que tinham no lançamento.
+
+### 0. Validações pendentes
+
+| Validação | Depende de | Situação | Bloqueia a 1.15? |
+|---|---|---|---|
+| Rechecagem elevada com o prompt do UAC | Mantenedor (UAC) | Pendente | Não. A 1.15 não altera esse fluxo; refazer antes de publicar a 1.15. |
+| Instalação do Setup numa máquina limpa ou VM | Mantenedor | Pendente | Não. Refazer com o Setup da 1.15 (F9). |
+| Atualização real 1.14.0 → 1.14.1 pela release publicada (Setup e Portable) | Mantenedor | Pendente (agora possível: a release existe) | Não, mas é a base do teste 1.14.1 → 1.15.0 (F9). |
+| Conferência visual completa (5 temas × 2 idiomas) | Mantenedor | Pendente | Não. As capturas da linha de base da 1.15 (F1) servem de apoio. |
+| Execução do workflow `ci.yml` no GitHub | Mantenedor (aba Actions) | Não confirmada | Não. Precisa estar verde antes da F2, que amplia o CI. |
+| Cota cheia do `localStorage` | Teste automatizado | Sem cobertura | Não. |
 
 ### 1. Objetivos
 Fechar os riscos de segurança e integridade confirmados, **sem mudar o formato dos dados nem a identidade visual**.
@@ -153,48 +166,92 @@ Unitários dos módulos novos. Integração com o `main.js` numa VM, o scanner r
 
 ---
 
-## 1.15.0 — Foundation Update · ⚪ Planejado
+## 1.15.0 — Foundation Update · 🟡 Em desenvolvimento
 
-1. **Objetivos:** tornar dados e código evolutivos sem mudança visível, e criar a linha de base formal de medição.
-2. **Problemas corrigidos:**
-   - Hard links contados várias vezes (deduplicação por `dev` + `ino`, com `measurementVersion: 2`).
-   - Tradução indevida de dados do usuário.
-   - Enums e valores salvos em português.
-   - Snapshots em um único arquivo.
-   - Versão repetida em 5 lugares.
-   - `toLocaleString("pt-BR")` fixo.
-   - Atraso artificial de abertura.
-   - Log de auditoria sem rotação.
-   - `skippedPaths` sem limite.
-   - Módulos compartilhados dentro de `renderer/`.
-3. **Funcionalidades:**
-   - **Benchmarks:** `bench/` com corpus sintético reproduzível, cache frio via VHDX, métricas por processo (`app.getAppMetrics()`) e tempo de renderização por aba. Linha de base da 1.14.1 publicada **antes** de qualquer mudança no scanner.
-   - **Códigos canônicos e erros IPC** no formato `{code, params}`.
-   - **Armazenamento:** `scans/<id>.json.gz` + `scans/index.json`.
-   - **Build e qualidade:** esbuild, ESLint, `node --test`, Playwright `_electron`.
-   - **Interface:** base do lit-html e migração de Configurações, Histórico e Atualização.
-   - **Assinatura digital:** início do processo.
-4. **Arquivos afetados:** novo `src/shared/`, persistência no `main.js`, `scanner.js`, `renderer.js` (3 abas), `i18n.js`, `package.json`, `bench/`, `tests/e2e/`.
-5. **Dependências técnicas:** `lit` (runtime); `esbuild`, `eslint` e `@playwright/test` (desenvolvimento).
-6. **Riscos de regressão:**
-   - Migração dos registros da quarentena (o mais grave).
-   - Caminhos de assets no asar depois do bundler.
-   - Foco e scroll nas abas migradas.
-   - Diferença visual entre o render antigo e o lit-html.
-7. **Critérios de aceitação:**
-   - Linha de base publicada.
-   - Smoke tests no CI.
-   - Capturas de tela sem diferença em 5 temas × 2 idiomas.
-   - Fixtures da 1.10 à 1.14 carregam com os mesmos totais.
-   - A 1.14.1 ainda lê a quarentena gravada pela 1.15.
-8. **Testes:**
-   - Migrações idempotentes.
-   - **Interrupção durante a migração:** processo encerrado entre cada etapa.
-   - Comparação visual por captura de tela.
-   - Mover e restaurar de ponta a ponta.
-9. **Migração:**
-   - `quarantine.json` continua sendo um array; cada registro ganha `v: 2` e `state` canônico, **mantendo** `status` até a 2.0.
-   - `scan-snapshots.json` é migrado e preservado como backup.
+Branch `release/1.15.0`, criada a partir de `v1.14.1` (`2264b1f`). Planejamento aprovado em 14/12/2026, com a divisão nas fases F0 a F9. Cada fase é validada e só recebe commit com autorização. Push, merge, tag e publicação também dependem de autorização.
+
+### 1. Objetivos
+Tornar dados e código evolutivos **sem mudança visível**, com uma linha de base formal de medição. Nenhuma funcionalidade da 1.16 ou posterior, nenhum motor Rust, nenhum redesign e a versão oficial (`package.json`) continua em 1.14.1 durante o desenvolvimento.
+
+### 2. Fases
+
+| Fase | Escopo | Status |
+|---|---|---|
+| F0 | Branch, roadmap e validações pendentes da 1.14.1 | 🟢 Validado (aprovado em 14/12/2026) |
+| F1 | Linha de base da 1.14.1: `bench/`, corpus, métricas, render por aba, capturas, fixtures de dados antigos | 🟢 Validado (aprovado em 14/12/2026; cache frio pendente, não bloqueia a F2) |
+| F2 | `node --test`, ESLint, esbuild (só o renderer), Playwright no CI | ⚪ Planejado |
+| F3 | Durabilidade das gravações, rotação do log de auditoria, limite de `skippedPaths`, fim da espera artificial, versão centralizada, formatação por idioma | ⚪ Planejado |
+| F4 | Códigos canônicos, erros IPC `{code, params}`, migração da quarentena | ⚪ Planejado |
+| F5 | Snapshots em `scans/<id>.json.gz` + `scans/index.json` | ⚪ Planejado |
+| F6 | Hard links e `measurementVersion: 2` | ⚪ Planejado |
+| F7 | Tradução restrita aos textos da interface | ⚪ Planejado |
+| F8 | Modularização inicial e lit-html em Configurações, Histórico e Atualização | ⚪ Planejado |
+| F9 | Consolidação: benchmarks comparativos, matriz de compatibilidade, build e documentação da assinatura digital | ⚪ Planejado |
+
+### 3. Decisões aprovadas (14/12/2026)
+
+| # | Decisão |
+|---|---|
+| A1 | **Assinatura digital:** nesta versão, apenas a documentação do processo. Nenhum serviço contratado, nenhum custo. |
+| A2 | **Inicialização:** a espera mínima artificial (420–900 ms) é removida. A animação continua quando houver tempo para exibi-la, sem atrasar a abertura. |
+| A3 | **Log de auditoria:** 5 MB por arquivo, no máximo 5 arquivos **incluindo o ativo** (cerca de 25 MB). A política de retenção é documentada no README. |
+| A4 | **Downgrade:** a 1.14.1 não precisa ver scans criados pela 1.15, mas **nenhum dado pode ser perdido** e os scans voltam a aparecer ao retornar para a 1.15. Sem gravação duplicada. |
+| A5 | **Dependências:** `lit-html` (runtime); `esbuild`, `eslint`, `@eslint/js`, `@playwright/test` (desenvolvimento). Qualquer outra exige justificativa e aprovação. |
+
+### 4. Requisitos por tema
+
+**Compatibilidade e migração (F4, F5, F9)**
+- Ciclo obrigatório validado de ponta a ponta: **1.14.1 → 1.15.0 → 1.14.1 → 1.15.0**, com o código real da tag `v1.14.1`.
+- `quarantine.json` continua sendo um array. A 1.15 grava `v: 2`, `state` canônico e `statusAtWrite` (o `status` legado que ela mesma gravou), **mantendo** `status` em português derivado do `state` até a 2.0.
+- **Reconciliação `status` × `state`:** a 1.14.1 pode mudar `status` sem atualizar `state`. Nenhum dos dois é considerado correto só por ser o mais novo.
+  - `status === statusAtWrite`: o registro não foi tocado por versão antiga; vale o `state`.
+  - `status` diferente e a transição é uma que a 1.14.1 faz legitimamente (em quarentena → restaurado, excluído, ausente; pendente → em quarentena; ausente → em quarentena): o `state` é recalculado a partir do `status` **e conferido contra o disco** pelas verificações de identidade já existentes.
+  - Qualquer outro caso (valor desconhecido, transição impossível, disco contradizendo o registro): estado `conflict`. O registro é preservado sem alteração e **restaurar e excluir ficam bloqueados** até nova verificação. Nada é descartado.
+- **Snapshots sem renomear o arquivo antigo:** `scan-snapshots.json` **não é renomeado nem apagado**. A 1.15 copia os scans para `scans/` e passa a gravar só lá. A 1.14.1 continua lendo (e gravando) o arquivo antigo. Ao voltar para a 1.15, os scans novos do arquivo antigo são importados uma única vez, identificados por id e hash do conteúdo registrados no índice.
+- **Limpar histórico** na 1.15 apaga `scans/`, esvazia `scan-snapshots.json` (como a 1.14.1 já faz) e grava `clearedAt` no índice. Entradas antigas com data anterior a `clearedAt` nunca são reimportadas, mesmo que um arquivo antigo reapareça.
+- Limitação aceita: um "Limpar histórico" feito **dentro da 1.14.1** não alcança os scans de `scans/`, que reaparecem ao voltar para a 1.15 (a 1.14.1 não os conhece). Documentar no README.
+
+**Hard links (F6)**
+- Deduplicação por `dev` + `ino` (`lstat` com `bigint` para arquivos com `nlink > 1`).
+- **Atribuição estável:** os bytes de um arquivo com vários links ficam com o link de **menor caminho normalizado** (comparação ordinal, sem diferenciar maiúsculas) dentro do escopo do scan, decidido depois da enumeração. Não depende da ordem de leitura do NTFS.
+- Três medidas distintas: **tamanho lógico** (soma de todos os links), **bytes únicos** (cada arquivo uma vez) e **espaço alocado**, que o motor Node não mede (fica `null` até o motor nativo).
+- Os bytes excluídos por hard links **nunca** são apresentados como espaço liberado ou recuperável.
+- Todas as proteções atuais continuam (`linkedContent` segue bloqueando mover).
+
+**Durabilidade (F3)**
+- `fsync` reduz a janela de perda, mas **não é garantia**: há cache do disco, controladoras e sistemas de arquivos que mentem. A recuperação continua obrigatória.
+- Um `*.tmp` órfão só é removido quando o arquivo de destino existe, é válido e é mais novo. Se o destino estiver ausente ou ilegível e o tmp for válido, o tmp é **preservado** em `recovery/` e usado na reconciliação; nunca é apagado às cegas.
+- Cenários obrigatórios: interrupção em cada etapa, disco cheio, falha de gravação e corrupção parcial (arquivo truncado).
+
+**Modularização e lit-html (F8)**
+- Os contêineres do lit-html **não são recriados** pelo `appShell()`: o shell passa a ser montado uma vez por tela, e só as regiões mudam.
+- A migração precisa preservar foco, scroll e estado dos componentes e reduzir a reconstrução do DOM, medida contra a linha de base da F1. Trocar só a sintaxe dos templates **não é aceito**.
+
+**Benchmarks e testes (todas as fases)**
+- Medições com cache frio e quente são sempre separadas. O cache frio só é declarado validado quando o procedimento (VHDX desanexado) for executado de fato.
+- Registrar tempo, CPU, memória e metodologia.
+- Nada de arquivos grandes, capturas redundantes ou artefatos temporários no Git: as capturas de referência são regeneradas a partir da tag `v1.14.1` e só o manifesto é versionado.
+- Tolerâncias visuais justificadas e documentadas.
+- Testes por regex são substituídos aos poucos por testes de comportamento, sem perder cobertura.
+- CSP, validação de IPC e todas as proteções da 1.14.1 são preservadas.
+
+### 5. Problemas corrigidos (planejado)
+Hard links contados várias vezes; tradução indevida de dados do usuário; enums e valores salvos em português; snapshots num único arquivo; versão repetida em 5 lugares; `toLocaleString("pt-BR")` fixo; espera artificial na abertura; log de auditoria sem rotação; `skippedPaths` sem limite; módulos compartilhados dentro de `renderer/`.
+
+### 6. Riscos de regressão
+Migração da quarentena (o mais grave); caminho do `index.html` validado pelo `ipc-guard` depois do bundler; testes que leem o código-fonte por regex ou em VM; caminhos de assets no asar; foco e scroll nas abas migradas; diferença visual entre o render antigo e o lit-html; boot com tela preta ao remover a espera.
+
+### 7. Critérios de aceitação
+- Linha de base da 1.14.1 publicada (F1).
+- Smoke tests no CI.
+- Capturas dentro da tolerância documentada nos 5 temas × 2 idiomas.
+- Fixtures de dados da 1.10 à 1.14.1 carregam com os mesmos totais registrados na F1 (exceto as diferenças intencionais de medição, documentadas).
+- Ciclo 1.14.1 → 1.15.0 → 1.14.1 → 1.15.0 sem perda de dados.
+- Interrupção em cada etapa de migração sem perda de dados.
+
+### 8. Linha de base (F1)
+Relatório e metodologia em [`benchmarks/2026-12-14-baseline-1.14.1.md`](benchmarks/2026-12-14-baseline-1.14.1.md). Ferramentas em [`../bench/`](../bench/).
+
 
 ## 1.16.0 — Performance Update · ⚪ Planejado
 

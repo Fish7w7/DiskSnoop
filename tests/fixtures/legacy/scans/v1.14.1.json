@@ -1,0 +1,2008 @@
+{
+  "cleanupVersion": 3,
+  "id": "1797252122512",
+  "drive": {
+    "letter": "D:"
+  },
+  "root": "{{CORPUS}}",
+  "startedAt": "2026-12-14T12:41:58.193Z",
+  "finishedAt": "2026-12-14T12:42:02.512Z",
+  "files": 27767,
+  "directories": 1510,
+  "skipped": 0,
+  "skippedPaths": [],
+  "mappedBytes": 2039431719,
+  "rootSummary": {
+    "name": "corpus-s115-x1",
+    "path": "{{CORPUS}}",
+    "size": 2039431719,
+    "files": 27767,
+    "type": "Pasta",
+    "modifiedAt": "2026-12-14T12:34:27.966Z",
+    "children": [
+      {
+        "name": "Usuario",
+        "path": "{{CORPUS}}\\Usuario",
+        "size": 1278310601,
+        "type": "Pasta"
+      },
+      {
+        "name": "Projetos",
+        "path": "{{CORPUS}}\\Projetos",
+        "size": 502087168,
+        "type": "Pasta"
+      },
+      {
+        "name": "HardLinks",
+        "path": "{{CORPUS}}\\HardLinks",
+        "size": 255100725,
+        "type": "Pasta"
+      },
+      {
+        "name": "Unicode",
+        "path": "{{CORPUS}}\\Unicode",
+        "size": 2502518,
+        "type": "Pasta"
+      },
+      {
+        "name": "Profundo",
+        "path": "{{CORPUS}}\\Profundo",
+        "size": 745559,
+        "type": "Pasta"
+      },
+      {
+        "name": "CaminhoLongo",
+        "path": "{{CORPUS}}\\CaminhoLongo",
+        "size": 685104,
+        "type": "Pasta"
+      }
+    ],
+    "risk": "Verificar antes",
+    "identity": [
+      2290217521,
+      3659174697242945,
+      0,
+      1797251731327.653,
+      1797251731327.653,
+      1797251667966.0964
+    ],
+    "restriction": "protectedDescendant"
+  },
+  "scanRoots": [
+    "{{CORPUS}}"
+  ],
+  "largeFolders": [],
+  "candidates": [
+    {
+      "id": "candidate-f09e8377c9082608-37",
+      "type": "Instaladores antigos",
+      "reasonCode": "downloadInstaller",
+      "riskLevel": "review",
+      "confidence": "medium",
+      "evidence": {
+        "path": [
+          "Downloads",
+          ".exe"
+        ]
+      },
+      "name": "grande--setup.exe",
+      "path": "{{CORPUS}}\\Usuario\\Downloads\\grande--setup.exe",
+      "size": 65011712,
+      "modifiedAt": "2025-01-13T15:14:02.000Z",
+      "kind": "file",
+      "identity": [
+        2290217521,
+        281474977165711,
+        65011712,
+        1736781242000,
+        1797251735004.1445,
+        1797251734909.672
+      ],
+      "isLargeFile": false
+    },
+    {
+      "id": "candidate-f09e8377c9082608-36",
+      "type": "Temporarios",
+      "reasonCode": "temp",
+      "riskLevel": "review",
+      "confidence": "medium",
+      "evidence": {
+        "path": [
+          ".tmp"
+        ]
+      },
+      "name": "sessao-antiga.tmp",
+      "path": "{{CORPUS}}\\Usuario\\AppDataSimulado\\Temp\\sessao-antiga.tmp",
+      "size": 12582912,
+      "modifiedAt": "2023-08-23T19:23:07.000Z",
+      "kind": "file",
+      "identity": [
+        2290217521,
+        281474977165712,
+        12582912,
+        1692818587000,
+        1797251735011.658,
+        1797251735004.1445
+      ],
+      "isLargeFile": false
+    },
+    {
+      "id": "candidate-f09e8377c9082608-22",
+      "type": "Projetos dev",
+      "reasonCode": "projectOutput",
+      "riskLevel": "review",
+      "confidence": "medium",
+      "evidence": {
+        "candidate": [
+          "dist"
+        ],
+        "project": [
+          "package.json"
+        ]
+      },
+      "name": "dist",
+      "path": "{{CORPUS}}\\Projetos\\projeto-07\\dist",
+      "size": 3115772,
+      "files": 30,
+      "modifiedAt": "2025-04-30T01:59:18.000Z",
+      "kind": "directory",
+      "identity": [
+        2290217521,
+        562949953858948,
+        0,
+        1797251692203.2383,
+        1797251692203.2383,
+        1797251692144.5344
+      ],
+      "children": []
+    },
+    {
+      "id": "candidate-f09e8377c9082608-1",
+      "type": "Projetos dev",
+      "reasonCode": "projectOutput",
+      "riskLevel": "review",
+      "confidence": "medium",
+      "evidence": {
+        "candidate": [
+          "dist"
+        ],
+        "project": [
+          "package.json"
+        ]
+      },
+      "name": "dist",
+      "path": "{{CORPUS}}\\Projetos\\projeto-00\\dist",
+      "size": 2747783,
+      "files": 30,
+      "modifiedAt": "2025-05-08T05:41:49.000Z",
+      "kind": "directory",
+      "identity": [
+        2290217521,
+        844424930559646,
+        0,
+        1797251670788.73,
+        1797251670788.73,
+        1797251670733.0771
+      ],
+      "children": []
+    },
+    {
+      "id": "candidate-f09e8377c9082608-34",
+      "type": "Projetos dev",
+      "reasonCode": "projectOutput",
+      "riskLevel": "review",
+      "confidence": "medium",
+      "evidence": {
+        "candidate": [
+          "dist"
+        ],
+        "project": [
+          "package.json"
+        ]
+      },
+      "name": "dist",
+      "path": "{{CORPUS}}\\Projetos\\projeto-11\\dist",
+      "size": 2423507,
+      "files": 30,
+      "modifiedAt": "2025-05-09T20:28:19.000Z",
+      "kind": "directory",
+      "identity": [
+        2290217521,
+        562949953864616,
+        0,
+        1797251704014.9026,
+        1797251704014.9026,
+        1797251703958.2156
+      ],
+      "children": []
+    },
+    {
+      "id": "candidate-f09e8377c9082608-9",
+      "type": "Projetos dev",
+      "reasonCode": "projectOutput",
+      "riskLevel": "review",
+      "confidence": "medium",
+      "evidence": {
+        "candidate": [
+          "build"
+        ],
+        "project": [
+          "package.json"
+        ]
+      },
+      "name": "build",
+      "path": "{{CORPUS}}\\Projetos\\projeto-03\\build",
+      "size": 2242967,
+      "files": 30,
+      "modifiedAt": "2025-06-14T14:05:40.000Z",
+      "kind": "directory",
+      "identity": [
+        2290217521,
+        844424930563928,
+        0,
+        1797251679300.6611,
+        1797251679300.6611,
+        1797251679254.0315
+      ],
+      "children": []
+    },
+    {
+      "id": "candidate-f09e8377c9082608-31",
+      "type": "Projetos dev",
+      "reasonCode": "projectOutput",
+      "riskLevel": "review",
+      "confidence": "medium",
+      "evidence": {
+        "candidate": [
+          "dist"
+        ],
+        "project": [
+          "package.json"
+        ]
+      },
+      "name": "dist",
+      "path": "{{CORPUS}}\\Projetos\\projeto-10\\dist",
+      "size": 2089115,
+      "files": 30,
+      "modifiedAt": "2025-04-05T03:37:52.000Z",
+      "kind": "directory",
+      "identity": [
+        2290217521,
+        562949953863199,
+        0,
+        1797251700693.9702,
+        1797251700693.9702,
+        1797251700649.7783
+      ],
+      "children": []
+    },
+    {
+      "id": "candidate-f09e8377c9082608-16",
+      "type": "Projetos dev",
+      "reasonCode": "projectOutput",
+      "riskLevel": "review",
+      "confidence": "medium",
+      "evidence": {
+        "candidate": [
+          "dist"
+        ],
+        "project": [
+          "package.json"
+        ]
+      },
+      "name": "dist",
+      "path": "{{CORPUS}}\\Projetos\\projeto-05\\dist",
+      "size": 1213521,
+      "files": 30,
+      "modifiedAt": "2025-04-04T06:57:05.000Z",
+      "kind": "directory",
+      "identity": [
+        2290217521,
+        562949953856114,
+        0,
+        1797251685088.005,
+        1797251685088.005,
+        1797251685021.809
+      ],
+      "children": []
+    },
+    {
+      "id": "candidate-f09e8377c9082608-7",
+      "type": "Projetos dev",
+      "reasonCode": "projectOutput",
+      "riskLevel": "review",
+      "confidence": "medium",
+      "evidence": {
+        "candidate": [
+          "dist"
+        ],
+        "project": [
+          "package.json"
+        ]
+      },
+      "name": "dist",
+      "path": "{{CORPUS}}\\Projetos\\projeto-02\\dist",
+      "size": 1183069,
+      "files": 30,
+      "modifiedAt": "2025-06-10T17:33:12.000Z",
+      "kind": "directory",
+      "identity": [
+        2290217521,
+        844424930562480,
+        0,
+        1797251676695.065,
+        1797251676695.065,
+        1797251676649.4224
+      ],
+      "children": []
+    },
+    {
+      "id": "candidate-f09e8377c9082608-33",
+      "type": "Projetos dev",
+      "reasonCode": "projectOutput",
+      "riskLevel": "review",
+      "confidence": "medium",
+      "evidence": {
+        "candidate": [
+          "build"
+        ],
+        "project": [
+          "package.json"
+        ]
+      },
+      "name": "build",
+      "path": "{{CORPUS}}\\Projetos\\projeto-11\\build",
+      "size": 1165603,
+      "files": 30,
+      "modifiedAt": "2025-05-24T14:36:17.000Z",
+      "kind": "directory",
+      "identity": [
+        2290217521,
+        562949953864647,
+        0,
+        1797251704090.5308,
+        1797251704090.5308,
+        1797251704016.9014
+      ],
+      "children": []
+    },
+    {
+      "id": "candidate-f09e8377c9082608-12",
+      "type": "Projetos dev",
+      "reasonCode": "projectOutput",
+      "riskLevel": "review",
+      "confidence": "medium",
+      "evidence": {
+        "candidate": [
+          "build"
+        ],
+        "project": [
+          "package.json"
+        ]
+      },
+      "name": "build",
+      "path": "{{CORPUS}}\\Projetos\\projeto-04\\build",
+      "size": 912382,
+      "files": 30,
+      "modifiedAt": "2025-06-08T01:44:06.000Z",
+      "kind": "directory",
+      "identity": [
+        2290217521,
+        562949953854728,
+        0,
+        1797251682493.7844,
+        1797251682493.7844,
+        1797251682421.5042
+      ],
+      "children": []
+    },
+    {
+      "id": "candidate-f09e8377c9082608-28",
+      "type": "Projetos dev",
+      "reasonCode": "projectOutput",
+      "riskLevel": "review",
+      "confidence": "medium",
+      "evidence": {
+        "candidate": [
+          "dist"
+        ],
+        "project": [
+          "package.json"
+        ]
+      },
+      "name": "dist",
+      "path": "{{CORPUS}}\\Projetos\\projeto-09\\dist",
+      "size": 881336,
+      "files": 30,
+      "modifiedAt": "2025-05-30T18:54:35.000Z",
+      "kind": "directory",
+      "identity": [
+        2290217521,
+        562949953861782,
+        0,
+        1797251698114.4556,
+        1797251698114.4556,
+        1797251698039.7021
+      ],
+      "children": []
+    },
+    {
+      "id": "candidate-f09e8377c9082608-10",
+      "type": "Projetos dev",
+      "reasonCode": "projectOutput",
+      "riskLevel": "review",
+      "confidence": "medium",
+      "evidence": {
+        "candidate": [
+          "dist"
+        ],
+        "project": [
+          "package.json"
+        ]
+      },
+      "name": "dist",
+      "path": "{{CORPUS}}\\Projetos\\projeto-03\\dist",
+      "size": 854903,
+      "files": 30,
+      "modifiedAt": "2025-05-10T13:46:21.000Z",
+      "kind": "directory",
+      "identity": [
+        2290217521,
+        844424930563897,
+        0,
+        1797251679250.5076,
+        1797251679250.5076,
+        1797251679187.2627
+      ],
+      "children": []
+    },
+    {
+      "id": "candidate-f09e8377c9082608-25",
+      "type": "Projetos dev",
+      "reasonCode": "projectOutput",
+      "riskLevel": "review",
+      "confidence": "medium",
+      "evidence": {
+        "candidate": [
+          "dist"
+        ],
+        "project": [
+          "package.json"
+        ]
+      },
+      "name": "dist",
+      "path": "{{CORPUS}}\\Projetos\\projeto-08\\dist",
+      "size": 752634,
+      "files": 30,
+      "modifiedAt": "2025-06-14T05:46:12.000Z",
+      "kind": "directory",
+      "identity": [
+        2290217521,
+        562949953860365,
+        0,
+        1797251694988.3162,
+        1797251694988.3162,
+        1797251694942.1743
+      ],
+      "children": []
+    },
+    {
+      "id": "candidate-f09e8377c9082608-19",
+      "type": "Projetos dev",
+      "reasonCode": "projectOutput",
+      "riskLevel": "review",
+      "confidence": "medium",
+      "evidence": {
+        "candidate": [
+          "dist"
+        ],
+        "project": [
+          "package.json"
+        ]
+      },
+      "name": "dist",
+      "path": "{{CORPUS}}\\Projetos\\projeto-06\\dist",
+      "size": 671083,
+      "files": 30,
+      "modifiedAt": "2025-06-06T05:03:30.000Z",
+      "kind": "directory",
+      "identity": [
+        2290217521,
+        562949953857531,
+        0,
+        1797251688372.2163,
+        1797251688372.2163,
+        1797251688299.9746
+      ],
+      "children": []
+    },
+    {
+      "id": "candidate-f09e8377c9082608-6",
+      "type": "Projetos dev",
+      "reasonCode": "projectOutput",
+      "riskLevel": "review",
+      "confidence": "medium",
+      "evidence": {
+        "candidate": [
+          "build"
+        ],
+        "project": [
+          "package.json"
+        ]
+      },
+      "name": "build",
+      "path": "{{CORPUS}}\\Projetos\\projeto-02\\build",
+      "size": 669334,
+      "files": 30,
+      "modifiedAt": "2025-06-09T00:02:31.000Z",
+      "kind": "directory",
+      "identity": [
+        2290217521,
+        1125899907273167,
+        0,
+        1797251676766.2722,
+        1797251676766.2722,
+        1797251676696.063
+      ],
+      "children": []
+    },
+    {
+      "id": "candidate-f09e8377c9082608-4",
+      "type": "Projetos dev",
+      "reasonCode": "projectOutput",
+      "riskLevel": "review",
+      "confidence": "medium",
+      "evidence": {
+        "candidate": [
+          "dist"
+        ],
+        "project": [
+          "package.json"
+        ]
+      },
+      "name": "dist",
+      "path": "{{CORPUS}}\\Projetos\\projeto-01\\dist",
+      "size": 639414,
+      "files": 30,
+      "modifiedAt": "2025-05-21T06:44:26.000Z",
+      "kind": "directory",
+      "identity": [
+        2290217521,
+        844424930561063,
+        0,
+        1797251673558.6863,
+        1797251673558.6863,
+        1797251673495.4392
+      ],
+      "children": []
+    },
+    {
+      "id": "candidate-f09e8377c9082608-24",
+      "type": "Projetos dev",
+      "reasonCode": "projectOutput",
+      "riskLevel": "review",
+      "confidence": "medium",
+      "evidence": {
+        "candidate": [
+          "build"
+        ],
+        "project": [
+          "package.json"
+        ]
+      },
+      "name": "build",
+      "path": "{{CORPUS}}\\Projetos\\projeto-08\\build",
+      "size": 631821,
+      "files": 30,
+      "modifiedAt": "2025-04-22T15:27:52.000Z",
+      "kind": "directory",
+      "identity": [
+        2290217521,
+        562949953860396,
+        0,
+        1797251695039.5059,
+        1797251695039.5059,
+        1797251694988.3162
+      ],
+      "children": []
+    },
+    {
+      "id": "candidate-f09e8377c9082608-30",
+      "type": "Projetos dev",
+      "reasonCode": "projectOutput",
+      "riskLevel": "review",
+      "confidence": "medium",
+      "evidence": {
+        "candidate": [
+          "build"
+        ],
+        "project": [
+          "package.json"
+        ]
+      },
+      "name": "build",
+      "path": "{{CORPUS}}\\Projetos\\projeto-10\\build",
+      "size": 600851,
+      "files": 30,
+      "modifiedAt": "2025-05-31T23:34:29.000Z",
+      "kind": "directory",
+      "identity": [
+        2290217521,
+        562949953863230,
+        0,
+        1797251700754.705,
+        1797251700754.705,
+        1797251700694.9712
+      ],
+      "children": []
+    },
+    {
+      "id": "candidate-f09e8377c9082608-0",
+      "type": "Projetos dev",
+      "reasonCode": "projectOutput",
+      "riskLevel": "review",
+      "confidence": "medium",
+      "evidence": {
+        "candidate": [
+          "build"
+        ],
+        "project": [
+          "package.json"
+        ]
+      },
+      "name": "build",
+      "path": "{{CORPUS}}\\Projetos\\projeto-00\\build",
+      "size": 461261,
+      "files": 30,
+      "modifiedAt": "2025-04-16T02:36:24.000Z",
+      "kind": "directory",
+      "identity": [
+        2290217521,
+        844424930559677,
+        0,
+        1797251670859.4363,
+        1797251670859.4363,
+        1797251670795.2593
+      ],
+      "children": []
+    },
+    {
+      "id": "candidate-f09e8377c9082608-21",
+      "type": "Projetos dev",
+      "reasonCode": "projectOutput",
+      "riskLevel": "review",
+      "confidence": "medium",
+      "evidence": {
+        "candidate": [
+          "build"
+        ],
+        "project": [
+          "package.json"
+        ]
+      },
+      "name": "build",
+      "path": "{{CORPUS}}\\Projetos\\projeto-07\\build",
+      "size": 455056,
+      "files": 30,
+      "modifiedAt": "2025-05-09T12:06:15.000Z",
+      "kind": "directory",
+      "identity": [
+        2290217521,
+        562949953858979,
+        0,
+        1797251692264.9468,
+        1797251692264.9468,
+        1797251692203.2383
+      ],
+      "children": []
+    },
+    {
+      "id": "candidate-f09e8377c9082608-13",
+      "type": "Projetos dev",
+      "reasonCode": "projectOutput",
+      "riskLevel": "review",
+      "confidence": "medium",
+      "evidence": {
+        "candidate": [
+          "dist"
+        ],
+        "project": [
+          "package.json"
+        ]
+      },
+      "name": "dist",
+      "path": "{{CORPUS}}\\Projetos\\projeto-04\\dist",
+      "size": 452788,
+      "files": 30,
+      "modifiedAt": "2025-05-12T13:33:01.000Z",
+      "kind": "directory",
+      "identity": [
+        2290217521,
+        562949953854697,
+        0,
+        1797251682420.503,
+        1797251682420.503,
+        1797251682363.2983
+      ],
+      "children": []
+    },
+    {
+      "id": "candidate-f09e8377c9082608-18",
+      "type": "Projetos dev",
+      "reasonCode": "projectOutput",
+      "riskLevel": "review",
+      "confidence": "medium",
+      "evidence": {
+        "candidate": [
+          "build"
+        ],
+        "project": [
+          "package.json"
+        ]
+      },
+      "name": "build",
+      "path": "{{CORPUS}}\\Projetos\\projeto-06\\build",
+      "size": 445987,
+      "files": 30,
+      "modifiedAt": "2025-06-18T09:52:37.000Z",
+      "kind": "directory",
+      "identity": [
+        2290217521,
+        562949953857562,
+        0,
+        1797251688426.433,
+        1797251688426.433,
+        1797251688372.2163
+      ],
+      "children": []
+    },
+    {
+      "id": "candidate-f09e8377c9082608-15",
+      "type": "Projetos dev",
+      "reasonCode": "projectOutput",
+      "riskLevel": "review",
+      "confidence": "medium",
+      "evidence": {
+        "candidate": [
+          "build"
+        ],
+        "project": [
+          "package.json"
+        ]
+      },
+      "name": "build",
+      "path": "{{CORPUS}}\\Projetos\\projeto-05\\build",
+      "size": 427922,
+      "files": 30,
+      "modifiedAt": "2025-06-18T18:59:55.000Z",
+      "kind": "directory",
+      "identity": [
+        2290217521,
+        562949953856145,
+        0,
+        1797251685140.1697,
+        1797251685140.1697,
+        1797251685089.007
+      ],
+      "children": []
+    },
+    {
+      "id": "candidate-f09e8377c9082608-27",
+      "type": "Projetos dev",
+      "reasonCode": "projectOutput",
+      "riskLevel": "review",
+      "confidence": "medium",
+      "evidence": {
+        "candidate": [
+          "build"
+        ],
+        "project": [
+          "package.json"
+        ]
+      },
+      "name": "build",
+      "path": "{{CORPUS}}\\Projetos\\projeto-09\\build",
+      "size": 385033,
+      "files": 30,
+      "modifiedAt": "2025-04-13T03:13:03.000Z",
+      "kind": "directory",
+      "identity": [
+        2290217521,
+        562949953861813,
+        0,
+        1797251698172.6184,
+        1797251698172.6184,
+        1797251698114.4556
+      ],
+      "children": []
+    },
+    {
+      "id": "candidate-f09e8377c9082608-3",
+      "type": "Projetos dev",
+      "reasonCode": "projectOutput",
+      "riskLevel": "review",
+      "confidence": "medium",
+      "evidence": {
+        "candidate": [
+          "build"
+        ],
+        "project": [
+          "package.json"
+        ]
+      },
+      "name": "build",
+      "path": "{{CORPUS}}\\Projetos\\projeto-01\\build",
+      "size": 362096,
+      "files": 30,
+      "modifiedAt": "2025-06-11T19:57:44.000Z",
+      "kind": "directory",
+      "identity": [
+        2290217521,
+        1407374883982406,
+        0,
+        1797251673637.4827,
+        1797251673637.4827,
+        1797251673562.1958
+      ],
+      "children": []
+    },
+    {
+      "id": "candidate-f09e8377c9082608-14",
+      "type": "Projetos dev",
+      "reasonCode": "nodeProject",
+      "riskLevel": "protected",
+      "confidence": "medium",
+      "evidence": {
+        "candidate": [
+          "node_modules"
+        ],
+        "project": [
+          "package.json"
+        ]
+      },
+      "name": "node_modules",
+      "path": "{{CORPUS}}\\Projetos\\projeto-04\\node_modules",
+      "size": 29762789,
+      "files": 720,
+      "modifiedAt": "2025-06-18T13:00:04.000Z",
+      "kind": "directory",
+      "identity": [
+        2290217521,
+        844424930564513,
+        0,
+        1797251682324.1743,
+        1797251682324.1743,
+        1797251680311.6567
+      ],
+      "restrictionCode": "protectedDescendant",
+      "children": [
+        {
+          "name": "pacote-35",
+          "path": "{{CORPUS}}\\Projetos\\projeto-04\\node_modules\\pacote-35",
+          "size": 3025163,
+          "type": "Pasta"
+        },
+        {
+          "name": "pacote-5",
+          "path": "{{CORPUS}}\\Projetos\\projeto-04\\node_modules\\pacote-5",
+          "size": 2191960,
+          "type": "Pasta"
+        },
+        {
+          "name": "pacote-29",
+          "path": "{{CORPUS}}\\Projetos\\projeto-04\\node_modules\\pacote-29",
+          "size": 1960885,
+          "type": "Pasta"
+        },
+        {
+          "name": "pacote-27",
+          "path": "{{CORPUS}}\\Projetos\\projeto-04\\node_modules\\pacote-27",
+          "size": 1953313,
+          "type": "Pasta"
+        },
+        {
+          "name": "pacote-31",
+          "path": "{{CORPUS}}\\Projetos\\projeto-04\\node_modules\\pacote-31",
+          "size": 1944144,
+          "type": "Pasta"
+        },
+        {
+          "name": "pacote-19",
+          "path": "{{CORPUS}}\\Projetos\\projeto-04\\node_modules\\pacote-19",
+          "size": 1923101,
+          "type": "Pasta"
+        },
+        {
+          "name": "pacote-4",
+          "path": "{{CORPUS}}\\Projetos\\projeto-04\\node_modules\\pacote-4",
+          "size": 1871791,
+          "type": "Pasta"
+        },
+        {
+          "name": "pacote-33",
+          "path": "{{CORPUS}}\\Projetos\\projeto-04\\node_modules\\pacote-33",
+          "size": 1469674,
+          "type": "Pasta"
+        }
+      ]
+    },
+    {
+      "id": "candidate-f09e8377c9082608-11",
+      "type": "Projetos dev",
+      "reasonCode": "nodeProject",
+      "riskLevel": "protected",
+      "confidence": "medium",
+      "evidence": {
+        "candidate": [
+          "node_modules"
+        ],
+        "project": [
+          "package.json"
+        ]
+      },
+      "name": "node_modules",
+      "path": "{{CORPUS}}\\Projetos\\projeto-03\\node_modules",
+      "size": 26856956,
+      "files": 720,
+      "modifiedAt": "2025-06-19T13:49:04.000Z",
+      "kind": "directory",
+      "identity": [
+        2290217521,
+        1125899907273752,
+        0,
+        1797251679152.6658,
+        1797251679152.6658,
+        1797251677666.244
+      ],
+      "restrictionCode": "protectedDescendant",
+      "children": [
+        {
+          "name": "pacote-4",
+          "path": "{{CORPUS}}\\Projetos\\projeto-03\\node_modules\\pacote-4",
+          "size": 2374248,
+          "type": "Pasta"
+        },
+        {
+          "name": "pacote-29",
+          "path": "{{CORPUS}}\\Projetos\\projeto-03\\node_modules\\pacote-29",
+          "size": 2324516,
+          "type": "Pasta"
+        },
+        {
+          "name": "pacote-27",
+          "path": "{{CORPUS}}\\Projetos\\projeto-03\\node_modules\\pacote-27",
+          "size": 2032178,
+          "type": "Pasta"
+        },
+        {
+          "name": "pacote-39",
+          "path": "{{CORPUS}}\\Projetos\\projeto-03\\node_modules\\pacote-39",
+          "size": 1919749,
+          "type": "Pasta"
+        },
+        {
+          "name": "pacote-33",
+          "path": "{{CORPUS}}\\Projetos\\projeto-03\\node_modules\\pacote-33",
+          "size": 1813031,
+          "type": "Pasta"
+        },
+        {
+          "name": "pacote-16",
+          "path": "{{CORPUS}}\\Projetos\\projeto-03\\node_modules\\pacote-16",
+          "size": 1650683,
+          "type": "Pasta"
+        },
+        {
+          "name": "pacote-38",
+          "path": "{{CORPUS}}\\Projetos\\projeto-03\\node_modules\\pacote-38",
+          "size": 1100084,
+          "type": "Pasta"
+        },
+        {
+          "name": "pacote-17",
+          "path": "{{CORPUS}}\\Projetos\\projeto-03\\node_modules\\pacote-17",
+          "size": 770350,
+          "type": "Pasta"
+        }
+      ]
+    },
+    {
+      "id": "candidate-f09e8377c9082608-17",
+      "type": "Projetos dev",
+      "reasonCode": "nodeProject",
+      "riskLevel": "protected",
+      "confidence": "medium",
+      "evidence": {
+        "candidate": [
+          "node_modules"
+        ],
+        "project": [
+          "package.json"
+        ]
+      },
+      "name": "node_modules",
+      "path": "{{CORPUS}}\\Projetos\\projeto-05\\node_modules",
+      "size": 24208700,
+      "files": 720,
+      "modifiedAt": "2025-06-19T20:57:05.000Z",
+      "kind": "directory",
+      "identity": [
+        2290217521,
+        562949953855313,
+        0,
+        1797251684968.1501,
+        1797251684968.1501,
+        1797251683447.9854
+      ],
+      "restrictionCode": "protectedDescendant",
+      "children": [
+        {
+          "name": "pacote-5",
+          "path": "{{CORPUS}}\\Projetos\\projeto-05\\node_modules\\pacote-5",
+          "size": 3972379,
+          "type": "Pasta"
+        },
+        {
+          "name": "pacote-4",
+          "path": "{{CORPUS}}\\Projetos\\projeto-05\\node_modules\\pacote-4",
+          "size": 2942278,
+          "type": "Pasta"
+        },
+        {
+          "name": "pacote-3",
+          "path": "{{CORPUS}}\\Projetos\\projeto-05\\node_modules\\pacote-3",
+          "size": 1916502,
+          "type": "Pasta"
+        },
+        {
+          "name": "pacote-35",
+          "path": "{{CORPUS}}\\Projetos\\projeto-05\\node_modules\\pacote-35",
+          "size": 1128671,
+          "type": "Pasta"
+        },
+        {
+          "name": "pacote-33",
+          "path": "{{CORPUS}}\\Projetos\\projeto-05\\node_modules\\pacote-33",
+          "size": 902014,
+          "type": "Pasta"
+        },
+        {
+          "name": "pacote-32",
+          "path": "{{CORPUS}}\\Projetos\\projeto-05\\node_modules\\pacote-32",
+          "size": 696135,
+          "type": "Pasta"
+        },
+        {
+          "name": "pacote-7",
+          "path": "{{CORPUS}}\\Projetos\\projeto-05\\node_modules\\pacote-7",
+          "size": 557155,
+          "type": "Pasta"
+        },
+        {
+          "name": "pacote-19",
+          "path": "{{CORPUS}}\\Projetos\\projeto-05\\node_modules\\pacote-19",
+          "size": 553322,
+          "type": "Pasta"
+        }
+      ]
+    },
+    {
+      "id": "candidate-f09e8377c9082608-5",
+      "type": "Projetos dev",
+      "reasonCode": "nodeProject",
+      "riskLevel": "protected",
+      "confidence": "medium",
+      "evidence": {
+        "candidate": [
+          "node_modules"
+        ],
+        "project": [
+          "package.json"
+        ]
+      },
+      "name": "node_modules",
+      "path": "{{CORPUS}}\\Projetos\\projeto-01\\node_modules",
+      "size": 23678661,
+      "files": 720,
+      "modifiedAt": "2025-06-19T08:17:15.000Z",
+      "kind": "directory",
+      "identity": [
+        2290217521,
+        1125899907270918,
+        0,
+        1797251673444.2788,
+        1797251673444.2788,
+        1797251671835.553
+      ],
+      "restrictionCode": "protectedDescendant",
+      "children": [
+        {
+          "name": "pacote-17",
+          "path": "{{CORPUS}}\\Projetos\\projeto-01\\node_modules\\pacote-17",
+          "size": 2334117,
+          "type": "Pasta"
+        },
+        {
+          "name": "pacote-16",
+          "path": "{{CORPUS}}\\Projetos\\projeto-01\\node_modules\\pacote-16",
+          "size": 2026734,
+          "type": "Pasta"
+        },
+        {
+          "name": "pacote-23",
+          "path": "{{CORPUS}}\\Projetos\\projeto-01\\node_modules\\pacote-23",
+          "size": 1990899,
+          "type": "Pasta"
+        },
+        {
+          "name": "pacote-14",
+          "path": "{{CORPUS}}\\Projetos\\projeto-01\\node_modules\\pacote-14",
+          "size": 1810358,
+          "type": "Pasta"
+        },
+        {
+          "name": "pacote-21",
+          "path": "{{CORPUS}}\\Projetos\\projeto-01\\node_modules\\pacote-21",
+          "size": 1379954,
+          "type": "Pasta"
+        },
+        {
+          "name": "pacote-2",
+          "path": "{{CORPUS}}\\Projetos\\projeto-01\\node_modules\\pacote-2",
+          "size": 1198598,
+          "type": "Pasta"
+        },
+        {
+          "name": "pacote-15",
+          "path": "{{CORPUS}}\\Projetos\\projeto-01\\node_modules\\pacote-15",
+          "size": 803918,
+          "type": "Pasta"
+        },
+        {
+          "name": "pacote-33",
+          "path": "{{CORPUS}}\\Projetos\\projeto-01\\node_modules\\pacote-33",
+          "size": 667883,
+          "type": "Pasta"
+        }
+      ]
+    },
+    {
+      "id": "candidate-f09e8377c9082608-35",
+      "type": "Projetos dev",
+      "reasonCode": "nodeProject",
+      "riskLevel": "protected",
+      "confidence": "medium",
+      "evidence": {
+        "candidate": [
+          "node_modules"
+        ],
+        "project": [
+          "package.json"
+        ]
+      },
+      "name": "node_modules",
+      "path": "{{CORPUS}}\\Projetos\\projeto-11\\node_modules",
+      "size": 22696331,
+      "files": 720,
+      "modifiedAt": "2025-06-19T10:19:10.000Z",
+      "kind": "directory",
+      "identity": [
+        2290217521,
+        562949953863815,
+        0,
+        1797251703888.2876,
+        1797251703888.2876,
+        1797251701797.724
+      ],
+      "restrictionCode": "protectedDescendant",
+      "children": [
+        {
+          "name": "pacote-8",
+          "path": "{{CORPUS}}\\Projetos\\projeto-11\\node_modules\\pacote-8",
+          "size": 2781078,
+          "type": "Pasta"
+        },
+        {
+          "name": "pacote-3",
+          "path": "{{CORPUS}}\\Projetos\\projeto-11\\node_modules\\pacote-3",
+          "size": 1845396,
+          "type": "Pasta"
+        },
+        {
+          "name": "pacote-30",
+          "path": "{{CORPUS}}\\Projetos\\projeto-11\\node_modules\\pacote-30",
+          "size": 1567125,
+          "type": "Pasta"
+        },
+        {
+          "name": "pacote-2",
+          "path": "{{CORPUS}}\\Projetos\\projeto-11\\node_modules\\pacote-2",
+          "size": 1535408,
+          "type": "Pasta"
+        },
+        {
+          "name": "pacote-0",
+          "path": "{{CORPUS}}\\Projetos\\projeto-11\\node_modules\\pacote-0",
+          "size": 879892,
+          "type": "Pasta"
+        },
+        {
+          "name": "pacote-14",
+          "path": "{{CORPUS}}\\Projetos\\projeto-11\\node_modules\\pacote-14",
+          "size": 793829,
+          "type": "Pasta"
+        },
+        {
+          "name": "pacote-29",
+          "path": "{{CORPUS}}\\Projetos\\projeto-11\\node_modules\\pacote-29",
+          "size": 747054,
+          "type": "Pasta"
+        },
+        {
+          "name": "pacote-20",
+          "path": "{{CORPUS}}\\Projetos\\projeto-11\\node_modules\\pacote-20",
+          "size": 710772,
+          "type": "Pasta"
+        }
+      ]
+    },
+    {
+      "id": "candidate-f09e8377c9082608-23",
+      "type": "Projetos dev",
+      "reasonCode": "nodeProject",
+      "riskLevel": "protected",
+      "confidence": "medium",
+      "evidence": {
+        "candidate": [
+          "node_modules"
+        ],
+        "project": [
+          "package.json"
+        ]
+      },
+      "name": "node_modules",
+      "path": "{{CORPUS}}\\Projetos\\projeto-07\\node_modules",
+      "size": 20743558,
+      "files": 720,
+      "modifiedAt": "2025-06-19T13:31:47.000Z",
+      "kind": "directory",
+      "identity": [
+        2290217521,
+        562949953858147,
+        0,
+        1797251692110.4001,
+        1797251692110.4001,
+        1797251689707.3254
+      ],
+      "restrictionCode": "protectedDescendant",
+      "children": [
+        {
+          "name": "pacote-0",
+          "path": "{{CORPUS}}\\Projetos\\projeto-07\\node_modules\\pacote-0",
+          "size": 2296923,
+          "type": "Pasta"
+        },
+        {
+          "name": "pacote-5",
+          "path": "{{CORPUS}}\\Projetos\\projeto-07\\node_modules\\pacote-5",
+          "size": 2029882,
+          "type": "Pasta"
+        },
+        {
+          "name": "pacote-36",
+          "path": "{{CORPUS}}\\Projetos\\projeto-07\\node_modules\\pacote-36",
+          "size": 1973829,
+          "type": "Pasta"
+        },
+        {
+          "name": "pacote-8",
+          "path": "{{CORPUS}}\\Projetos\\projeto-07\\node_modules\\pacote-8",
+          "size": 1281085,
+          "type": "Pasta"
+        },
+        {
+          "name": "pacote-13",
+          "path": "{{CORPUS}}\\Projetos\\projeto-07\\node_modules\\pacote-13",
+          "size": 1128392,
+          "type": "Pasta"
+        },
+        {
+          "name": "pacote-10",
+          "path": "{{CORPUS}}\\Projetos\\projeto-07\\node_modules\\pacote-10",
+          "size": 625665,
+          "type": "Pasta"
+        },
+        {
+          "name": "pacote-11",
+          "path": "{{CORPUS}}\\Projetos\\projeto-07\\node_modules\\pacote-11",
+          "size": 559313,
+          "type": "Pasta"
+        },
+        {
+          "name": "pacote-23",
+          "path": "{{CORPUS}}\\Projetos\\projeto-07\\node_modules\\pacote-23",
+          "size": 511137,
+          "type": "Pasta"
+        }
+      ]
+    },
+    {
+      "id": "candidate-f09e8377c9082608-20",
+      "type": "Projetos dev",
+      "reasonCode": "nodeProject",
+      "riskLevel": "protected",
+      "confidence": "medium",
+      "evidence": {
+        "candidate": [
+          "node_modules"
+        ],
+        "project": [
+          "package.json"
+        ]
+      },
+      "name": "node_modules",
+      "path": "{{CORPUS}}\\Projetos\\projeto-06\\node_modules",
+      "size": 20389005,
+      "files": 720,
+      "modifiedAt": "2025-06-19T06:52:29.000Z",
+      "kind": "directory",
+      "identity": [
+        2290217521,
+        562949953856730,
+        0,
+        1797251688247.812,
+        1797251688247.812,
+        1797251686538.791
+      ],
+      "restrictionCode": "protectedDescendant",
+      "children": [
+        {
+          "name": "pacote-9",
+          "path": "{{CORPUS}}\\Projetos\\projeto-06\\node_modules\\pacote-9",
+          "size": 2317446,
+          "type": "Pasta"
+        },
+        {
+          "name": "pacote-18",
+          "path": "{{CORPUS}}\\Projetos\\projeto-06\\node_modules\\pacote-18",
+          "size": 2115060,
+          "type": "Pasta"
+        },
+        {
+          "name": "pacote-34",
+          "path": "{{CORPUS}}\\Projetos\\projeto-06\\node_modules\\pacote-34",
+          "size": 1714778,
+          "type": "Pasta"
+        },
+        {
+          "name": "pacote-6",
+          "path": "{{CORPUS}}\\Projetos\\projeto-06\\node_modules\\pacote-6",
+          "size": 829769,
+          "type": "Pasta"
+        },
+        {
+          "name": "pacote-21",
+          "path": "{{CORPUS}}\\Projetos\\projeto-06\\node_modules\\pacote-21",
+          "size": 794522,
+          "type": "Pasta"
+        },
+        {
+          "name": "pacote-17",
+          "path": "{{CORPUS}}\\Projetos\\projeto-06\\node_modules\\pacote-17",
+          "size": 789205,
+          "type": "Pasta"
+        },
+        {
+          "name": "pacote-3",
+          "path": "{{CORPUS}}\\Projetos\\projeto-06\\node_modules\\pacote-3",
+          "size": 759858,
+          "type": "Pasta"
+        },
+        {
+          "name": "pacote-25",
+          "path": "{{CORPUS}}\\Projetos\\projeto-06\\node_modules\\pacote-25",
+          "size": 641457,
+          "type": "Pasta"
+        }
+      ]
+    },
+    {
+      "id": "candidate-f09e8377c9082608-8",
+      "type": "Projetos dev",
+      "reasonCode": "nodeProject",
+      "riskLevel": "protected",
+      "confidence": "medium",
+      "evidence": {
+        "candidate": [
+          "node_modules"
+        ],
+        "project": [
+          "package.json"
+        ]
+      },
+      "name": "node_modules",
+      "path": "{{CORPUS}}\\Projetos\\projeto-02\\node_modules",
+      "size": 20046296,
+      "files": 720,
+      "modifiedAt": "2025-06-18T18:01:45.000Z",
+      "kind": "directory",
+      "identity": [
+        2290217521,
+        1125899907272335,
+        0,
+        1797251676629.3657,
+        1797251676629.3657,
+        1797251674688.04
+      ],
+      "restrictionCode": "protectedDescendant",
+      "children": [
+        {
+          "name": "pacote-10",
+          "path": "{{CORPUS}}\\Projetos\\projeto-02\\node_modules\\pacote-10",
+          "size": 2189189,
+          "type": "Pasta"
+        },
+        {
+          "name": "pacote-20",
+          "path": "{{CORPUS}}\\Projetos\\projeto-02\\node_modules\\pacote-20",
+          "size": 2109614,
+          "type": "Pasta"
+        },
+        {
+          "name": "pacote-22",
+          "path": "{{CORPUS}}\\Projetos\\projeto-02\\node_modules\\pacote-22",
+          "size": 2084487,
+          "type": "Pasta"
+        },
+        {
+          "name": "pacote-12",
+          "path": "{{CORPUS}}\\Projetos\\projeto-02\\node_modules\\pacote-12",
+          "size": 627679,
+          "type": "Pasta"
+        },
+        {
+          "name": "pacote-21",
+          "path": "{{CORPUS}}\\Projetos\\projeto-02\\node_modules\\pacote-21",
+          "size": 594442,
+          "type": "Pasta"
+        },
+        {
+          "name": "pacote-28",
+          "path": "{{CORPUS}}\\Projetos\\projeto-02\\node_modules\\pacote-28",
+          "size": 586422,
+          "type": "Pasta"
+        },
+        {
+          "name": "pacote-33",
+          "path": "{{CORPUS}}\\Projetos\\projeto-02\\node_modules\\pacote-33",
+          "size": 573457,
+          "type": "Pasta"
+        },
+        {
+          "name": "pacote-25",
+          "path": "{{CORPUS}}\\Projetos\\projeto-02\\node_modules\\pacote-25",
+          "size": 571729,
+          "type": "Pasta"
+        }
+      ]
+    },
+    {
+      "id": "candidate-f09e8377c9082608-29",
+      "type": "Projetos dev",
+      "reasonCode": "nodeProject",
+      "riskLevel": "protected",
+      "confidence": "medium",
+      "evidence": {
+        "candidate": [
+          "node_modules"
+        ],
+        "project": [
+          "package.json"
+        ]
+      },
+      "name": "node_modules",
+      "path": "{{CORPUS}}\\Projetos\\projeto-09\\node_modules",
+      "size": 19346560,
+      "files": 720,
+      "modifiedAt": "2025-06-19T17:21:00.000Z",
+      "kind": "directory",
+      "identity": [
+        2290217521,
+        562949953860981,
+        0,
+        1797251698007.1128,
+        1797251698007.1128,
+        1797251696059.9248
+      ],
+      "restrictionCode": "protectedDescendant",
+      "children": [
+        {
+          "name": "pacote-17",
+          "path": "{{CORPUS}}\\Projetos\\projeto-09\\node_modules\\pacote-17",
+          "size": 3131543,
+          "type": "Pasta"
+        },
+        {
+          "name": "pacote-34",
+          "path": "{{CORPUS}}\\Projetos\\projeto-09\\node_modules\\pacote-34",
+          "size": 2338248,
+          "type": "Pasta"
+        },
+        {
+          "name": "pacote-31",
+          "path": "{{CORPUS}}\\Projetos\\projeto-09\\node_modules\\pacote-31",
+          "size": 1872667,
+          "type": "Pasta"
+        },
+        {
+          "name": "pacote-6",
+          "path": "{{CORPUS}}\\Projetos\\projeto-09\\node_modules\\pacote-6",
+          "size": 680795,
+          "type": "Pasta"
+        },
+        {
+          "name": "pacote-9",
+          "path": "{{CORPUS}}\\Projetos\\projeto-09\\node_modules\\pacote-9",
+          "size": 679837,
+          "type": "Pasta"
+        },
+        {
+          "name": "pacote-23",
+          "path": "{{CORPUS}}\\Projetos\\projeto-09\\node_modules\\pacote-23",
+          "size": 647593,
+          "type": "Pasta"
+        },
+        {
+          "name": "pacote-7",
+          "path": "{{CORPUS}}\\Projetos\\projeto-09\\node_modules\\pacote-7",
+          "size": 598370,
+          "type": "Pasta"
+        },
+        {
+          "name": "pacote-27",
+          "path": "{{CORPUS}}\\Projetos\\projeto-09\\node_modules\\pacote-27",
+          "size": 434301,
+          "type": "Pasta"
+        }
+      ]
+    },
+    {
+      "id": "candidate-f09e8377c9082608-2",
+      "type": "Projetos dev",
+      "reasonCode": "nodeProject",
+      "riskLevel": "protected",
+      "confidence": "medium",
+      "evidence": {
+        "candidate": [
+          "node_modules"
+        ],
+        "project": [
+          "package.json"
+        ]
+      },
+      "name": "node_modules",
+      "path": "{{CORPUS}}\\Projetos\\projeto-00\\node_modules",
+      "size": 18508304,
+      "files": 720,
+      "modifiedAt": "2025-06-18T12:40:19.000Z",
+      "kind": "directory",
+      "identity": [
+        2290217521,
+        844424930558845,
+        0,
+        1797251670686.4556,
+        1797251670686.4556,
+        1797251669013.047
+      ],
+      "restrictionCode": "protectedDescendant",
+      "children": [
+        {
+          "name": "pacote-13",
+          "path": "{{CORPUS}}\\Projetos\\projeto-00\\node_modules\\pacote-13",
+          "size": 1796123,
+          "type": "Pasta"
+        },
+        {
+          "name": "pacote-38",
+          "path": "{{CORPUS}}\\Projetos\\projeto-00\\node_modules\\pacote-38",
+          "size": 1670131,
+          "type": "Pasta"
+        },
+        {
+          "name": "pacote-7",
+          "path": "{{CORPUS}}\\Projetos\\projeto-00\\node_modules\\pacote-7",
+          "size": 1282466,
+          "type": "Pasta"
+        },
+        {
+          "name": "pacote-0",
+          "path": "{{CORPUS}}\\Projetos\\projeto-00\\node_modules\\pacote-0",
+          "size": 700178,
+          "type": "Pasta"
+        },
+        {
+          "name": "pacote-11",
+          "path": "{{CORPUS}}\\Projetos\\projeto-00\\node_modules\\pacote-11",
+          "size": 661602,
+          "type": "Pasta"
+        },
+        {
+          "name": "pacote-23",
+          "path": "{{CORPUS}}\\Projetos\\projeto-00\\node_modules\\pacote-23",
+          "size": 625972,
+          "type": "Pasta"
+        },
+        {
+          "name": "pacote-28",
+          "path": "{{CORPUS}}\\Projetos\\projeto-00\\node_modules\\pacote-28",
+          "size": 573766,
+          "type": "Pasta"
+        },
+        {
+          "name": "pacote-31",
+          "path": "{{CORPUS}}\\Projetos\\projeto-00\\node_modules\\pacote-31",
+          "size": 569993,
+          "type": "Pasta"
+        }
+      ]
+    },
+    {
+      "id": "candidate-f09e8377c9082608-32",
+      "type": "Projetos dev",
+      "reasonCode": "nodeProject",
+      "riskLevel": "protected",
+      "confidence": "medium",
+      "evidence": {
+        "candidate": [
+          "node_modules"
+        ],
+        "project": [
+          "package.json"
+        ]
+      },
+      "name": "node_modules",
+      "path": "{{CORPUS}}\\Projetos\\projeto-10\\node_modules",
+      "size": 18207042,
+      "files": 720,
+      "modifiedAt": "2025-06-19T02:02:10.000Z",
+      "kind": "directory",
+      "identity": [
+        2290217521,
+        562949953862398,
+        0,
+        1797251700614.183,
+        1797251700614.183,
+        1797251699139.2388
+      ],
+      "restrictionCode": "protectedDescendant",
+      "children": [
+        {
+          "name": "pacote-8",
+          "path": "{{CORPUS}}\\Projetos\\projeto-10\\node_modules\\pacote-8",
+          "size": 1909124,
+          "type": "Pasta"
+        },
+        {
+          "name": "pacote-15",
+          "path": "{{CORPUS}}\\Projetos\\projeto-10\\node_modules\\pacote-15",
+          "size": 1444590,
+          "type": "Pasta"
+        },
+        {
+          "name": "pacote-37",
+          "path": "{{CORPUS}}\\Projetos\\projeto-10\\node_modules\\pacote-37",
+          "size": 978164,
+          "type": "Pasta"
+        },
+        {
+          "name": "pacote-23",
+          "path": "{{CORPUS}}\\Projetos\\projeto-10\\node_modules\\pacote-23",
+          "size": 881715,
+          "type": "Pasta"
+        },
+        {
+          "name": "pacote-38",
+          "path": "{{CORPUS}}\\Projetos\\projeto-10\\node_modules\\pacote-38",
+          "size": 697988,
+          "type": "Pasta"
+        },
+        {
+          "name": "pacote-35",
+          "path": "{{CORPUS}}\\Projetos\\projeto-10\\node_modules\\pacote-35",
+          "size": 632429,
+          "type": "Pasta"
+        },
+        {
+          "name": "pacote-12",
+          "path": "{{CORPUS}}\\Projetos\\projeto-10\\node_modules\\pacote-12",
+          "size": 610775,
+          "type": "Pasta"
+        },
+        {
+          "name": "pacote-26",
+          "path": "{{CORPUS}}\\Projetos\\projeto-10\\node_modules\\pacote-26",
+          "size": 569664,
+          "type": "Pasta"
+        }
+      ]
+    },
+    {
+      "id": "candidate-f09e8377c9082608-26",
+      "type": "Projetos dev",
+      "reasonCode": "nodeProject",
+      "riskLevel": "protected",
+      "confidence": "medium",
+      "evidence": {
+        "candidate": [
+          "node_modules"
+        ],
+        "project": [
+          "package.json"
+        ]
+      },
+      "name": "node_modules",
+      "path": "{{CORPUS}}\\Projetos\\projeto-08\\node_modules",
+      "size": 16156237,
+      "files": 720,
+      "modifiedAt": "2025-06-19T21:06:03.000Z",
+      "kind": "directory",
+      "identity": [
+        2290217521,
+        562949953859564,
+        0,
+        1797251694901.5486,
+        1797251694901.5486,
+        1797251693389.1516
+      ],
+      "restrictionCode": "protectedDescendant",
+      "children": [
+        {
+          "name": "pacote-6",
+          "path": "{{CORPUS}}\\Projetos\\projeto-08\\node_modules\\pacote-6",
+          "size": 1913974,
+          "type": "Pasta"
+        },
+        {
+          "name": "pacote-16",
+          "path": "{{CORPUS}}\\Projetos\\projeto-08\\node_modules\\pacote-16",
+          "size": 1450240,
+          "type": "Pasta"
+        },
+        {
+          "name": "pacote-30",
+          "path": "{{CORPUS}}\\Projetos\\projeto-08\\node_modules\\pacote-30",
+          "size": 960741,
+          "type": "Pasta"
+        },
+        {
+          "name": "pacote-4",
+          "path": "{{CORPUS}}\\Projetos\\projeto-08\\node_modules\\pacote-4",
+          "size": 579393,
+          "type": "Pasta"
+        },
+        {
+          "name": "pacote-21",
+          "path": "{{CORPUS}}\\Projetos\\projeto-08\\node_modules\\pacote-21",
+          "size": 558886,
+          "type": "Pasta"
+        },
+        {
+          "name": "pacote-10",
+          "path": "{{CORPUS}}\\Projetos\\projeto-08\\node_modules\\pacote-10",
+          "size": 506231,
+          "type": "Pasta"
+        },
+        {
+          "name": "pacote-34",
+          "path": "{{CORPUS}}\\Projetos\\projeto-08\\node_modules\\pacote-34",
+          "size": 478016,
+          "type": "Pasta"
+        },
+        {
+          "name": "pacote-29",
+          "path": "{{CORPUS}}\\Projetos\\projeto-08\\node_modules\\pacote-29",
+          "size": 476489,
+          "type": "Pasta"
+        }
+      ]
+    }
+  ],
+  "duplicateGroups": [
+    {
+      "id": "duplicate-hash-1-132d09bd3751ac36",
+      "name": "video-2.mp4",
+      "size": 56623104,
+      "copies": 3,
+      "reviewableBytes": 113246208,
+      "confidence": "Hash confirmado",
+      "contentHash": "132d09bd3751ac3644621c2890dd7c1ade941c1712d8a3d60fd7da32db16c83f",
+      "algorithm": "SHA-256",
+      "reason": "Arquivos com mesmo nome, mesmo tamanho e mesmo hash SHA-256. Ainda assim, o DiskSnoop não move nada automaticamente.",
+      "items": [
+        {
+          "id": "dup-file-6794444e679d70a7ce01f4b6",
+          "name": "video-2.mp4",
+          "path": "{{CORPUS}}\\Usuario\\Backups\\copia-0\\video-2.mp4",
+          "size": 56623104,
+          "modifiedAt": "2024-04-17T01:30:59.000Z",
+          "kind": "file",
+          "identity": [
+            2290217521,
+            562949953875811,
+            56623104,
+            1713317459000,
+            1797251730029.0525,
+            1797251730008.004
+          ],
+          "contentHash": "132d09bd3751ac3644621c2890dd7c1ade941c1712d8a3d60fd7da32db16c83f"
+        },
+        {
+          "id": "dup-file-25082a59688f9a29bfa33fc4",
+          "name": "video-2.mp4",
+          "path": "{{CORPUS}}\\Usuario\\Backups\\copia-1\\video-2.mp4",
+          "size": 56623104,
+          "modifiedAt": "2024-03-04T09:46:18.000Z",
+          "kind": "file",
+          "identity": [
+            2290217521,
+            562949953875812,
+            56623104,
+            1709545578000,
+            1797251730053.6235,
+            1797251730030.0574
+          ],
+          "contentHash": "132d09bd3751ac3644621c2890dd7c1ade941c1712d8a3d60fd7da32db16c83f"
+        },
+        {
+          "id": "dup-file-78d6aab6cba5161ebb077471",
+          "name": "video-2.mp4",
+          "path": "{{CORPUS}}\\Usuario\\Backups\\copia-2\\video-2.mp4",
+          "size": 56623104,
+          "modifiedAt": "2023-01-24T23:18:47.000Z",
+          "kind": "file",
+          "identity": [
+            2290217521,
+            562949953875813,
+            56623104,
+            1674602327000,
+            1797251730576.183,
+            1797251730054.6306
+          ],
+          "contentHash": "132d09bd3751ac3644621c2890dd7c1ade941c1712d8a3d60fd7da32db16c83f"
+        }
+      ]
+    },
+    {
+      "id": "duplicate-hash-2-912d0e39174e4eef",
+      "name": "video-1.mp4",
+      "size": 55574528,
+      "copies": 3,
+      "reviewableBytes": 111149056,
+      "confidence": "Hash confirmado",
+      "contentHash": "912d0e39174e4eef86cf390cdfc687a72b89b63666cf00bb271921e0839f75f0",
+      "algorithm": "SHA-256",
+      "reason": "Arquivos com mesmo nome, mesmo tamanho e mesmo hash SHA-256. Ainda assim, o DiskSnoop não move nada automaticamente.",
+      "items": [
+        {
+          "id": "dup-file-ebca1a7be71e1b94cf13756c",
+          "name": "video-1.mp4",
+          "path": "{{CORPUS}}\\Usuario\\Backups\\copia-2\\video-1.mp4",
+          "size": 55574528,
+          "modifiedAt": "2024-08-26T11:52:00.000Z",
+          "kind": "file",
+          "identity": [
+            2290217521,
+            562949953875810,
+            55574528,
+            1724673120000,
+            1797251730008.004,
+            1797251729988.4568
+          ],
+          "contentHash": "912d0e39174e4eef86cf390cdfc687a72b89b63666cf00bb271921e0839f75f0"
+        },
+        {
+          "id": "dup-file-d38e705c81149978f719bea0",
+          "name": "video-1.mp4",
+          "path": "{{CORPUS}}\\Usuario\\Backups\\copia-0\\video-1.mp4",
+          "size": 55574528,
+          "modifiedAt": "2024-07-22T16:39:03.000Z",
+          "kind": "file",
+          "identity": [
+            2290217521,
+            562949953875808,
+            55574528,
+            1721666343000,
+            1797251729967.4165,
+            1797251729944.8643
+          ],
+          "contentHash": "912d0e39174e4eef86cf390cdfc687a72b89b63666cf00bb271921e0839f75f0"
+        },
+        {
+          "id": "dup-file-0cef23ca64111062a604acee",
+          "name": "video-1.mp4",
+          "path": "{{CORPUS}}\\Usuario\\Backups\\copia-1\\video-1.mp4",
+          "size": 55574528,
+          "modifiedAt": "2023-08-28T23:44:55.000Z",
+          "kind": "file",
+          "identity": [
+            2290217521,
+            562949953875809,
+            55574528,
+            1693266295000,
+            1797251729987.4617,
+            1797251729967.4165
+          ],
+          "contentHash": "912d0e39174e4eef86cf390cdfc687a72b89b63666cf00bb271921e0839f75f0"
+        }
+      ]
+    },
+    {
+      "id": "duplicate-hash-3-9a0b6007b12bc4e9",
+      "name": "video-0.mp4",
+      "size": 54525952,
+      "copies": 3,
+      "reviewableBytes": 109051904,
+      "confidence": "Hash confirmado",
+      "contentHash": "9a0b6007b12bc4e919c1fb9ebcef7785e982bf867dbf67864924e15ace02a2b0",
+      "algorithm": "SHA-256",
+      "reason": "Arquivos com mesmo nome, mesmo tamanho e mesmo hash SHA-256. Ainda assim, o DiskSnoop não move nada automaticamente.",
+      "items": [
+        {
+          "id": "dup-file-ecf9028dea7511736bbdef10",
+          "name": "video-0.mp4",
+          "path": "{{CORPUS}}\\Usuario\\Backups\\copia-1\\video-0.mp4",
+          "size": 54525952,
+          "modifiedAt": "2024-12-21T15:09:23.000Z",
+          "kind": "file",
+          "identity": [
+            2290217521,
+            562949953875805,
+            54525952,
+            1734793763000,
+            1797251729920.2883,
+            1797251729895.7295
+          ],
+          "contentHash": "9a0b6007b12bc4e919c1fb9ebcef7785e982bf867dbf67864924e15ace02a2b0"
+        },
+        {
+          "id": "dup-file-77d5d8f1983c4d983a140b09",
+          "name": "video-0.mp4",
+          "path": "{{CORPUS}}\\Usuario\\Backups\\copia-2\\video-0.mp4",
+          "size": 54525952,
+          "modifiedAt": "2024-11-20T09:54:46.000Z",
+          "kind": "file",
+          "identity": [
+            2290217521,
+            562949953875807,
+            54525952,
+            1732096486000,
+            1797251729943.865,
+            1797251729921.795
+          ],
+          "contentHash": "9a0b6007b12bc4e919c1fb9ebcef7785e982bf867dbf67864924e15ace02a2b0"
+        },
+        {
+          "id": "dup-file-de30bb41e6e7ab91bf7020ab",
+          "name": "video-0.mp4",
+          "path": "{{CORPUS}}\\Usuario\\Backups\\copia-0\\video-0.mp4",
+          "size": 54525952,
+          "modifiedAt": "2024-10-01T22:14:58.000Z",
+          "kind": "file",
+          "identity": [
+            2290217521,
+            562949953875803,
+            54525952,
+            1727820898000,
+            1797251729894.7278,
+            1797251729867.1528
+          ],
+          "contentHash": "9a0b6007b12bc4e919c1fb9ebcef7785e982bf867dbf67864924e15ace02a2b0"
+        }
+      ]
+    }
+  ],
+  "duplicateHashSkipped": 0,
+  "duplicateHashDisabled": "",
+  "syncRootsReliable": true,
+  "appInventoryReliable": true
+}

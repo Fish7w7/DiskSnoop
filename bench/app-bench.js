@@ -1,0 +1,334 @@
+"use strict";
+
+// App benchmark (development build, unmodified source, isolated userData):
+//   1. boot time, welcome screen and restored report (warm), N launches each;
+//   2. memory and CPU per Electron process at idle, during and after a real
+//      scan of the synthetic corpus (app.getAppMetrics());
+//   3. time to render and paint each tab, DOM size, and the cost of a no-op
+//      render(), in both languages;
+//   4. reference screenshots: 5 themes x 2 languages x 10 tabs, plus a repeat
+//      of two combinations to measure the screenshot noise floor.
+//
+//   node bench/app-bench.js [--app <dir>] [--label baseline-1.14.1]
+//                           [--boots 5] [--rounds 5] [--skip-screens]
+//
+// Requires the corpus from `node bench/scanner-bench.js --regenerate`.
+
+const fs = require("node:fs");
+const path = require("node:path");
+const crypto = require("node:crypto");
+const common = require("./lib/common");
+const harness = require("./lib/app-harness");
+const png = require("./lib/png");
+
+const args = common.parseArgs(process.argv.slice(2), { label: "baseline-1.14.1", boots: "5", rounds: "5" });
+const appDir = path.resolve(args.app || common.REPO_ROOT);
+const corpusDir = path.join(common.BENCH_ROOT, "corpus-s115-x1");
+const workDir = path.join(common.BENCH_ROOT, `app-${args.label}`);
+const appDataRoot = path.join(workDir, "appdata");
+const screensDir = path.join(common.OUT_ROOT, "screens", args.label);
+const TABS = ["overview", "folders", "files", "candidates", "duplicates", "leftovers", "quarantine", "history", "updates", "settings"];
+const THEMES = ["light", "dark", "paper", "graphite", "system"];
+const LANGUAGES = ["pt-BR", "en-US"];
+const MB = 1024 * 1024;
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+function settingsFor(theme, language) {
+  return harness.benchSettings({
+    theme,
+    language,
+    includedPaths: [corpusDir],
+    // Smallest values the Settings tab offers, so the corpus has large items.
+    largeFileSize: 250 * MB,
+    largeFolderSize: 500 * MB
+  });
+}
+
+// Three quarantine records in the 1.14.1 format, with real files in the
+// isolated quarantine folder, so the Quarantine tab has content.
+function seedQuarantine(userData) {
+  const root = path.join(userData, "Quarantine");
+  const records = [];
+  const samples = [
+    { name: "instalador-antigo.exe", size: 2048, status: "Em quarentena" },
+    { name: "relatorio-2023.pdf", size: 4096, status: "Em quarentena" },
+    { name: "cache-antigo.tmp", size: 1024, status: "Restaurado" }
+  ];
+  samples.forEach((sample, index) => {
+    // Quarantined items are direct children of the root: <id>-<name>.
+    const quarantinePath = path.join(root, `bench-${index}-${sample.name}`);
+    common.assertBenchPath(quarantinePath);
+    if (sample.status === "Em quarentena") {
+      fs.mkdirSync(root, { recursive: true });
+      fs.writeFileSync(quarantinePath, Buffer.alloc(sample.size, index + 1));
+    }
+    records.push({
+      id: `bench-${index}`,
+      name: sample.name,
+      originalPath: path.join(corpusDir, "Restaurados", sample.name),
+      quarantinePath,
+      quarantineRoot: root,
+      size: sample.size,
+      movedAt: new Date(Date.UTC(2026, 10, 20 + index)).toISOString(),
+      status: sample.status,
+      type: "Arquivo",
+      scanId: ""
+    });
+  });
+  return records;
+}
+
+function sumMetrics(samples) {
+  const byType = {};
+  const totals = samples.map((sample) => sample.reduce((sum, metric) => {
+    byType[metric.type] ||= [];
+    return sum + (metric.workingSetKB || 0);
+  }, 0) / 1024);
+  for (const type of Object.keys(byType)) {
+    byType[type] = common.summarize(samples.map((sample) => sample.filter((metric) => metric.type === type).reduce((sum, metric) => sum + (metric.workingSetKB || 0), 0) / 1024));
+  }
+  const cpu = samples.map((sample) => sample.reduce((sum, metric) => sum + (metric.cpuPercent || 0), 0));
+  return { workingSetMB: common.summarize(totals), workingSetMBByType: byType, cpuPercentAllProcesses: common.summarize(cpu), samples: samples.length };
+}
+
+function cumulativeCpuDelta(before, after) {
+  const start = new Map(before.map((metric) => [metric.pid, metric]));
+  const byType = {};
+  let total = 0;
+  for (const metric of after) {
+    const previous = start.get(metric.pid);
+    if (metric.cumulativeCpuSeconds == null) return null;
+    const delta = metric.cumulativeCpuSeconds - (previous?.cumulativeCpuSeconds || 0);
+    byType[metric.type] = (byType[metric.type] || 0) + delta * 1000;
+    total += delta * 1000;
+  }
+  return { totalMs: total, byTypeMs: byType };
+}
+
+async function sampleMetrics(app, count, intervalMs) {
+  const samples = [];
+  for (let index = 0; index < count; index += 1) {
+    samples.push(await harness.appMetrics(app));
+    await sleep(intervalMs);
+  }
+  return samples;
+}
+
+// Clicks a tab and measures the time until its DOM is in place (rendered)
+// and until two animation frames later (painted).
+async function measureTab(page, tab) {
+  return page.evaluate(async (target) => {
+    const app = document.querySelector("#app");
+    const isActive = () => document.querySelector(".nav-item.active")?.dataset.tab === target;
+    const started = performance.now();
+    const rendered = new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error(`Tab ${target} did not render`)), 15000);
+      const observer = new MutationObserver(() => {
+        if (!isActive()) return;
+        observer.disconnect();
+        clearTimeout(timer);
+        resolve(performance.now());
+      });
+      observer.observe(app, { childList: true, subtree: true });
+    });
+    document.querySelector(`.nav-item[data-tab="${target}"]`).click();
+    const renderedAt = await rendered;
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    return {
+      tab: target,
+      renderMs: renderedAt - started,
+      paintMs: performance.now() - started,
+      domElements: app.querySelectorAll("*").length
+    };
+  }, tab);
+}
+
+// Calls render() with nothing changed: how much DOM a re-render rebuilds.
+async function measureNoopRender(page) {
+  return page.evaluate(() => {
+    const app = document.querySelector("#app");
+    let added = 0;
+    const observer = new MutationObserver((records) => {
+      for (const record of records) {
+        for (const node of record.addedNodes) {
+          if (node.nodeType === 1) added += 1 + node.querySelectorAll("*").length;
+        }
+      }
+    });
+    observer.observe(app, { childList: true, subtree: true });
+    const started = performance.now();
+    window.render();
+    const renderMs = performance.now() - started;
+    const records = observer.takeRecords();
+    for (const record of records) {
+      for (const node of record.addedNodes) {
+        if (node.nodeType === 1) added += 1 + node.querySelectorAll("*").length;
+      }
+    }
+    observer.disconnect();
+    return { renderMs, elementsRecreated: added, domElements: app.querySelectorAll("*").length };
+  });
+}
+
+async function renderTiming(page, rounds) {
+  const perTab = Object.fromEntries(TABS.map((tab) => [tab, { renderMs: [], paintMs: [], domElements: 0, noopRenderMs: [], elementsRecreated: 0 }]));
+  // Warm-up round, not recorded.
+  for (const tab of [...TABS.slice(1), TABS[0]]) await measureTab(page, tab);
+  for (let round = 0; round < rounds; round += 1) {
+    for (const tab of [...TABS.slice(1), TABS[0]]) {
+      const result = await measureTab(page, tab);
+      perTab[tab].renderMs.push(result.renderMs);
+      perTab[tab].paintMs.push(result.paintMs);
+      perTab[tab].domElements = result.domElements;
+      const noop = await measureNoopRender(page);
+      perTab[tab].noopRenderMs.push(noop.renderMs);
+      perTab[tab].elementsRecreated = noop.elementsRecreated;
+    }
+  }
+  return Object.fromEntries(Object.entries(perTab).map(([tab, data]) => [tab, {
+    renderMs: common.summarize(data.renderMs),
+    paintMs: common.summarize(data.paintMs),
+    noopRenderMs: common.summarize(data.noopRenderMs),
+    domElements: data.domElements,
+    elementsRecreatedByNoopRender: data.elementsRecreated
+  }]));
+}
+
+async function bootRuns(count, settings, userData) {
+  const runs = [];
+  for (let index = 0; index < count; index += 1) {
+    harness.seedFiles(userData, { "settings.json": settings });
+    const session = await harness.launch({ appDir, appDataRoot });
+    const readyInPageMs = await harness.waitReady(session.page);
+    runs.push({ wallMs: Date.now() - session.startedAt, readyInPageMs });
+    await session.app.close();
+  }
+  return {
+    wallMs: common.summarize(runs.map((run) => run.wallMs)),
+    readyInPageMs: common.summarize(runs.map((run) => run.readyInPageMs)),
+    runs
+  };
+}
+
+async function screenshots(language, theme, dir, userData) {
+  harness.seedFiles(userData, { "settings.json": settingsFor(theme, language) });
+  const session = await harness.launch({ appDir, appDataRoot });
+  await harness.waitReady(session.page);
+  await session.page.evaluate(() => document.fonts.ready);
+  const files = [];
+  for (const tab of TABS) {
+    await measureTab(session.page, tab);
+    await sleep(150);
+    const file = path.join(dir, `${language}-${theme}-${tab}.png`);
+    await session.page.screenshot({ path: file, animations: "disabled", caret: "hide" });
+    files.push(file);
+  }
+  const dpr = await session.page.evaluate(() => window.devicePixelRatio);
+  await session.app.close();
+  return { files, dpr };
+}
+
+async function main() {
+  if (!fs.existsSync(`${corpusDir}.manifest.json`)) throw new Error("Corpus missing: run node bench/scanner-bench.js --regenerate first.");
+  common.resetOwnedDir(workDir);
+  fs.mkdirSync(appDataRoot, { recursive: true });
+  const userData = harness.userDataDir(appDataRoot, appDir);
+  const report = { kind: "app", label: args.label, cache: "warm", environment: common.environment(), code: common.codeIdentity(appDir), windowContentSize: harness.WINDOW_SIZE };
+
+  // 1a. Boot to the welcome screen (no report yet).
+  report.bootWelcome = await bootRuns(Number(args.boots), settingsFor("light", "pt-BR"), userData);
+  console.log(`boot (welcome): median ${Math.round(report.bootWelcome.wallMs.median)} ms`);
+
+  // 2. Idle, scan and after-scan metrics, then render timing in pt-BR.
+  harness.seedFiles(userData, { "settings.json": settingsFor("light", "pt-BR"), "quarantine.json": seedQuarantine(userData) });
+  {
+    const { app, page } = await harness.launch({ appDir, appDataRoot });
+    await harness.waitReady(page);
+    await sleep(3000);
+    const idle = await sampleMetrics(app, 10, 500);
+    const before = await harness.appMetrics(app);
+    const scanStarted = Date.now();
+    const driveLetter = path.parse(corpusDir).root.slice(0, 2).toUpperCase();
+    await page.evaluate((letter) => { window.startScan(letter); }, driveLetter);
+    const during = [];
+    while (!(await page.evaluate(() => Boolean(document.querySelector(".nav-item[data-tab]"))))) {
+      during.push(await harness.appMetrics(app));
+      if (Date.now() - scanStarted > 600000) throw new Error("Scan did not finish in 10 minutes");
+      await sleep(250);
+    }
+    const scanWallMs = Date.now() - scanStarted;
+    const afterScanMetrics = await harness.appMetrics(app);
+    await sleep(3000);
+    const after = await sampleMetrics(app, 10, 500);
+    const scanSummary = await page.evaluate(() => {
+      const cached = JSON.parse(localStorage.getItem("disksnoop:lastScan") || "null");
+      return cached && { files: cached.files, directories: cached.directories, mappedBytes: cached.mappedBytes, candidates: cached.candidates.length, largeFolders: cached.largeFolders.length, duplicateGroups: cached.duplicateGroups.length, durationMs: Date.parse(cached.finishedAt) - Date.parse(cached.startedAt) };
+    });
+    report.metrics = {
+      idle: sumMetrics(idle),
+      duringScan: sumMetrics(during),
+      afterScan: sumMetrics(after),
+      peakWorkingSetKBByType: afterScanMetrics.reduce((map, metric) => ({ ...map, [metric.type]: Math.max(map[metric.type] || 0, metric.peakWorkingSetKB || 0) }), {}),
+      scanCpu: cumulativeCpuDelta(before, afterScanMetrics),
+      note: "Electron processes only. The scanner child process is measured by scanner-bench.js."
+    };
+    report.scanInApp = { wallMs: scanWallMs, scannerReportedMs: scanSummary?.durationMs, result: scanSummary };
+    console.log(`scan in app: ${scanWallMs} ms (scanner ${scanSummary?.durationMs} ms)`);
+    report.renderPtBR = await renderTiming(page, Number(args.rounds));
+    await app.close();
+  }
+
+  // 1b. Boot with the restored report (returning user).
+  report.bootRestored = await bootRuns(Number(args.boots), settingsFor("light", "pt-BR"), userData);
+  console.log(`boot (restored): median ${Math.round(report.bootRestored.wallMs.median)} ms`);
+
+  // 3. Render timing in en-US.
+  {
+    harness.seedFiles(userData, { "settings.json": settingsFor("light", "en-US") });
+    const { app, page } = await harness.launch({ appDir, appDataRoot });
+    await harness.waitReady(page);
+    report.renderEnUS = await renderTiming(page, Number(args.rounds));
+    await app.close();
+  }
+
+  // 4. Screenshots and noise floor.
+  if (!args["skip-screens"]) {
+    fs.rmSync(screensDir, { recursive: true, force: true });
+    fs.mkdirSync(screensDir, { recursive: true });
+    const manifest = [];
+    let dpr = null;
+    for (const language of LANGUAGES) {
+      for (const theme of THEMES) {
+        const shot = await screenshots(language, theme, screensDir, userData);
+        dpr = shot.dpr;
+        for (const file of shot.files) {
+          const buffer = fs.readFileSync(file);
+          const image = png.decode(buffer);
+          manifest.push({ file: path.basename(file), width: image.width, height: image.height, sha256: crypto.createHash("sha256").update(buffer).digest("hex") });
+        }
+      }
+    }
+    const repeatDir = path.join(screensDir, "repeat");
+    fs.mkdirSync(repeatDir, { recursive: true });
+    const noise = [];
+    for (const [language, theme] of [["pt-BR", "light"], ["en-US", "dark"]]) {
+      const shot = await screenshots(language, theme, repeatDir, userData);
+      for (const file of shot.files) {
+        const original = path.join(screensDir, path.basename(file));
+        noise.push({ file: path.basename(file), ...png.compare(fs.readFileSync(original), fs.readFileSync(file), 0) });
+      }
+    }
+    report.screenshots = { count: manifest.length, devicePixelRatio: dpr, dir: path.relative(common.REPO_ROOT, screensDir), manifest, noise };
+    console.log(`screenshots: ${manifest.length}, noise max ratio ${Math.max(...noise.map((item) => item.ratio || 0))}`);
+  }
+
+  const outFile = path.join(common.OUT_ROOT, `app-${args.label}.json`);
+  common.writeJson(outFile, report);
+  console.log(`Saved ${outFile}`);
+}
+
+main().catch((error) => {
+  console.error(error);
+  process.exit(1);
+});

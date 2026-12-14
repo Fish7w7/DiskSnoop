@@ -1,0 +1,1876 @@
+{
+  "label": "baseline-1.14.1",
+  "generatedAt": "2026-12-14T12:46:36.469Z",
+  "corpus": {
+    "generatorVersion": 2,
+    "seed": 115,
+    "scale": 1,
+    "measured": {
+      "files": 27767,
+      "directories": 1509,
+      "logicalBytes": 2039431719,
+      "uniqueBytes": 1867502209,
+      "linkedFiles": 913,
+      "links": 1,
+      "maxPathLength": 488,
+      "hardLinkExtraBytes": 171929510,
+      "listingSha256": "88f4f96597fbeb07e76ca05631dcdaa837d345a7dc8751fca2d9971b31324b4b"
+    }
+  },
+  "scanner": {
+    "corpus": {
+      "label": "corpus",
+      "cache": "warm",
+      "code": {
+        "appDir": "D:\\ProjetosVscode\\DiskSnoop",
+        "appVersion": "1.14.1",
+        "commit": "2264b1fc380f79687355181513a3057adec6c5dd",
+        "branch": "release/1.15.0",
+        "srcMatchesTag": true
+      },
+      "environment": {
+        "date": "2026-12-14T12:36:13.854Z",
+        "os": "Windows_NT 10.0.26300",
+        "cpu": "Intel(R) Core(TM) i3-10100F CPU @ 3.60GHz",
+        "logicalCpus": 8,
+        "totalMemoryGB": 15.9,
+        "node": "v24.21.0",
+        "electron": "43.1.1"
+      },
+      "summary": {
+        "wallMs": {
+          "n": 5,
+          "median": 5865.1194,
+          "p90": 6019.495,
+          "min": 5665.0316,
+          "max": 6019.495
+        },
+        "cpuMs": {
+          "n": 5,
+          "median": 5936,
+          "p90": 6265,
+          "min": 5889,
+          "max": 6265
+        },
+        "userCpuMs": {
+          "n": 5,
+          "median": 2859,
+          "p90": 2968,
+          "min": 2718,
+          "max": 2968
+        },
+        "systemCpuMs": {
+          "n": 5,
+          "median": 3046,
+          "p90": 3453,
+          "min": 2968,
+          "max": 3453
+        },
+        "peakWorkingSetMB": {
+          "n": 5,
+          "median": 134.1875,
+          "p90": 143.07421875,
+          "min": 127.91015625,
+          "max": 143.07421875
+        },
+        "sampledPeakHeapUsedMB": {
+          "n": 5,
+          "median": 5.830989837646484,
+          "p90": 6.345298767089844,
+          "min": 5.752086639404297,
+          "max": 6.345298767089844
+        },
+        "entriesPerSecond": {
+          "n": 5,
+          "median": 4991.71423517823,
+          "p90": 5168.020598508224,
+          "min": 4863.697037708313,
+          "max": 5168.020598508224
+        },
+        "resultJsonKB": {
+          "n": 5,
+          "median": 41.2119140625,
+          "p90": 41.2119140625,
+          "min": 41.2119140625,
+          "max": 41.2119140625
+        }
+      },
+      "runs": [
+        {
+          "warmup": true,
+          "wallMs": 6245.4332,
+          "cpuMs": 6124,
+          "userCpuMs": 2734,
+          "systemCpuMs": 3390,
+          "peakWorkingSetBytes": 145690624,
+          "files": 27767,
+          "directories": 1510,
+          "skipped": 0,
+          "mappedBytes": 2039431719,
+          "candidates": 38,
+          "duplicateGroups": 3
+        },
+        {
+          "warmup": false,
+          "wallMs": 6019.495,
+          "cpuMs": 6265,
+          "userCpuMs": 2812,
+          "systemCpuMs": 3453,
+          "peakWorkingSetBytes": 143839232,
+          "files": 27767,
+          "directories": 1510,
+          "skipped": 0,
+          "mappedBytes": 2039431719,
+          "candidates": 38,
+          "duplicateGroups": 3
+        },
+        {
+          "warmup": false,
+          "wallMs": 5865.1194,
+          "cpuMs": 5999,
+          "userCpuMs": 2718,
+          "systemCpuMs": 3281,
+          "peakWorkingSetBytes": 150024192,
+          "files": 27767,
+          "directories": 1510,
+          "skipped": 0,
+          "mappedBytes": 2039431719,
+          "candidates": 38,
+          "duplicateGroups": 3
+        },
+        {
+          "warmup": false,
+          "wallMs": 5665.0316,
+          "cpuMs": 5905,
+          "userCpuMs": 2859,
+          "systemCpuMs": 3046,
+          "peakWorkingSetBytes": 140705792,
+          "files": 27767,
+          "directories": 1510,
+          "skipped": 0,
+          "mappedBytes": 2039431719,
+          "candidates": 38,
+          "duplicateGroups": 3
+        },
+        {
+          "warmup": false,
+          "wallMs": 5833.1893,
+          "cpuMs": 5889,
+          "userCpuMs": 2921,
+          "systemCpuMs": 2968,
+          "peakWorkingSetBytes": 134123520,
+          "files": 27767,
+          "directories": 1510,
+          "skipped": 0,
+          "mappedBytes": 2039431719,
+          "candidates": 38,
+          "duplicateGroups": 3
+        },
+        {
+          "warmup": false,
+          "wallMs": 5913.5059,
+          "cpuMs": 5936,
+          "userCpuMs": 2968,
+          "systemCpuMs": 2968,
+          "peakWorkingSetBytes": 137498624,
+          "files": 27767,
+          "directories": 1510,
+          "skipped": 0,
+          "mappedBytes": 2039431719,
+          "candidates": 38,
+          "duplicateGroups": 3
+        }
+      ]
+    },
+    "windows": {
+      "label": "windows",
+      "cache": "warm",
+      "code": {
+        "appDir": "D:\\ProjetosVscode\\DiskSnoop",
+        "appVersion": "1.14.1",
+        "commit": "2264b1fc380f79687355181513a3057adec6c5dd",
+        "branch": "release/1.15.0",
+        "srcMatchesTag": true
+      },
+      "environment": {
+        "date": "2026-12-14T12:41:40.207Z",
+        "os": "Windows_NT 10.0.26300",
+        "cpu": "Intel(R) Core(TM) i3-10100F CPU @ 3.60GHz",
+        "logicalCpus": 8,
+        "totalMemoryGB": 15.9,
+        "node": "v24.21.0",
+        "electron": "43.1.1"
+      },
+      "summary": {
+        "wallMs": {
+          "n": 5,
+          "median": 49562.1622,
+          "p90": 54606.7228,
+          "min": 47853.7348,
+          "max": 54606.7228
+        },
+        "cpuMs": {
+          "n": 5,
+          "median": 48156,
+          "p90": 51717,
+          "min": 47046,
+          "max": 51717
+        },
+        "userCpuMs": {
+          "n": 5,
+          "median": 12000,
+          "p90": 12546,
+          "min": 10406,
+          "max": 12546
+        },
+        "systemCpuMs": {
+          "n": 5,
+          "median": 36500,
+          "p90": 39171,
+          "min": 36031,
+          "max": 39171
+        },
+        "peakWorkingSetMB": {
+          "n": 5,
+          "median": 200.59765625,
+          "p90": 201.4453125,
+          "min": 200.35546875,
+          "max": 201.4453125
+        },
+        "sampledPeakHeapUsedMB": {
+          "n": 5,
+          "median": 36.11593246459961,
+          "p90": 36.1496696472168,
+          "min": 35.96138000488281,
+          "max": 36.1496696472168
+        },
+        "entriesPerSecond": {
+          "n": 5,
+          "median": 4313.189548457593,
+          "p90": 4467.174837939713,
+          "min": 3914.737765585156,
+          "max": 4467.174837939713
+        },
+        "resultJsonKB": {
+          "n": 5,
+          "median": 14.55078125,
+          "p90": 14.55078125,
+          "min": 14.55078125,
+          "max": 14.55078125
+        }
+      },
+      "runs": [
+        {
+          "warmup": true,
+          "wallMs": 70199.1729,
+          "cpuMs": 55155,
+          "userCpuMs": 10734,
+          "systemCpuMs": 44421,
+          "peakWorkingSetBytes": 205312000,
+          "files": 160172,
+          "directories": 53599,
+          "skipped": 52,
+          "mappedBytes": 34966772826,
+          "candidates": 3,
+          "duplicateGroups": 0
+        },
+        {
+          "warmup": false,
+          "wallMs": 48171.5578,
+          "cpuMs": 47093,
+          "userCpuMs": 10406,
+          "systemCpuMs": 36687,
+          "peakWorkingSetBytes": 210087936,
+          "files": 160172,
+          "directories": 53599,
+          "skipped": 52,
+          "mappedBytes": 34966772826,
+          "candidates": 3,
+          "duplicateGroups": 0
+        },
+        {
+          "warmup": false,
+          "wallMs": 49562.1622,
+          "cpuMs": 48531,
+          "userCpuMs": 12031,
+          "systemCpuMs": 36500,
+          "peakWorkingSetBytes": 210268160,
+          "files": 160172,
+          "directories": 53599,
+          "skipped": 52,
+          "mappedBytes": 34966772826,
+          "candidates": 3,
+          "duplicateGroups": 0
+        },
+        {
+          "warmup": false,
+          "wallMs": 50178.4793,
+          "cpuMs": 48156,
+          "userCpuMs": 12000,
+          "systemCpuMs": 36156,
+          "peakWorkingSetBytes": 210341888,
+          "files": 160172,
+          "directories": 53599,
+          "skipped": 52,
+          "mappedBytes": 34966772826,
+          "candidates": 3,
+          "duplicateGroups": 0
+        },
+        {
+          "warmup": false,
+          "wallMs": 47853.7348,
+          "cpuMs": 47046,
+          "userCpuMs": 11015,
+          "systemCpuMs": 36031,
+          "peakWorkingSetBytes": 210444288,
+          "files": 160172,
+          "directories": 53599,
+          "skipped": 52,
+          "mappedBytes": 34966772826,
+          "candidates": 3,
+          "duplicateGroups": 0
+        },
+        {
+          "warmup": false,
+          "wallMs": 54606.7228,
+          "cpuMs": 51717,
+          "userCpuMs": 12546,
+          "systemCpuMs": 39171,
+          "peakWorkingSetBytes": 211230720,
+          "files": 160172,
+          "directories": 53599,
+          "skipped": 52,
+          "mappedBytes": 34966772826,
+          "candidates": 3,
+          "duplicateGroups": 0
+        }
+      ]
+    }
+  },
+  "accuracy": {
+    "filesMatch": true,
+    "directoriesMatch": true,
+    "mappedBytes": 2039431719,
+    "logicalBytes": 2039431719,
+    "uniqueBytes": 1867502209,
+    "hardLinkOvercountBytes": 171929510
+  },
+  "app": {
+    "code": {
+      "appDir": "D:\\ProjetosVscode\\DiskSnoop",
+      "appVersion": "1.14.1",
+      "commit": "2264b1fc380f79687355181513a3057adec6c5dd",
+      "branch": "release/1.15.0",
+      "srcMatchesTag": true
+    },
+    "environment": {
+      "date": "2026-12-14T12:43:28.583Z",
+      "os": "Windows_NT 10.0.26300",
+      "cpu": "Intel(R) Core(TM) i3-10100F CPU @ 3.60GHz",
+      "logicalCpus": 8,
+      "totalMemoryGB": 15.9,
+      "node": "v24.21.0",
+      "electron": "43.1.1"
+    },
+    "windowContentSize": {
+      "width": 1366,
+      "height": 800
+    },
+    "bootWelcome": {
+      "wallMs": {
+        "n": 5,
+        "median": 3730,
+        "p90": 4334,
+        "min": 3351,
+        "max": 4334
+      },
+      "readyInPageMs": {
+        "n": 5,
+        "median": 3276.4000000059605,
+        "p90": 3666,
+        "min": 2917.4000000059605,
+        "max": 3666
+      }
+    },
+    "bootRestored": {
+      "wallMs": {
+        "n": 5,
+        "median": 3644,
+        "p90": 3806,
+        "min": 3392,
+        "max": 3806
+      },
+      "readyInPageMs": {
+        "n": 5,
+        "median": 3192.6000000089407,
+        "p90": 3337.3999999910593,
+        "min": 2993.4000000059605,
+        "max": 3337.3999999910593
+      }
+    },
+    "metrics": {
+      "idle": {
+        "workingSetMB": {
+          "n": 10,
+          "median": 351.1640625,
+          "p90": 351.265625,
+          "min": 350.875,
+          "max": 351.28125
+        },
+        "workingSetMBByType": {
+          "Browser": {
+            "n": 10,
+            "median": 108.06640625,
+            "p90": 108.078125,
+            "min": 107.8046875,
+            "max": 108.078125
+          },
+          "GPU": {
+            "n": 10,
+            "median": 108.9296875,
+            "p90": 108.94921875,
+            "min": 108.921875,
+            "max": 108.94921875
+          },
+          "Utility": {
+            "n": 10,
+            "median": 45.98046875,
+            "p90": 46.08203125,
+            "min": 45.98046875,
+            "max": 46.08203125
+          },
+          "Tab": {
+            "n": 10,
+            "median": 88.16796875,
+            "p90": 88.18359375,
+            "min": 88.16015625,
+            "max": 88.18359375
+          }
+        },
+        "cpuPercentAllProcesses": {
+          "n": 10,
+          "median": 0.03257772778378684,
+          "p90": 0.08930032478547466,
+          "min": 0,
+          "max": 0.23604216903641578
+        },
+        "samples": 10
+      },
+      "duringScan": {
+        "workingSetMB": {
+          "n": 37,
+          "median": 368.1953125,
+          "p90": 380.93359375,
+          "min": 353.69921875,
+          "max": 382.82421875
+        },
+        "workingSetMBByType": {
+          "Browser": {
+            "n": 37,
+            "median": 108.76953125,
+            "p90": 109.6328125,
+            "min": 108.16796875,
+            "max": 109.6328125
+          },
+          "GPU": {
+            "n": 37,
+            "median": 115.22265625,
+            "p90": 117.03515625,
+            "min": 108.9921875,
+            "max": 117.2421875
+          },
+          "Utility": {
+            "n": 37,
+            "median": 46.84375,
+            "p90": 50.42578125,
+            "min": 46.08203125,
+            "max": 51.46484375
+          },
+          "Tab": {
+            "n": 37,
+            "median": 97.68359375,
+            "p90": 103.83984375,
+            "min": 90.45703125,
+            "max": 104.484375
+          }
+        },
+        "cpuPercentAllProcesses": {
+          "n": 37,
+          "median": 7.5949871210665485,
+          "p90": 9.018492283607623,
+          "min": 1.9210793646969517,
+          "max": 10.547772613280696
+        },
+        "samples": 37
+      },
+      "afterScan": {
+        "workingSetMB": {
+          "n": 10,
+          "median": 409.51953125,
+          "p90": 411.96875,
+          "min": 404.81640625,
+          "max": 412.5390625
+        },
+        "workingSetMBByType": {
+          "Browser": {
+            "n": 10,
+            "median": 111.50390625,
+            "p90": 111.50390625,
+            "min": 111.49609375,
+            "max": 111.50390625
+          },
+          "GPU": {
+            "n": 10,
+            "median": 120.79296875,
+            "p90": 121.65625,
+            "min": 120.76171875,
+            "max": 121.65625
+          },
+          "Utility": {
+            "n": 10,
+            "median": 62.2265625,
+            "p90": 64.8984375,
+            "min": 57.4140625,
+            "max": 65.5
+          },
+          "Tab": {
+            "n": 10,
+            "median": 114.25,
+            "p90": 114.7734375,
+            "min": 113.87890625,
+            "max": 114.7734375
+          }
+        },
+        "cpuPercentAllProcesses": {
+          "n": 10,
+          "median": 0.061494134322557535,
+          "p90": 2.4644879180494375,
+          "min": 0.025764384882027036,
+          "max": 4.6600188518196655
+        },
+        "samples": 10
+      },
+      "peakWorkingSetKBByType": {
+        "Browser": 114500,
+        "GPU": 124840,
+        "Utility": 53724,
+        "Tab": 113196
+      },
+      "scanCpu": {
+        "totalMs": 6100.357,
+        "byTypeMs": {
+          "Browser": 263.82600000000014,
+          "GPU": 3435.79,
+          "Utility": 0.055999999999986616,
+          "Tab": 2400.6850000000004
+        }
+      },
+      "note": "Electron processes only. The scanner child process is measured by scanner-bench.js."
+    },
+    "scanInApp": {
+      "wallMs": 9952,
+      "scannerReportedMs": 4866,
+      "result": {
+        "files": 27767,
+        "directories": 1510,
+        "mappedBytes": 2039431719,
+        "candidates": 38,
+        "largeFolders": 2,
+        "duplicateGroups": 3,
+        "durationMs": 4866
+      }
+    },
+    "renderPtBR": {
+      "overview": {
+        "renderMs": {
+          "n": 5,
+          "median": 17.799999997019768,
+          "p90": 31.900000005960464,
+          "min": 17.299999997019768,
+          "max": 31.900000005960464
+        },
+        "paintMs": {
+          "n": 5,
+          "median": 20.299999997019768,
+          "p90": 36,
+          "min": 19.799999997019768,
+          "max": 36
+        },
+        "noopRenderMs": {
+          "n": 5,
+          "median": 18.099999994039536,
+          "p90": 53.1000000089407,
+          "min": 17.700000002980232,
+          "max": 53.1000000089407
+        },
+        "domElements": 273,
+        "elementsRecreatedByNoopRender": 277
+      },
+      "folders": {
+        "renderMs": {
+          "n": 5,
+          "median": 5.200000002980232,
+          "p90": 6.200000002980232,
+          "min": 4.5,
+          "max": 6.200000002980232
+        },
+        "paintMs": {
+          "n": 5,
+          "median": 7.200000002980232,
+          "p90": 11.900000005960464,
+          "min": 6.700000002980232,
+          "max": 11.900000005960464
+        },
+        "noopRenderMs": {
+          "n": 5,
+          "median": 6.200000002980232,
+          "p90": 6.799999997019768,
+          "min": 5.9000000059604645,
+          "max": 6.799999997019768
+        },
+        "domElements": 144,
+        "elementsRecreatedByNoopRender": 156
+      },
+      "files": {
+        "renderMs": {
+          "n": 5,
+          "median": 5.4000000059604645,
+          "p90": 6.5,
+          "min": 4,
+          "max": 6.5
+        },
+        "paintMs": {
+          "n": 5,
+          "median": 7.4000000059604645,
+          "p90": 10.5,
+          "min": 5.799999997019768,
+          "max": 10.5
+        },
+        "noopRenderMs": {
+          "n": 5,
+          "median": 6.0999999940395355,
+          "p90": 7.600000008940697,
+          "min": 5,
+          "max": 7.600000008940697
+        },
+        "domElements": 146,
+        "elementsRecreatedByNoopRender": 158
+      },
+      "candidates": {
+        "renderMs": {
+          "n": 5,
+          "median": 11.199999988079071,
+          "p90": 13.100000008940697,
+          "min": 9.299999997019768,
+          "max": 13.100000008940697
+        },
+        "paintMs": {
+          "n": 5,
+          "median": 13.699999988079071,
+          "p90": 16.100000008940697,
+          "min": 11.700000002980232,
+          "max": 16.100000008940697
+        },
+        "noopRenderMs": {
+          "n": 5,
+          "median": 14.200000002980232,
+          "p90": 17.599999994039536,
+          "min": 11.799999997019768,
+          "max": 17.599999994039536
+        },
+        "domElements": 275,
+        "elementsRecreatedByNoopRender": 299
+      },
+      "duplicates": {
+        "renderMs": {
+          "n": 5,
+          "median": 5.399999991059303,
+          "p90": 6.5999999940395355,
+          "min": 5,
+          "max": 6.5999999940395355
+        },
+        "paintMs": {
+          "n": 5,
+          "median": 8.400000005960464,
+          "p90": 8.799999997019768,
+          "min": 7.5999999940395355,
+          "max": 8.799999997019768
+        },
+        "noopRenderMs": {
+          "n": 5,
+          "median": 6.799999997019768,
+          "p90": 7.700000002980232,
+          "min": 6.0999999940395355,
+          "max": 7.700000002980232
+        },
+        "domElements": 176,
+        "elementsRecreatedByNoopRender": 184
+      },
+      "leftovers": {
+        "renderMs": {
+          "n": 5,
+          "median": 4.700000002980232,
+          "p90": 7.9000000059604645,
+          "min": 4.4000000059604645,
+          "max": 7.9000000059604645
+        },
+        "paintMs": {
+          "n": 5,
+          "median": 6.700000002980232,
+          "p90": 12,
+          "min": 6.200000002980232,
+          "max": 12
+        },
+        "noopRenderMs": {
+          "n": 5,
+          "median": 6,
+          "p90": 6.700000002980232,
+          "min": 5.5,
+          "max": 6.700000002980232
+        },
+        "domElements": 170,
+        "elementsRecreatedByNoopRender": 182
+      },
+      "quarantine": {
+        "renderMs": {
+          "n": 5,
+          "median": 11.200000002980232,
+          "p90": 15.200000002980232,
+          "min": 9.5,
+          "max": 15.200000002980232
+        },
+        "paintMs": {
+          "n": 5,
+          "median": 13.900000005960464,
+          "p90": 17.799999997019768,
+          "min": 11.5,
+          "max": 17.799999997019768
+        },
+        "noopRenderMs": {
+          "n": 5,
+          "median": 6.799999997019768,
+          "p90": 8.800000011920929,
+          "min": 6.399999991059303,
+          "max": 8.800000011920929
+        },
+        "domElements": 185,
+        "elementsRecreatedByNoopRender": 185
+      },
+      "history": {
+        "renderMs": {
+          "n": 5,
+          "median": 7.299999997019768,
+          "p90": 8.100000008940697,
+          "min": 6.200000002980232,
+          "max": 8.100000008940697
+        },
+        "paintMs": {
+          "n": 5,
+          "median": 9.899999991059303,
+          "p90": 10.800000011920929,
+          "min": 8,
+          "max": 10.800000011920929
+        },
+        "noopRenderMs": {
+          "n": 5,
+          "median": 7.5,
+          "p90": 9.099999994039536,
+          "min": 6.399999991059303,
+          "max": 9.099999994039536
+        },
+        "domElements": 187,
+        "elementsRecreatedByNoopRender": 191
+      },
+      "updates": {
+        "renderMs": {
+          "n": 5,
+          "median": 8.599999994039536,
+          "p90": 10.100000008940697,
+          "min": 7.800000011920929,
+          "max": 10.100000008940697
+        },
+        "paintMs": {
+          "n": 5,
+          "median": 17.899999991059303,
+          "p90": 19.799999997019768,
+          "min": 16.400000005960464,
+          "max": 19.799999997019768
+        },
+        "noopRenderMs": {
+          "n": 5,
+          "median": 7,
+          "p90": 9.899999991059303,
+          "min": 6.700000002980232,
+          "max": 9.899999991059303
+        },
+        "domElements": 213,
+        "elementsRecreatedByNoopRender": 217
+      },
+      "settings": {
+        "renderMs": {
+          "n": 5,
+          "median": 6.200000002980232,
+          "p90": 6.600000008940697,
+          "min": 5.700000002980232,
+          "max": 6.600000008940697
+        },
+        "paintMs": {
+          "n": 5,
+          "median": 8.700000002980232,
+          "p90": 8.800000011920929,
+          "min": 7.9000000059604645,
+          "max": 8.800000011920929
+        },
+        "noopRenderMs": {
+          "n": 5,
+          "median": 6.299999997019768,
+          "p90": 10.100000008940697,
+          "min": 6.0999999940395355,
+          "max": 10.100000008940697
+        },
+        "domElements": 199,
+        "elementsRecreatedByNoopRender": 203
+      }
+    },
+    "renderEnUS": {
+      "overview": {
+        "renderMs": {
+          "n": 5,
+          "median": 22.200000002980232,
+          "p90": 24.900000005960464,
+          "min": 21,
+          "max": 24.900000005960464
+        },
+        "paintMs": {
+          "n": 5,
+          "median": 25.5,
+          "p90": 28,
+          "min": 23.599999994039536,
+          "max": 28
+        },
+        "noopRenderMs": {
+          "n": 5,
+          "median": 23.19999998807907,
+          "p90": 24,
+          "min": 20.700000002980232,
+          "max": 24
+        },
+        "domElements": 273,
+        "elementsRecreatedByNoopRender": 277
+      },
+      "folders": {
+        "renderMs": {
+          "n": 5,
+          "median": 7.0999999940395355,
+          "p90": 8,
+          "min": 5.5,
+          "max": 8
+        },
+        "paintMs": {
+          "n": 5,
+          "median": 9.599999994039536,
+          "p90": 11,
+          "min": 7.200000002980232,
+          "max": 11
+        },
+        "noopRenderMs": {
+          "n": 5,
+          "median": 6.899999991059303,
+          "p90": 7.799999997019768,
+          "min": 6.799999997019768,
+          "max": 7.799999997019768
+        },
+        "domElements": 144,
+        "elementsRecreatedByNoopRender": 156
+      },
+      "files": {
+        "renderMs": {
+          "n": 5,
+          "median": 5.899999991059303,
+          "p90": 7,
+          "min": 5.5,
+          "max": 7
+        },
+        "paintMs": {
+          "n": 5,
+          "median": 8.199999988079071,
+          "p90": 9.099999994039536,
+          "min": 8.099999994039536,
+          "max": 9.099999994039536
+        },
+        "noopRenderMs": {
+          "n": 5,
+          "median": 5.9000000059604645,
+          "p90": 7.700000002980232,
+          "min": 4.899999991059303,
+          "max": 7.700000002980232
+        },
+        "domElements": 146,
+        "elementsRecreatedByNoopRender": 158
+      },
+      "candidates": {
+        "renderMs": {
+          "n": 5,
+          "median": 13.399999991059303,
+          "p90": 16.099999994039536,
+          "min": 12.199999988079071,
+          "max": 16.099999994039536
+        },
+        "paintMs": {
+          "n": 5,
+          "median": 16.5,
+          "p90": 19.799999997019768,
+          "min": 15.399999991059303,
+          "max": 19.799999997019768
+        },
+        "noopRenderMs": {
+          "n": 5,
+          "median": 16.799999997019768,
+          "p90": 19.30000001192093,
+          "min": 14.700000002980232,
+          "max": 19.30000001192093
+        },
+        "domElements": 275,
+        "elementsRecreatedByNoopRender": 299
+      },
+      "duplicates": {
+        "renderMs": {
+          "n": 5,
+          "median": 8.5,
+          "p90": 8.599999994039536,
+          "min": 6.799999997019768,
+          "max": 8.599999994039536
+        },
+        "paintMs": {
+          "n": 5,
+          "median": 10.700000002980232,
+          "p90": 11.599999994039536,
+          "min": 8.699999988079071,
+          "max": 11.599999994039536
+        },
+        "noopRenderMs": {
+          "n": 5,
+          "median": 7.700000002980232,
+          "p90": 9.199999988079071,
+          "min": 7.0999999940395355,
+          "max": 9.199999988079071
+        },
+        "domElements": 176,
+        "elementsRecreatedByNoopRender": 184
+      },
+      "leftovers": {
+        "renderMs": {
+          "n": 5,
+          "median": 6.100000008940697,
+          "p90": 6.699999988079071,
+          "min": 5.9000000059604645,
+          "max": 6.699999988079071
+        },
+        "paintMs": {
+          "n": 5,
+          "median": 8,
+          "p90": 8.899999991059303,
+          "min": 7.799999997019768,
+          "max": 8.899999991059303
+        },
+        "noopRenderMs": {
+          "n": 5,
+          "median": 7.299999997019768,
+          "p90": 9.299999997019768,
+          "min": 6.5999999940395355,
+          "max": 9.299999997019768
+        },
+        "domElements": 177,
+        "elementsRecreatedByNoopRender": 189
+      },
+      "quarantine": {
+        "renderMs": {
+          "n": 5,
+          "median": 12.700000002980232,
+          "p90": 13.700000002980232,
+          "min": 11.099999994039536,
+          "max": 13.700000002980232
+        },
+        "paintMs": {
+          "n": 5,
+          "median": 15.299999997019768,
+          "p90": 16.19999998807907,
+          "min": 13.399999991059303,
+          "max": 16.19999998807907
+        },
+        "noopRenderMs": {
+          "n": 5,
+          "median": 8.700000002980232,
+          "p90": 8.899999991059303,
+          "min": 7.200000002980232,
+          "max": 8.899999991059303
+        },
+        "domElements": 185,
+        "elementsRecreatedByNoopRender": 185
+      },
+      "history": {
+        "renderMs": {
+          "n": 5,
+          "median": 8.599999994039536,
+          "p90": 11.800000011920929,
+          "min": 8.299999997019768,
+          "max": 11.800000011920929
+        },
+        "paintMs": {
+          "n": 5,
+          "median": 11.099999994039536,
+          "p90": 14.100000008940697,
+          "min": 10.399999991059303,
+          "max": 14.100000008940697
+        },
+        "noopRenderMs": {
+          "n": 5,
+          "median": 9.700000002980232,
+          "p90": 10.5,
+          "min": 8.299999997019768,
+          "max": 10.5
+        },
+        "domElements": 187,
+        "elementsRecreatedByNoopRender": 191
+      },
+      "updates": {
+        "renderMs": {
+          "n": 5,
+          "median": 9.799999997019768,
+          "p90": 13.199999988079071,
+          "min": 9.399999991059303,
+          "max": 13.199999988079071
+        },
+        "paintMs": {
+          "n": 5,
+          "median": 22.400000005960464,
+          "p90": 28.099999994039536,
+          "min": 19.19999998807907,
+          "max": 28.099999994039536
+        },
+        "noopRenderMs": {
+          "n": 5,
+          "median": 12.200000002980232,
+          "p90": 13.299999997019768,
+          "min": 9.700000002980232,
+          "max": 13.299999997019768
+        },
+        "domElements": 213,
+        "elementsRecreatedByNoopRender": 217
+      },
+      "settings": {
+        "renderMs": {
+          "n": 5,
+          "median": 7.5,
+          "p90": 8.099999994039536,
+          "min": 6,
+          "max": 8.099999994039536
+        },
+        "paintMs": {
+          "n": 5,
+          "median": 10,
+          "p90": 11,
+          "min": 8.200000002980232,
+          "max": 11
+        },
+        "noopRenderMs": {
+          "n": 5,
+          "median": 9.700000002980232,
+          "p90": 9.799999997019768,
+          "min": 7.399999991059303,
+          "max": 9.799999997019768
+        },
+        "domElements": 199,
+        "elementsRecreatedByNoopRender": 203
+      }
+    },
+    "screenshots": {
+      "count": 100,
+      "devicePixelRatio": 1,
+      "noise": [
+        {
+          "file": "pt-BR-light-overview.png",
+          "sameSize": true,
+          "width": 1366,
+          "height": 800,
+          "differentPixels": 0,
+          "ratio": 0,
+          "maxDelta": 0
+        },
+        {
+          "file": "pt-BR-light-folders.png",
+          "sameSize": true,
+          "width": 1366,
+          "height": 800,
+          "differentPixels": 0,
+          "ratio": 0,
+          "maxDelta": 0
+        },
+        {
+          "file": "pt-BR-light-files.png",
+          "sameSize": true,
+          "width": 1366,
+          "height": 800,
+          "differentPixels": 0,
+          "ratio": 0,
+          "maxDelta": 0
+        },
+        {
+          "file": "pt-BR-light-candidates.png",
+          "sameSize": true,
+          "width": 1366,
+          "height": 800,
+          "differentPixels": 0,
+          "ratio": 0,
+          "maxDelta": 0
+        },
+        {
+          "file": "pt-BR-light-duplicates.png",
+          "sameSize": true,
+          "width": 1366,
+          "height": 800,
+          "differentPixels": 0,
+          "ratio": 0,
+          "maxDelta": 0
+        },
+        {
+          "file": "pt-BR-light-leftovers.png",
+          "sameSize": true,
+          "width": 1366,
+          "height": 800,
+          "differentPixels": 0,
+          "ratio": 0,
+          "maxDelta": 0
+        },
+        {
+          "file": "pt-BR-light-quarantine.png",
+          "sameSize": true,
+          "width": 1366,
+          "height": 800,
+          "differentPixels": 0,
+          "ratio": 0,
+          "maxDelta": 0
+        },
+        {
+          "file": "pt-BR-light-history.png",
+          "sameSize": true,
+          "width": 1366,
+          "height": 800,
+          "differentPixels": 0,
+          "ratio": 0,
+          "maxDelta": 0
+        },
+        {
+          "file": "pt-BR-light-updates.png",
+          "sameSize": true,
+          "width": 1366,
+          "height": 800,
+          "differentPixels": 0,
+          "ratio": 0,
+          "maxDelta": 0
+        },
+        {
+          "file": "pt-BR-light-settings.png",
+          "sameSize": true,
+          "width": 1366,
+          "height": 800,
+          "differentPixels": 0,
+          "ratio": 0,
+          "maxDelta": 0
+        },
+        {
+          "file": "en-US-dark-overview.png",
+          "sameSize": true,
+          "width": 1366,
+          "height": 800,
+          "differentPixels": 0,
+          "ratio": 0,
+          "maxDelta": 0
+        },
+        {
+          "file": "en-US-dark-folders.png",
+          "sameSize": true,
+          "width": 1366,
+          "height": 800,
+          "differentPixels": 0,
+          "ratio": 0,
+          "maxDelta": 0
+        },
+        {
+          "file": "en-US-dark-files.png",
+          "sameSize": true,
+          "width": 1366,
+          "height": 800,
+          "differentPixels": 0,
+          "ratio": 0,
+          "maxDelta": 0
+        },
+        {
+          "file": "en-US-dark-candidates.png",
+          "sameSize": true,
+          "width": 1366,
+          "height": 800,
+          "differentPixels": 0,
+          "ratio": 0,
+          "maxDelta": 0
+        },
+        {
+          "file": "en-US-dark-duplicates.png",
+          "sameSize": true,
+          "width": 1366,
+          "height": 800,
+          "differentPixels": 0,
+          "ratio": 0,
+          "maxDelta": 0
+        },
+        {
+          "file": "en-US-dark-leftovers.png",
+          "sameSize": true,
+          "width": 1366,
+          "height": 800,
+          "differentPixels": 0,
+          "ratio": 0,
+          "maxDelta": 0
+        },
+        {
+          "file": "en-US-dark-quarantine.png",
+          "sameSize": true,
+          "width": 1366,
+          "height": 800,
+          "differentPixels": 0,
+          "ratio": 0,
+          "maxDelta": 0
+        },
+        {
+          "file": "en-US-dark-history.png",
+          "sameSize": true,
+          "width": 1366,
+          "height": 800,
+          "differentPixels": 0,
+          "ratio": 0,
+          "maxDelta": 0
+        },
+        {
+          "file": "en-US-dark-updates.png",
+          "sameSize": true,
+          "width": 1366,
+          "height": 800,
+          "differentPixels": 0,
+          "ratio": 0,
+          "maxDelta": 0
+        },
+        {
+          "file": "en-US-dark-settings.png",
+          "sameSize": true,
+          "width": 1366,
+          "height": 800,
+          "differentPixels": 0,
+          "ratio": 0,
+          "maxDelta": 0
+        }
+      ],
+      "manifest": [
+        {
+          "file": "pt-BR-light-overview.png",
+          "width": 1366,
+          "height": 800,
+          "sha256": "2c636886732aafed16e8e641c63144aec624581a0e0c4b4833b901a19de9ba34"
+        },
+        {
+          "file": "pt-BR-light-folders.png",
+          "width": 1366,
+          "height": 800,
+          "sha256": "6bba3cfe1c4a6388bad1a46ea01420312eaa0e841a7b49ff06508574b2ef0fff"
+        },
+        {
+          "file": "pt-BR-light-files.png",
+          "width": 1366,
+          "height": 800,
+          "sha256": "499f948fc0815e20e4cb09ed9e4b38c891a16df5bade0683de5f3ba479dde410"
+        },
+        {
+          "file": "pt-BR-light-candidates.png",
+          "width": 1366,
+          "height": 800,
+          "sha256": "26ccf5c5e68da88f24fa782269af0cf8f45963dc81452197055b895d4b388fc7"
+        },
+        {
+          "file": "pt-BR-light-duplicates.png",
+          "width": 1366,
+          "height": 800,
+          "sha256": "806cbd3317d15a48b7244d90660ddbaa743a6228fb42121167cc3a1bbbb63864"
+        },
+        {
+          "file": "pt-BR-light-leftovers.png",
+          "width": 1366,
+          "height": 800,
+          "sha256": "148d2b861fd9a46e53e692f1e0c3f69a59a3c1f1676037acdb141022fcbd3583"
+        },
+        {
+          "file": "pt-BR-light-quarantine.png",
+          "width": 1366,
+          "height": 800,
+          "sha256": "fbc9eacc93684acda5411d2cfe063415b082020394cd4c7eec7e1976443af342"
+        },
+        {
+          "file": "pt-BR-light-history.png",
+          "width": 1366,
+          "height": 800,
+          "sha256": "a69489013847882dd8571faf96e4f67815398d076c142c4d80f294ac13f0a32e"
+        },
+        {
+          "file": "pt-BR-light-updates.png",
+          "width": 1366,
+          "height": 800,
+          "sha256": "4bd415fff15036cfeb9f4a8fe5ee48fc4b8ada2ca823f11f669dcc4397bec208"
+        },
+        {
+          "file": "pt-BR-light-settings.png",
+          "width": 1366,
+          "height": 800,
+          "sha256": "e5a9303d0b725c171c1bdf82389aa7c58b3c482d58f7b8dc735464a6baba51f0"
+        },
+        {
+          "file": "pt-BR-dark-overview.png",
+          "width": 1366,
+          "height": 800,
+          "sha256": "5f983d58158a7b79593abe445b0c56d11a1dd1973cc992dddc55ce8b3aec546a"
+        },
+        {
+          "file": "pt-BR-dark-folders.png",
+          "width": 1366,
+          "height": 800,
+          "sha256": "ebfd964472b81ad6590bb0ca5c9da599b48e259adf4b415c8f4c02b71ec047e5"
+        },
+        {
+          "file": "pt-BR-dark-files.png",
+          "width": 1366,
+          "height": 800,
+          "sha256": "60fabb6c0756e04f90c7cad4cebb3956588f6788fde914a51a24b7534f84a4b3"
+        },
+        {
+          "file": "pt-BR-dark-candidates.png",
+          "width": 1366,
+          "height": 800,
+          "sha256": "6f318494dcff2f8cc847730a8286d8226cb987d0006a0c74379010fc23220557"
+        },
+        {
+          "file": "pt-BR-dark-duplicates.png",
+          "width": 1366,
+          "height": 800,
+          "sha256": "24a09ab62f4a5562e6a0dee50d53538345c8c1556bb7471613b04fcc4f321fca"
+        },
+        {
+          "file": "pt-BR-dark-leftovers.png",
+          "width": 1366,
+          "height": 800,
+          "sha256": "b37596eba38242449cdb751006ebcdf362c525efcce1456bbe9c091848a15d20"
+        },
+        {
+          "file": "pt-BR-dark-quarantine.png",
+          "width": 1366,
+          "height": 800,
+          "sha256": "6b4194def41ccea798ea34eeec32c261df731fa838e3d79be64b416e955352b7"
+        },
+        {
+          "file": "pt-BR-dark-history.png",
+          "width": 1366,
+          "height": 800,
+          "sha256": "d03bb7937acc6df1153430f4281ad1b929eec99cf4ac518c04ca5cba9d8f07e2"
+        },
+        {
+          "file": "pt-BR-dark-updates.png",
+          "width": 1366,
+          "height": 800,
+          "sha256": "6680dfb8759738e5c5609e20b253b73ac175a66c754c7f49150b10a1407dd302"
+        },
+        {
+          "file": "pt-BR-dark-settings.png",
+          "width": 1366,
+          "height": 800,
+          "sha256": "71af0f767a320ca9aae09b606006c30fc37bd76cf0530b688c9d2048e8595842"
+        },
+        {
+          "file": "pt-BR-paper-overview.png",
+          "width": 1366,
+          "height": 800,
+          "sha256": "e46328584e0c82b660ed38dcedd22d469032c0f134475cc92ae1401804e9bb41"
+        },
+        {
+          "file": "pt-BR-paper-folders.png",
+          "width": 1366,
+          "height": 800,
+          "sha256": "5f8b562632b1a08c785475374b2b53599cfda15e419bbfd49b4045d7fd836155"
+        },
+        {
+          "file": "pt-BR-paper-files.png",
+          "width": 1366,
+          "height": 800,
+          "sha256": "02e19f7c9ffbda05ee5a4d93d45070d9a5b8a9a65d8f75342ff8e43ec19cc0df"
+        },
+        {
+          "file": "pt-BR-paper-candidates.png",
+          "width": 1366,
+          "height": 800,
+          "sha256": "aae0ef54d6e36f1f7db7f1cc28cdb2eabcc9c5afdab70b9405b980532d1d3059"
+        },
+        {
+          "file": "pt-BR-paper-duplicates.png",
+          "width": 1366,
+          "height": 800,
+          "sha256": "ab34cc3b0ac3b8c49620b183fe930d3a612030c97b32d609ec1b86a127ef5955"
+        },
+        {
+          "file": "pt-BR-paper-leftovers.png",
+          "width": 1366,
+          "height": 800,
+          "sha256": "e094e76b3231dcc4b115ad5e8e89039a022b32a2440e51fdd0143a409a2760a0"
+        },
+        {
+          "file": "pt-BR-paper-quarantine.png",
+          "width": 1366,
+          "height": 800,
+          "sha256": "566239e9fa2dd97b3882b3b37f4f0129dddc61475958c989c8d551ce58c7a1de"
+        },
+        {
+          "file": "pt-BR-paper-history.png",
+          "width": 1366,
+          "height": 800,
+          "sha256": "14c00fbd50dcd856e80e44c809db0a9b3b76c0125a22149563e41486cd4f304e"
+        },
+        {
+          "file": "pt-BR-paper-updates.png",
+          "width": 1366,
+          "height": 800,
+          "sha256": "50ce71b8429756c105f7c722539919b92ab7b2497d8fb91e0dc4ca7c62a3cccd"
+        },
+        {
+          "file": "pt-BR-paper-settings.png",
+          "width": 1366,
+          "height": 800,
+          "sha256": "9aef87af01e99bbd240b58b1306b9d4f21ff55eb98f90b8d76da6f3d873181bf"
+        },
+        {
+          "file": "pt-BR-graphite-overview.png",
+          "width": 1366,
+          "height": 800,
+          "sha256": "e087e0b05f845a7082376f8a962c4933e0aa3e0774304a82cd209ade27484afc"
+        },
+        {
+          "file": "pt-BR-graphite-folders.png",
+          "width": 1366,
+          "height": 800,
+          "sha256": "94188f73c6ec7c7149a0d91332580d7db9a95cc7ab743c402be6e3e61d5ef3a2"
+        },
+        {
+          "file": "pt-BR-graphite-files.png",
+          "width": 1366,
+          "height": 800,
+          "sha256": "a8c9538cb739cd54e730edc1e38305fde2571b60c5edc9a01fc8f6f57f4c3af6"
+        },
+        {
+          "file": "pt-BR-graphite-candidates.png",
+          "width": 1366,
+          "height": 800,
+          "sha256": "74f810627e63aaa421b7cd85ae909dbd623fb54a1c329b86eb06b062461afb0f"
+        },
+        {
+          "file": "pt-BR-graphite-duplicates.png",
+          "width": 1366,
+          "height": 800,
+          "sha256": "b0e503e266286f1e654bd9a3f465bcaf852ee200c0ec593cc6d7f867c3570409"
+        },
+        {
+          "file": "pt-BR-graphite-leftovers.png",
+          "width": 1366,
+          "height": 800,
+          "sha256": "d6c9d2e73f7327d1d85b9f1332f622f63dbffb98fa58490680fc4e38bfa3365d"
+        },
+        {
+          "file": "pt-BR-graphite-quarantine.png",
+          "width": 1366,
+          "height": 800,
+          "sha256": "abc53fad47de023481c196382bb1af09bf43120118cd3d11775b5ca49bb91941"
+        },
+        {
+          "file": "pt-BR-graphite-history.png",
+          "width": 1366,
+          "height": 800,
+          "sha256": "9a6cb0e5f6b2ab8cb0afaabfcdf8242c68e2abc2134f990407a70bb3efd94854"
+        },
+        {
+          "file": "pt-BR-graphite-updates.png",
+          "width": 1366,
+          "height": 800,
+          "sha256": "ccab1c7bb7a686f3b304a836145b1bf45dc2094eedfba788272565bbfdc93416"
+        },
+        {
+          "file": "pt-BR-graphite-settings.png",
+          "width": 1366,
+          "height": 800,
+          "sha256": "1c9bc52e05ca2f3b583a72254764ed4e77c2203b97d5529040ac53037a2d82da"
+        },
+        {
+          "file": "pt-BR-system-overview.png",
+          "width": 1366,
+          "height": 800,
+          "sha256": "2c636886732aafed16e8e641c63144aec624581a0e0c4b4833b901a19de9ba34"
+        },
+        {
+          "file": "pt-BR-system-folders.png",
+          "width": 1366,
+          "height": 800,
+          "sha256": "6bba3cfe1c4a6388bad1a46ea01420312eaa0e841a7b49ff06508574b2ef0fff"
+        },
+        {
+          "file": "pt-BR-system-files.png",
+          "width": 1366,
+          "height": 800,
+          "sha256": "499f948fc0815e20e4cb09ed9e4b38c891a16df5bade0683de5f3ba479dde410"
+        },
+        {
+          "file": "pt-BR-system-candidates.png",
+          "width": 1366,
+          "height": 800,
+          "sha256": "26ccf5c5e68da88f24fa782269af0cf8f45963dc81452197055b895d4b388fc7"
+        },
+        {
+          "file": "pt-BR-system-duplicates.png",
+          "width": 1366,
+          "height": 800,
+          "sha256": "806cbd3317d15a48b7244d90660ddbaa743a6228fb42121167cc3a1bbbb63864"
+        },
+        {
+          "file": "pt-BR-system-leftovers.png",
+          "width": 1366,
+          "height": 800,
+          "sha256": "148d2b861fd9a46e53e692f1e0c3f69a59a3c1f1676037acdb141022fcbd3583"
+        },
+        {
+          "file": "pt-BR-system-quarantine.png",
+          "width": 1366,
+          "height": 800,
+          "sha256": "fbc9eacc93684acda5411d2cfe063415b082020394cd4c7eec7e1976443af342"
+        },
+        {
+          "file": "pt-BR-system-history.png",
+          "width": 1366,
+          "height": 800,
+          "sha256": "a69489013847882dd8571faf96e4f67815398d076c142c4d80f294ac13f0a32e"
+        },
+        {
+          "file": "pt-BR-system-updates.png",
+          "width": 1366,
+          "height": 800,
+          "sha256": "4bd415fff15036cfeb9f4a8fe5ee48fc4b8ada2ca823f11f669dcc4397bec208"
+        },
+        {
+          "file": "pt-BR-system-settings.png",
+          "width": 1366,
+          "height": 800,
+          "sha256": "1dab58407a5d9979b0de909ab41df7d8314398875c18c0ab5081583d961f718d"
+        },
+        {
+          "file": "en-US-light-overview.png",
+          "width": 1366,
+          "height": 800,
+          "sha256": "3cdfea79b6ad59c16ba3a73507cb6d8f77d6b8a29c45b38e7e350014da308e59"
+        },
+        {
+          "file": "en-US-light-folders.png",
+          "width": 1366,
+          "height": 800,
+          "sha256": "38a265be5fea60e4874e609f330067344fdc24949bf7f0a25d80eba302b25141"
+        },
+        {
+          "file": "en-US-light-files.png",
+          "width": 1366,
+          "height": 800,
+          "sha256": "0c8208e92a4c1ba8bb2f57eac22edc20bba50b9e56cd024287c04e997bda95cf"
+        },
+        {
+          "file": "en-US-light-candidates.png",
+          "width": 1366,
+          "height": 800,
+          "sha256": "12a6e5373d8e7e57c926e3f883a02707f08fb7772f402d1b6353d586539dc303"
+        },
+        {
+          "file": "en-US-light-duplicates.png",
+          "width": 1366,
+          "height": 800,
+          "sha256": "7cf291a29b55425450757030f72027bb69b84a2b1e59a61ac24102d8db976727"
+        },
+        {
+          "file": "en-US-light-leftovers.png",
+          "width": 1366,
+          "height": 800,
+          "sha256": "732d65434a932e01c2b2b81b1c129b1259573dd63e393e8f8afa0407c42fb1de"
+        },
+        {
+          "file": "en-US-light-quarantine.png",
+          "width": 1366,
+          "height": 800,
+          "sha256": "c93a957f9f2d31c8765db246677de45508b70ef44c69ae98f45a9e12566fa401"
+        },
+        {
+          "file": "en-US-light-history.png",
+          "width": 1366,
+          "height": 800,
+          "sha256": "479e07b52efe5e0da8a6ce0f12c7d503d0c675f27872e1191e44e94fcef41d2b"
+        },
+        {
+          "file": "en-US-light-updates.png",
+          "width": 1366,
+          "height": 800,
+          "sha256": "ed8bc249f60ad60f90aaceee11293c647c2b41fd6d86c4dfffd84fcf2357ae99"
+        },
+        {
+          "file": "en-US-light-settings.png",
+          "width": 1366,
+          "height": 800,
+          "sha256": "e1abf727267ae3b2543495b32440fa1393084575148a78b8d2f427e101cac122"
+        },
+        {
+          "file": "en-US-dark-overview.png",
+          "width": 1366,
+          "height": 800,
+          "sha256": "5979ce0bad7b79d82e00d46ce6c609ac831343a4d231dc78e9dd8b62f58251eb"
+        },
+        {
+          "file": "en-US-dark-folders.png",
+          "width": 1366,
+          "height": 800,
+          "sha256": "0cf88a9b2b855e570e5be3eec92c28d0dccae1488c93adf0f5b02d5c57f0ce23"
+        },
+        {
+          "file": "en-US-dark-files.png",
+          "width": 1366,
+          "height": 800,
+          "sha256": "e0242f4f5693c677e60d834e6922a1496fa022356876628fc8953d9c3e145153"
+        },
+        {
+          "file": "en-US-dark-candidates.png",
+          "width": 1366,
+          "height": 800,
+          "sha256": "b4d2cbb6873b0a8b9df23ea88544293b5309795d7b05ed2ff177fe74d52a40f9"
+        },
+        {
+          "file": "en-US-dark-duplicates.png",
+          "width": 1366,
+          "height": 800,
+          "sha256": "04df0af3ea734f6178292c12044f23da42320281580b1499041770011f09174c"
+        },
+        {
+          "file": "en-US-dark-leftovers.png",
+          "width": 1366,
+          "height": 800,
+          "sha256": "1c6cff83b34749887045908122a2e02ac75076ec1da0b6383a4233428f351c99"
+        },
+        {
+          "file": "en-US-dark-quarantine.png",
+          "width": 1366,
+          "height": 800,
+          "sha256": "93199306150300e520d7aa776114fc5d4156416a21c14e55e8a9963c66c26057"
+        },
+        {
+          "file": "en-US-dark-history.png",
+          "width": 1366,
+          "height": 800,
+          "sha256": "a53a06916f28084743f43e05d7c926c5c9a086b27dd438b877df62102b775681"
+        },
+        {
+          "file": "en-US-dark-updates.png",
+          "width": 1366,
+          "height": 800,
+          "sha256": "30b97e4b71dc3a1911b2fbd22c87663f0ddc7554b251752a240bc67c220496b8"
+        },
+        {
+          "file": "en-US-dark-settings.png",
+          "width": 1366,
+          "height": 800,
+          "sha256": "9a5610b6eed1dd5466fd30230771ec5cc189a303bb804af7ed6cb86619caa279"
+        },
+        {
+          "file": "en-US-paper-overview.png",
+          "width": 1366,
+          "height": 800,
+          "sha256": "407bce3fff047caa69321bf37bca169f7720a0a881824673c032f99e1091ad64"
+        },
+        {
+          "file": "en-US-paper-folders.png",
+          "width": 1366,
+          "height": 800,
+          "sha256": "e70dff54c775d3655a3971210c1da2cf5f72fef46165ba2ea95a79a399f0f86d"
+        },
+        {
+          "file": "en-US-paper-files.png",
+          "width": 1366,
+          "height": 800,
+          "sha256": "8624d86bf71e9879750518cbeccb77cf5b0e0cd899284528d509a33c91621581"
+        },
+        {
+          "file": "en-US-paper-candidates.png",
+          "width": 1366,
+          "height": 800,
+          "sha256": "93ebb1a66cc2203d5866056ab5a2c73840952847b1694b4ad96f361dbfb93070"
+        },
+        {
+          "file": "en-US-paper-duplicates.png",
+          "width": 1366,
+          "height": 800,
+          "sha256": "697a7455262a4c18f3a52a6d0ca0e73321da2e6ada1e22d6272ea8cd77c76301"
+        },
+        {
+          "file": "en-US-paper-leftovers.png",
+          "width": 1366,
+          "height": 800,
+          "sha256": "0f08706c8777e558a0bb41afdcafd7240342459e70cc749a9793c45c820be487"
+        },
+        {
+          "file": "en-US-paper-quarantine.png",
+          "width": 1366,
+          "height": 800,
+          "sha256": "036c500b7495d0dab8f06e7fe08be0412b04b976a4beb7bf87630048e5fd860c"
+        },
+        {
+          "file": "en-US-paper-history.png",
+          "width": 1366,
+          "height": 800,
+          "sha256": "85aa5f9dc16498bd14220e2db763cc8c612ef2ecb45c5379f9e37931997a93a8"
+        },
+        {
+          "file": "en-US-paper-updates.png",
+          "width": 1366,
+          "height": 800,
+          "sha256": "e39ce63a894ea840b7e0e10cb7cb5bec28ec8b37450bfccec3ade9d281de55cb"
+        },
+        {
+          "file": "en-US-paper-settings.png",
+          "width": 1366,
+          "height": 800,
+          "sha256": "7cde32f3a155070cca28ac44cedbc4908b2aafbedf813bb2da50d1fb05f89b33"
+        },
+        {
+          "file": "en-US-graphite-overview.png",
+          "width": 1366,
+          "height": 800,
+          "sha256": "df6abaf2010fb0681756888fe607737c1ff001d25f2754c7c4ee27cfa4de66dd"
+        },
+        {
+          "file": "en-US-graphite-folders.png",
+          "width": 1366,
+          "height": 800,
+          "sha256": "6554d2f4b31c8a34d4450b8a0a0ed035b554aa7c448e756885a3a7e223c8b1b9"
+        },
+        {
+          "file": "en-US-graphite-files.png",
+          "width": 1366,
+          "height": 800,
+          "sha256": "730df1b22a713ef39f9c9f30c1b929daa7fd03d8cf9b2bb61e6f62a7b8d98219"
+        },
+        {
+          "file": "en-US-graphite-candidates.png",
+          "width": 1366,
+          "height": 800,
+          "sha256": "bcf67c80212a5c0b2f1f729710c94d3c87cde27e73fa4b2bf1e14ce386c3b8ef"
+        },
+        {
+          "file": "en-US-graphite-duplicates.png",
+          "width": 1366,
+          "height": 800,
+          "sha256": "e6baec00e69719fb080e0d2c8e019549ce53075343f1b9b3894e9fe27435edf5"
+        },
+        {
+          "file": "en-US-graphite-leftovers.png",
+          "width": 1366,
+          "height": 800,
+          "sha256": "70926b8a31e9a251cd16d397d74ee83e51d6a1226720dec9cc39de320b99cf53"
+        },
+        {
+          "file": "en-US-graphite-quarantine.png",
+          "width": 1366,
+          "height": 800,
+          "sha256": "d8033a16d8eedd38d5978c63a0f535fd257a7084b84f0dd2af718755ccf6a2a4"
+        },
+        {
+          "file": "en-US-graphite-history.png",
+          "width": 1366,
+          "height": 800,
+          "sha256": "360c9f72ed93dfa3f90b806c91b960c154e97580b4dea59adc19860adf462c15"
+        },
+        {
+          "file": "en-US-graphite-updates.png",
+          "width": 1366,
+          "height": 800,
+          "sha256": "bbab124b34680135e51fa6a350bafedb5e55df74782049258dbe1a62ccaaf7a0"
+        },
+        {
+          "file": "en-US-graphite-settings.png",
+          "width": 1366,
+          "height": 800,
+          "sha256": "bd6c3577917523569f1042f560b5b0356318013e02cf3bad34b5cb54c7940f1f"
+        },
+        {
+          "file": "en-US-system-overview.png",
+          "width": 1366,
+          "height": 800,
+          "sha256": "3cdfea79b6ad59c16ba3a73507cb6d8f77d6b8a29c45b38e7e350014da308e59"
+        },
+        {
+          "file": "en-US-system-folders.png",
+          "width": 1366,
+          "height": 800,
+          "sha256": "38a265be5fea60e4874e609f330067344fdc24949bf7f0a25d80eba302b25141"
+        },
+        {
+          "file": "en-US-system-files.png",
+          "width": 1366,
+          "height": 800,
+          "sha256": "0c8208e92a4c1ba8bb2f57eac22edc20bba50b9e56cd024287c04e997bda95cf"
+        },
+        {
+          "file": "en-US-system-candidates.png",
+          "width": 1366,
+          "height": 800,
+          "sha256": "12a6e5373d8e7e57c926e3f883a02707f08fb7772f402d1b6353d586539dc303"
+        },
+        {
+          "file": "en-US-system-duplicates.png",
+          "width": 1366,
+          "height": 800,
+          "sha256": "7cf291a29b55425450757030f72027bb69b84a2b1e59a61ac24102d8db976727"
+        },
+        {
+          "file": "en-US-system-leftovers.png",
+          "width": 1366,
+          "height": 800,
+          "sha256": "732d65434a932e01c2b2b81b1c129b1259573dd63e393e8f8afa0407c42fb1de"
+        },
+        {
+          "file": "en-US-system-quarantine.png",
+          "width": 1366,
+          "height": 800,
+          "sha256": "c93a957f9f2d31c8765db246677de45508b70ef44c69ae98f45a9e12566fa401"
+        },
+        {
+          "file": "en-US-system-history.png",
+          "width": 1366,
+          "height": 800,
+          "sha256": "479e07b52efe5e0da8a6ce0f12c7d503d0c675f27872e1191e44e94fcef41d2b"
+        },
+        {
+          "file": "en-US-system-updates.png",
+          "width": 1366,
+          "height": 800,
+          "sha256": "ed8bc249f60ad60f90aaceee11293c647c2b41fd6d86c4dfffd84fcf2357ae99"
+        },
+        {
+          "file": "en-US-system-settings.png",
+          "width": 1366,
+          "height": 800,
+          "sha256": "e55bb2fa33eaf9e0c04b02de0176cc3ad51e3a6498f450d9558115ecd64aab84"
+        }
+      ]
+    }
+  }
+}

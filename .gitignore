@@ -25,6 +25,8 @@ scan-snapshots.json
 quarantine.json
 update-state.json
 Updates/
+# Test fixtures may share names with runtime data; they are versioned.
+!tests/fixtures/**/*.json
 *.local
 *.log
 
@@ -59,6 +61,7 @@ pnpm-debug.log*
 
 # Local scratch and audit output
 tmp/
+bench/out/
 temp/
 *.tmp
 *.bak
