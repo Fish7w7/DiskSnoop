@@ -5,7 +5,8 @@
     "src/scanner/scanner.js",
     "src/renderer/*.js",
     "tests/*.test.js",
-    "bench/**/*.js"
+    "bench/**/*.js",
+    "tests/e2e/*.js"
   ],
   "project": [
     "src/**/*.js",

@@ -144,30 +144,38 @@ async function measureTab(page, tab) {
   }, tab);
 }
 
-// Calls render() with nothing changed: how much DOM a re-render rebuilds.
+// Re-render with nothing changed, triggered only through the interface:
+// clicking the tab that is already active re-renders it with the same state.
+// Measures the time until the DOM is replaced and how many elements that
+// re-render rebuilds. (The F1 baseline called window.render() directly; the
+// renderer bundle no longer exposes it, so references are regenerated from
+// the v1.14.1 tag with this method.)
 async function measureNoopRender(page) {
-  return page.evaluate(() => {
+  return page.evaluate(async () => {
     const app = document.querySelector("#app");
+    const active = document.querySelector(".nav-item.active");
     let added = 0;
-    const observer = new MutationObserver((records) => {
+    const countAdded = (records) => {
       for (const record of records) {
         for (const node of record.addedNodes) {
           if (node.nodeType === 1) added += 1 + node.querySelectorAll("*").length;
         }
       }
-    });
-    observer.observe(app, { childList: true, subtree: true });
+    };
     const started = performance.now();
-    window.render();
-    const renderMs = performance.now() - started;
-    const records = observer.takeRecords();
-    for (const record of records) {
-      for (const node of record.addedNodes) {
-        if (node.nodeType === 1) added += 1 + node.querySelectorAll("*").length;
-      }
-    }
-    observer.disconnect();
-    return { renderMs, elementsRecreated: added, domElements: app.querySelectorAll("*").length };
+    const done = new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error("Re-render did not happen")), 15000);
+      const observer = new MutationObserver((records) => {
+        countAdded(records);
+        observer.disconnect();
+        clearTimeout(timer);
+        resolve(performance.now());
+      });
+      observer.observe(app, { childList: true, subtree: true });
+    });
+    active.click();
+    const renderedAt = await done;
+    return { renderMs: renderedAt - started, elementsRecreated: added, domElements: app.querySelectorAll("*").length };
   });
 }
 
@@ -250,7 +258,9 @@ async function main() {
     const before = await harness.appMetrics(app);
     const scanStarted = Date.now();
     const driveLetter = path.parse(corpusDir).root.slice(0, 2).toUpperCase();
-    await page.evaluate((letter) => { window.startScan(letter); }, driveLetter);
+    // Same path as a user: welcome screen -> disks -> "Analyze" on the drive.
+    await page.click('[data-action="show-disks"]');
+    await page.click(`[data-action="start-scan"][data-drive="${driveLetter}"]`);
     const during = [];
     while (!(await page.evaluate(() => Boolean(document.querySelector(".nav-item[data-tab]"))))) {
       during.push(await harness.appMetrics(app));

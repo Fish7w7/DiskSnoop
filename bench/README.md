@@ -56,7 +56,7 @@ O worktree fica dentro do repositório, então usa o mesmo `node_modules`.
   - durante o scan do corpus feito pelo próprio app: a cada 250 ms;
   - depois do scan: 10 amostras.
   - O processo do scanner não aparece nessas métricas e é medido pelo `scanner-bench.js`.
-- **Render por aba:** do clique na aba até o DOM da aba estar no lugar (MutationObserver) e até dois quadros depois (pintura). Inclui as abas que consultam o processo principal (Quarentena e Atualização). Registra também o tamanho do DOM e o custo de um `render()` sem nenhuma mudança, com quantos elementos ele recria. Uma rodada de aquecimento e 5 rodadas, nos dois idiomas, no tema claro.
+- **Render por aba:** do clique na aba até o DOM da aba estar no lugar (MutationObserver) e até dois quadros depois (pintura). Inclui as abas que consultam o processo principal (Quarentena e Atualização). Registra também o tamanho do DOM e o custo de um render sem nenhuma mudança (clique na aba que já está ativa), com quantos elementos ele recria. Desde a F2 o benchmark só interage pela interface (cliques), porque o bundle do renderer não expõe funções internas em `window`. A linha de base da F1 chamava `render()` e `startScan()` diretamente. Para comparar versões, gere as duas referências com o mesmo método (a 1.14.1 a partir de um worktree da tag, com `--app`). Uma rodada de aquecimento e 5 rodadas, nos dois idiomas, no tema claro.
 - **Capturas:** 5 temas × 2 idiomas × 10 abas, com animações desligadas na captura. Duas combinações são capturadas de novo numa segunda abertura para medir o ruído (pixels diferentes entre duas capturas do mesmo código).
 
 ### Cache frio

@@ -120,12 +120,18 @@ async function golden() {
   const userData = harness.userDataDir(appDataRoot, appDir);
   const places = { quarantine: path.join(userData, "Quarantine"), originals: path.join(workDir, "originals") };
   fs.mkdirSync(places.originals, { recursive: true });
-  // Newest first, as the app stores them. The oldest entry omits the fields
-  // added later, as written by the first versions.
+  // Newest first, as the app stores them. The oldest entry omits two optional
+  // fields (duplicateReviewable and durationMs) to check that a partial or
+  // hand-edited entry is tolerated. Every version since 1.8 writes both.
   const ordered = [...scans].reverse();
-  const history = ordered.map(({ tag, result }) => (tag === "v1.10.0"
-    ? (({ duplicateReviewable, durationMs, ...rest }) => rest)(historyEntry(result))
-    : historyEntry(result)));
+  const history = ordered.map(({ tag, result }) => {
+    const entry = historyEntry(result);
+    if (tag === "v1.10.0") {
+      delete entry.duplicateReviewable;
+      delete entry.durationMs;
+    }
+    return entry;
+  });
   const snapshots = ordered.map(({ result }) => ({ id: result.id, date: result.finishedAt, drive: result.drive?.letter || "D:", result }));
   const quarantine = materializeQuarantine(quarantineFixture, places);
   harness.seedFiles(userData, {

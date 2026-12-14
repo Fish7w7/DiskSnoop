@@ -220,13 +220,23 @@ npm install
 npm run dev
 ```
 
+`npm run dev` e `npm start` geram antes o bundle do renderer (`npm run build`, com esbuild) em `src/renderer/dist/`, que não é versionado.
+
 ### Validar
 
 ```powershell
 npm run check
+npm run lint
 npm test
+npm run test:e2e
 npx knip
 ```
+
+- `npm run check` confere a sintaxe de todos os arquivos JavaScript do app, dos scripts e dos benchmarks.
+- `npm run lint` roda o ESLint e falha só com problemas novos. Os problemas que já existiam quando o ESLint entrou ficam registrados em `eslint-baseline.json`. Quem corrige um deles precisa rodar `npm run lint:baseline` na mesma alteração; senão o lint falha, para que o problema não possa voltar. Esse comando só reduz o registro: aceitar um problema novo exige `node scripts/lint.js --update-baseline --allow-new` e uma justificativa revisada.
+- `npm test` gera o bundle e roda a suíte com `node --test`.
+- `npm run test:e2e` abre o app de verdade com o Playwright, sempre com dados isolados em `tmp/bench/` (nunca os seus). Para testar o executável empacotado, defina `E2E_EXECUTABLE` com o caminho de `release\win-unpacked\DiskSnoop.exe`.
+- Benchmarks: veja [`bench/README.md`](bench/README.md).
 
 Os testes cobrem regras críticas de quarentena e a camada de tradução renderizada para evitar textos em Português quando a interface está em Inglês.
 

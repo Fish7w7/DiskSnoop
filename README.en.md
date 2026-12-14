@@ -151,13 +151,23 @@ npm install
 npm run dev
 ```
 
+`npm run dev` and `npm start` first build the renderer bundle (`npm run build`, with esbuild) into `src/renderer/dist/`, which is not versioned.
+
 ### Run checks and tests
 
 ```powershell
 npm run check
+npm run lint
 npm test
+npm run test:e2e
 npx knip
 ```
+
+- `npm run check` checks the syntax of every JavaScript file in the app, the scripts and the benchmarks.
+- `npm run lint` runs ESLint and fails only on new problems. Problems that already existed when ESLint was added are recorded in `eslint-baseline.json`. Whoever fixes one must run `npm run lint:baseline` in the same change, or lint fails, so the problem cannot come back. That command only lowers the record: accepting a new problem requires `node scripts/lint.js --update-baseline --allow-new` and a reviewed reason.
+- `npm test` builds the bundle and runs the suite with `node --test`.
+- `npm run test:e2e` starts the real app with Playwright, always with isolated data under `tmp/bench/` (never yours). To test the packaged executable, set `E2E_EXECUTABLE` to `release\win-unpacked\DiskSnoop.exe`.
+- Benchmarks: see [`bench/README.md`](bench/README.md).
 
 Tests cover quarantine safeguards, rendered translations, AppX protection, installed-app inventory caching, Authenticode, the initial window theme, responsive detail panels, scrolling, and summaries copied for review. Review Knip findings manually because Electron, HTML, and dynamic entry points can produce false positives.
 

@@ -86,7 +86,7 @@ Publicada em 13/12/2026 (tag `v1.14.1`). A publicação **não** valida os itens
 | Instalação do Setup numa máquina limpa ou VM | Mantenedor | Pendente | Não. Refazer com o Setup da 1.15 (F9). |
 | Atualização real 1.14.0 → 1.14.1 pela release publicada (Setup e Portable) | Mantenedor | Pendente (agora possível: a release existe) | Não, mas é a base do teste 1.14.1 → 1.15.0 (F9). |
 | Conferência visual completa (5 temas × 2 idiomas) | Mantenedor | Pendente | Não. As capturas da linha de base da 1.15 (F1) servem de apoio. |
-| Execução do workflow `ci.yml` no GitHub | Mantenedor (aba Actions) | Não confirmada | Não. Precisa estar verde antes da F2, que amplia o CI. |
+| Execução do workflow `ci.yml` no GitHub | Mantenedor (aba Actions) | ✅ Confirmada em 14/12/2026: execução 49177829964 (push em `main`, commit `2264b1f`) concluída com sucesso, todas as etapas verdes | Não. |
 | Cota cheia do `localStorage` | Teste automatizado | Sem cobertura | Não. |
 
 ### 1. Objetivos
@@ -117,7 +117,7 @@ Evidência: **U** = teste unitário, **I** = teste de integração (main.js em V
 | Cancelar o scan durante essa espera | 🔵 | I, M | Encontrado na revisão: o cancelamento era ignorado e o relatório abria sozinho depois. Agora o scan pendente é descartado. |
 | Falhas do `localStorage` tratadas | 🔵 | C | Gravação com fallback que descarta o cache em vez de quebrar a interface. Sem teste automatizado de cota cheia. |
 | Testes automatizados | 🔵 | — | 192 testes passam (`npm test`); `npm run check` e `npx knip` sem pendências. |
-| GitHub Actions (CI inicial) | 🔵 | C | `.github/workflows/ci.yml` em `windows-latest`, com histórico completo para o teste que usa a tag `v1.14.0`. Ainda não executado no GitHub. |
+| GitHub Actions (CI inicial) | 🔵 | C | `.github/workflows/ci.yml` em `windows-latest`, com histórico completo para o teste que usa a tag `v1.14.0`. Executado com sucesso no GitHub (execução 49177829964). |
 
 ### 3. Funcionalidades
 Nenhuma funcionalidade nova. Novos rótulos de proteção ("pasta sincronizada com a nuvem", "inventário de aplicativos indisponível"), o aviso "não verificado: pasta sincronizada" na assinatura e o aviso com **Repetir detecção**.
@@ -179,7 +179,7 @@ Tornar dados e código evolutivos **sem mudança visível**, com uma linha de ba
 |---|---|---|
 | F0 | Branch, roadmap e validações pendentes da 1.14.1 | 🟢 Validado (aprovado em 14/12/2026) |
 | F1 | Linha de base da 1.14.1: `bench/`, corpus, métricas, render por aba, capturas, fixtures de dados antigos | 🟢 Validado (aprovado em 14/12/2026; cache frio pendente, não bloqueia a F2) |
-| F2 | `node --test`, ESLint, esbuild (só o renderer), Playwright no CI | ⚪ Planejado |
+| F2 | `node --test`, ESLint, esbuild (só o renderer), Playwright no CI | 🟢 Validado (aprovado em 14/12/2026; o CI ampliado ainda não rodou no GitHub). Detalhes abaixo. |
 | F3 | Durabilidade das gravações, rotação do log de auditoria, limite de `skippedPaths`, fim da espera artificial, versão centralizada, formatação por idioma | ⚪ Planejado |
 | F4 | Códigos canônicos, erros IPC `{code, params}`, migração da quarentena | ⚪ Planejado |
 | F5 | Snapshots em `scans/<id>.json.gz` + `scans/index.json` | ⚪ Planejado |
@@ -187,6 +187,30 @@ Tornar dados e código evolutivos **sem mudança visível**, com uma linha de ba
 | F7 | Tradução restrita aos textos da interface | ⚪ Planejado |
 | F8 | Modularização inicial e lit-html em Configurações, Histórico e Atualização | ⚪ Planejado |
 | F9 | Consolidação: benchmarks comparativos, matriz de compatibilidade, build e documentação da assinatura digital | ⚪ Planejado |
+
+#### F2 — Build e qualidade (🟢 Validado em 14/12/2026)
+
+- **esbuild, só no renderer.** `npm run build` gera `src/renderer/dist/renderer.bundle.js` (IIFE, sem minificação nem source map, não versionado) a partir de `src/renderer/bundle-entry.js`, com os 10 scripts que o `index.html` carregava, na mesma ordem. `boot-theme-init.js`, `i18n.js` e `boot-status.js` continuam separados porque rodam antes do bundle. Main, preload e scanner não mudaram. O build falha com qualquer aviso do esbuild e com `eval`, `new Function`, timers com texto ou `import()` no bundle.
+- **Pacote:** igual ao da 1.14.1, exceto os 9 fontes do renderer, trocados pelo bundle (`candidate-space.js` continua porque o main e o scanner o usam). `scripts/verify-package.js` roda no `dist` e no `dist:portable` e confere o `app.asar`: arquivos obrigatórios, scripts do `index.html`, `require` relativos do main e do scanner, ausência de testes, benchmarks, docs, fixtures, mapas e fontes empacotados, e o bundle idêntico ao gerado.
+- **ESLint 10** (`eslint.config.js`): `@eslint/js` recomendado mais `no-eval`, `no-implied-eval`, `no-new-func` e `no-script-url`. Nenhuma regra de formatação. Os 21 problemas que já existiam estão em `eslint-baseline.json`, por arquivo e regra. `npm run lint` falha com qualquer problema novo e também com um problema corrigido que continue no baseline, para que não possa voltar. `--update-baseline` só reduz o registro (aceitar problema novo exige `--allow-new`).
+- **Testes:** `npm test` gera o bundle e roda `node --test "tests/*.test.js"`, sem os scripts `test:*` individuais. São 199 testes: os 193 anteriores e 6 do bundle (`tests/renderer-bundle.test.js`). O teste de `ui-overlay` que procurava `custom-select.js` no HTML passou a conferir o bundle.
+- **Playwright** (`npm run test:e2e`, `tests/e2e/smoke.spec.js`), com `--user-data-dir` isolado. Cobre:
+  - abertura sem erros nem violações de CSP;
+  - isolamento do renderer;
+  - CSP bloqueando `eval`, `new Function` e script inline;
+  - bloqueio de janelas e de navegação;
+  - scan real pela interface;
+  - as 10 abas em pt-BR e en-US;
+  - quarentena de ida e volta e recusa de caminho protegido;
+  - os 5 temas;
+  - instância única.
+
+  Os mesmos testes rodam no executável empacotado com `E2E_EXECUTABLE`.
+- **CI:** build, sintaxe, lint, testes, knip e smoke tests do Electron.
+- **Benchmark do app:** passou a usar só a interface, porque o bundle não expõe `render()` e `startScan()`. As referências da 1.14.1 foram regeneradas a partir da tag.
+- **Dependência declarada:** `@electron/asar` 3.4.1 (desenvolvimento), a mesma versão que o electron-builder já instalava, usada por `verify-package.js`.
+- **Capturas:** 80 de 100 idênticas à 1.14.1; as 20 diferentes (Quarentena e Histórico) mostram dados da execução (caminho da pasta de trabalho e duração do scan). Diferença aceita pelo mantenedor.
+- **Pendências:** cache frio (desde a F1). **O novo CI (build, lint e smoke tests do Electron) ainda não foi executado no GitHub**; roda no primeiro push da branch.
 
 ### 3. Decisões aprovadas (14/12/2026)
 

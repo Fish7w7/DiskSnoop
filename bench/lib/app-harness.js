@@ -66,14 +66,16 @@ function preflight(userData) {
   preflighted.add(userData);
 }
 
-async function launch({ appDir = common.REPO_ROOT, appDataRoot, size = WINDOW_SIZE } = {}) {
+// executablePath: a packaged DiskSnoop.exe (win-unpacked) instead of the
+// development app (electron.exe + appDir).
+async function launch({ appDir = common.REPO_ROOT, appDataRoot, size = WINDOW_SIZE, executablePath = "" } = {}) {
   common.assertBenchPath(appDataRoot);
   const expectedUserData = userDataDir(appDataRoot);
   preflight(expectedUserData);
   const startedAt = Date.now();
   const app = await _electron.launch({
-    executablePath: common.electronExecutable(),
-    args: [appDir, `--user-data-dir=${expectedUserData}`],
+    executablePath: executablePath || common.electronExecutable(),
+    args: executablePath ? [`--user-data-dir=${expectedUserData}`] : [appDir, `--user-data-dir=${expectedUserData}`],
     timeout: 60000
   });
   const userData = await app.evaluate(({ app: electronApp }) => electronApp.getPath("userData"));

@@ -73,3 +73,6 @@ knip-report.*
 builder-debug.yml
 builder-effective-config.yaml
 latest.yml
+
+# Generated renderer bundle (npm run build)
+src/renderer/dist/

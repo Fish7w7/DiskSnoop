@@ -460,7 +460,11 @@ test("Overview mostra saúde fail-safe e revisão em lote dos caminhos sem acess
 test("dropdowns usam componente próprio e as abas compartilham a mesma escala", () => {
   const index = indexHtml;
   const customSelect = fs.readFileSync(path.join(__dirname, "..", "src", "renderer", "custom-select.js"), "utf8");
-  assert.match(index, /<script src="\.\/custom-select\.js"><\/script>/);
+  // custom-select.js is loaded through the renderer bundle (before renderer.js).
+  const bundleEntry = fs.readFileSync(path.join(__dirname, "..", "src", "renderer", "bundle-entry.js"), "utf8");
+  assert.match(index, /<script src="\.\/dist\/renderer\.bundle\.js"><\/script>/);
+  assert.ok(bundleEntry.indexOf('import "./custom-select.js";') >= 0);
+  assert.ok(bundleEntry.indexOf('import "./custom-select.js";') < bundleEntry.indexOf('import "./renderer.js";'));
   assert.match(renderer, /DiskSnoopCustomSelect\?\.enhance\(app\)/);
   assert.match(customSelect, /role="option"/);
   assert.match(customSelect, /event\.key === "ArrowDown" \|\| event\.key === "ArrowUp"/);

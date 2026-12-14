@@ -1,0 +1,28 @@
+{
+  "src/main/main.js": {
+    "no-control-regex": 1,
+    "no-unused-vars": 1,
+    "no-useless-assignment": 1
+  },
+  "src/renderer/boot-theme-init.js": {
+    "no-empty": 1
+  },
+  "src/renderer/content-browser.js": {
+    "no-useless-assignment": 1
+  },
+  "src/renderer/i18n.js": {
+    "no-empty": 2,
+    "no-undef": 3
+  },
+  "src/renderer/renderer.js": {
+    "no-empty": 3,
+    "no-unused-vars": 2
+  },
+  "src/scanner/scanner.js": {
+    "no-unused-vars": 2
+  },
+  "tests/ui-overlay.test.js": {
+    "no-regex-spaces": 3,
+    "no-useless-escape": 1
+  }
+}
