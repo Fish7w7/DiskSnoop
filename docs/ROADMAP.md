@@ -48,7 +48,7 @@ Estas regras valem para todas as versões e só mudam com aprovação explícita
 | Versão | Tema | Status | Depende de |
 |---|---|---|---|
 | 1.14.1 | Security & Stability | 🚀 Publicado (validações manuais pendentes, ver a seção da versão) | — |
-| 1.15.0 | Foundation Update | 🟡 Em desenvolvimento (F4) | 1.14.1 |
+| 1.15.0 | Foundation Update | 🟡 Em desenvolvimento (F4 implementada, aguardando aprovação) | 1.14.1 |
 | 1.16.0 | Performance Update (+ decisão sobre o motor nativo) | ⚪ Planejado | 1.15.0 |
 | 1.17.0 | Intelligent Cleanup | ⚪ Planejado | 1.15.0, 1.16.0 |
 | 1.18.0 | Native Engine (se aprovado na 1.16) | ⚪ Planejado | 1.16.0, assinatura digital |
@@ -181,7 +181,7 @@ Tornar dados e código evolutivos **sem mudança visível**, com uma linha de ba
 | F1 | Linha de base da 1.14.1: `bench/`, corpus, métricas, render por aba, capturas, fixtures de dados antigos | 🟢 Validado (aprovado em 14/12/2026; cache frio pendente, não bloqueia a F2) |
 | F2 | `node --test`, ESLint, esbuild (só o renderer), Playwright no CI | 🟢 Validado (aprovado em 14/12/2026; o CI ampliado ainda não rodou no GitHub). Detalhes abaixo. |
 | F3 | Durabilidade das gravações, rotação do log de auditoria, limite de `skippedPaths`, fim da espera artificial, versão centralizada, formatação por idioma | 🟢 Validado (aprovado em 14/12/2026, com os ajustes finais). Detalhes abaixo. |
-| F4 | Códigos canônicos, erros IPC `{code, params}`, migração da quarentena | ⚪ Planejado |
+| F4 | Códigos canônicos, erros IPC `{code, params}`, migração da quarentena | 🟢 Validado (aprovado em 16/12/2026). Detalhes abaixo. |
 | F5 | Snapshots em `scans/<id>.json.gz` + `scans/index.json` | ⚪ Planejado |
 | F6 | Hard links e `measurementVersion: 2` | ⚪ Planejado |
 | F7 | Tradução restrita aos textos da interface | ⚪ Planejado |
@@ -255,6 +255,92 @@ Tornar dados e código evolutivos **sem mudança visível**, com uma linha de ba
 **Diferenças visuais intencionais:** números em en-US com separador do inglês (1,234); aviso de lista parcial e do alcance da rechecagem; boot sem tempo mínimo; versão do boot preenchida pelo main.
 
 **Pendências:** cache frio (desde a F1); CI ainda não executado no GitHub; consumo de `fsync` não medido em SSD.
+
+#### F4 — Códigos canônicos e migração da quarentena (🟢 Validado em 16/12/2026)
+
+- **Códigos canônicos** (`src/shared/codes.js`, um módulo só, usado pelo main, pelo scanner e pelo renderer):
+  - **Estados da quarentena:** `pending-move`, `quarantined`, `restored`, `deleted`, `missing`, `conflict`. Os textos antigos são reconhecidos sem diferenciar acento e maiúsculas: as duas grafias de "Excluído permanentemente" e "Movimentação pendente".
+  - **Tipos:** `file`, `directory`.
+  - **Riscos:** `low`, `review`, `high`, `protected`. O texto antigo só pode elevar o risco para `protected`.
+  - **Operações e estados das atualizações e da rechecagem.**
+  - **54 códigos de erro.**
+  - **Ações permitidas por estado:** restaurar e excluir só com `quarantined`; esquecer o registro só com `missing`; a limpeza mantém `quarantined`, `pending-move` e `conflict`.
+  - Os campos que a 1.14.1 usa (`status`, `type`, `risk`/`security`) continuam sendo gravados.
+- **Erros estruturados:** `AppError(code, params)` no main. O IPC responde `{ok: false, code, params, error}`, com `error` no idioma escolhido. O preload repassa `code` e `params`; o `contextBridge` descarta propriedades de `Error`, por isso o objeto lançado é simples. Quem lê só `error.message` continua funcionando.
+  - O código nunca aparece na interface (teste unitário, mutação Q12 e Playwright em en-US).
+  - Os textos em pt-BR são exatamente as mensagens anteriores; o log de auditoria continua em pt-BR.
+  - A classificação das falhas de mover (nuvem, protegido, desatualizado) usa o código, e não o texto. Assim, os diálogos de sincronização continuam aparecendo em inglês.
+  - Validação de remetente e de parâmetros inalterada. Nenhuma API nova no renderer.
+- **Formato 2 de `quarantine.json`** (`src/main/quarantine-records.js`): continua um array. Cada registro ganha `v: 2`, `state`, `statusAtWrite` (o `status` que a própria 1.15 gravou) e `kind`; o `status` em português continua sendo derivado do `state`. Campos desconhecidos são mantidos. Os ids seguem a mesma regra da 1.14.1.
+- **Migração conservadora:**
+  - normaliza tudo em memória primeiro;
+  - antes da primeira gravação que introduz o formato novo, guarda uma cópia íntegra, byte a byte, em `Recovery/quarantine.json.pre-v2-<sha16>` (temporário, `fsync`, conferência dos bytes);
+  - se a cópia falhar, nada é gravado e a operação é recusada (`records.legacyBackupFailed`);
+  - a gravação usa a durabilidade da F3;
+  - é idempotente: um arquivo já no formato 2 e sem mudanças não é regravado;
+  - uma nova cópia só é feita se uma versão antiga tiver alterado o arquivo;
+  - entradas inválidas (não objeto) viram registros `conflict` com o conteúdo original em `invalidEntry`;
+  - ids repetidos ou ausentes recebem ids estáveis;
+  - nenhum registro é descartado.
+- **Reconciliação `state` × `status`:** nenhum dos dois campos é aceito só por ser o mais novo.
+  - `status === statusAtWrite` e de acordo com `state`: vale o `state`.
+  - Sem `state` (gravado pela 1.14.1 ou regravado sem os campos novos): vale o `status`, se for conhecido.
+  - `status` mudou numa transição que a 1.14.1 faz (em quarentena → restaurado, excluído ou ausente; pendente → em quarentena ou ausente; ausente → em quarentena): o registro fica bloqueado até o disco confirmar.
+    - "Em quarentena": o item existe, não é link e a identidade bate, se registrada.
+    - "Restaurado", "excluído" ou "ausente": o item não está mais na quarentena.
+  - Qualquer outro caso vira `conflict`: `status` desconhecido, `state` desconhecido (versão futura), transição impossível, `state` contradizendo o próprio `status`, disco contradizendo, ou item que reapareceu com outra identidade.
+  - Um registro em `conflict`:
+    - guarda o `status` como estava, com `conflict: {reason, previousState, observedStatus, detectedAt}`;
+    - bloqueia restaurar e excluir (`quarantine.conflict`);
+    - é mantido pela limpeza;
+    - aparece em **Ativos** como **Requer revisão** / **Needs review**, com explicação e com "Abrir na quarentena".
+  - Um conflito é resolvido sozinho quando o disco passa a comprovar um estado. Toda decisão vai para o log de auditoria.
+- **Checagem de estrutura da F3 ajustada:** para promover um temporário de `quarantine.json`, o `originalPath` pode ser vazio (a 1.14.1 grava assim os itens achados na pasta da quarentena sem registro) e o `id` pode ser numérico (regra de id da 1.14.1). Restaurar um registro sem origem continua bloqueado (`quarantine.originUnconfirmed`); `id` e `quarantinePath` continuam obrigatórios. Teste: temporário recuperado com `originalPath` vazio em `tests/durable-store.test.js`.
+- **Recuperação de operações interrompidas** nos dois formatos, com as mesmas verificações de identidade da 1.14.1: movimentação pendente, restauração concluída, restauração via hard link, exclusão parcial (só pode ser concluída), item ausente, cópia entre volumes e divergência entre registro e disco. Nenhuma estratégia destrutiva nova.
+
+**Evidências**
+- **`npm test`:** 248/248 (eram 232).
+  - Novo `tests/quarantine-migration.test.js` (16 testes), com o código real da tag `v1.14.1` (`tests/helpers/legacy-release.js`, `git archive` em `tmp/legacy`).
+  - **Códigos:** grafias antigas e aliases; riscos e tipos dos relatórios 1.10.0 a 1.14.1 iguais à regra anterior.
+  - **Normalização:** fixture 1.10–1.14.1, todos os campos preservados; idempotência em 3 rodadas; entradas inválidas, ids repetidos e estado de versão futura; 9 casos de reconciliação.
+  - **Migração em disco:** cópia byte a byte; sem regravação; mover e restaurar no formato 2.
+  - **Interrupções:** falha da cópia (nada gravado); falha no `rename` e disco cheio depois da cópia; 10 mortes reais do processo durante a migração, sempre com a cópia antes do formato novo.
+  - **Ciclo 1.14.1 → F4 → 1.14.1 → F4 → 1.14.1 → F4.**
+  - **Campos removidos e mudanças impossíveis:** conflito, bloqueio com o código, texto em en-US e resolução quando o disco confirma.
+  - **1.14.1 interrompida** ao mover e ao excluir (arquivo travado de verdade por outro processo).
+  - **Recuperação** nos formatos 1.14.1 e 2.
+  - **Catálogo de erros:** completo nos dois idiomas, com os mesmos parâmetros.
+- **Ciclo com a 1.14.1 real:**
+  - 1.14.1 move A e B.
+  - F4 migra (cópia em `Recovery/`) e move C.
+  - 1.14.1 lê o formato 2, restaura A, exclui B e move D, deixando o `state` antigo em A e B e mantendo os campos desconhecidos.
+  - F4 confirma no disco: A restaurado, B excluído, C e D em quarentena, com uma nova cópia antes de regravar. Depois restaura D.
+  - 1.14.1 vê os 4 registros.
+  - F4 restaura C.
+  - Nenhum dado perdido.
+- **Mutação:** 13/13 da F4 pegas por testes que falham (Q1–Q13; sem estouro de tempo; o script agora exige que os testes passem na cópia sem mutação e mostra qual teste pegou cada mutação). Q1–Q13 cobrem:
+  - conflito restaurável;
+  - restauração sem o bloqueio explícito;
+  - transição aceita sem conferir o disco;
+  - `status` alterado mantendo o estado antigo;
+  - migração sem cópia;
+  - gravação apesar de a cópia falhar;
+  - entrada inválida esvaziada;
+  - status desconhecido lido como "em quarentena";
+  - item que voltou aceito sem identidade;
+  - limpeza apagando conflitos;
+  - estado de reserva acionável no renderer;
+  - código no lugar do texto;
+  - falhas de mover sem explicação em inglês.
+
+  D1, D2 e D6 da F3 tinham texto desatualizado (D6 desde o ajuste final da F3) e foram atualizadas e pegas de novo. As demais da F3 não foram repetidas.
+- **Playwright:** 5/5. Novo no teste do scan real: um registro em conflito em en-US aparece em **Ativos** como "Needs review", com explicação, botões bloqueados e nenhum código na tela; a API devolve `quarantine.conflict` com o texto em inglês, e arquivo e registro ficam intactos. Build empacotado em `tmp/bench/f4-release`: `verify-package` OK (agora exige `src/shared/codes.js` e confere os `require` de `src/shared`).
+- **Desempenho** ([`docs/benchmarks/2026-12-14-f4.md`](benchmarks/2026-12-14-f4.md)): cerca de 2,7 µs por registro além do `JSON.parse` (3,9 ms com 1.000 registros, 207 ms com 50.000); a migração é feita uma vez (cerca de 98 ms com 1.000 registros, no HDD).
+- Lint 0 novos e 0 obsoletos; knip limpo; builds oficiais em `release/` intactos (hash conferido).
+
+**Diferenças visuais intencionais:** o estado excluído aparece como "Excluído permanentemente", com acento (o valor gravado continua sem acento, como a 1.14.1 compara). Novo estado **Requer revisão** com explicação. As mensagens de erro da quarentena e dos caminhos seguem o idioma escolhido.
+
+**Riscos e limitações:** `statusAtWrite` depende de a 1.14.1 manter campos desconhecidos (verificado com o código da tag). Uma ferramenta que reescreva o `status` para o mesmo texto não é detectada, mas o disco ainda é conferido na recuperação. Os erros do fluxo de atualização e do handoff da rechecagem continuam sem código (F7). O CI precisa das tags (`fetch-depth: 0`, já configurado); sem a tag `v1.14.1`, os testes de compatibilidade falham em vez de serem pulados.
 
 ### 3. Decisões aprovadas (14/12/2026)
 

@@ -52,9 +52,16 @@ module.exports = [
   {
     // Renderer scripts run as classic scripts in the sandboxed page. The
     // UMD-style modules also export through `module` when tests load them.
-    files: ["src/renderer/**/*.js"],
+    files: ["src/renderer/**/*.js", "src/shared/**/*.js"],
     ignores: ["src/renderer/bundle-entry.js"],
     languageOptions: { ecmaVersion: "latest", sourceType: "script", globals: toGlobals(browser, { module: "readonly" }) }
+  },
+  {
+    // Only these UMD modules read the shared codes with `require`, guarded by
+    // `typeof require`: in main, scanner and tests. In the page, esbuild has
+    // already resolved that require inside the bundle.
+    files: ["src/renderer/candidate-space.js", "src/renderer/content-browser.js", "src/renderer/candidate-batch-actions.js"],
+    languageOptions: { globals: toGlobals(browser, { module: "readonly", require: "readonly" }) }
   },
   {
     files: ["src/renderer/bundle-entry.js"],

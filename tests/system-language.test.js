@@ -176,6 +176,7 @@ function startRenderer(main, staleLanguage = "pt-BR") {
   }
   const bootText = status.textContent;
   const bootVersion = versionLabel.textContent;
+  runScript(path.resolve(__dirname, "../src/shared/codes.js"), context);
   runScript(candidateSpaceFile, context);
   runScript(rendererFile, context);
   return {

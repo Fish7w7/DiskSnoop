@@ -1,5 +1,6 @@
 const fs = require("node:fs/promises");
 const path = require("node:path");
+const { AppError } = require("./app-error");
 const { CLEANUP_CONTEXT_VERSION, pathKey, riskLevel } = require("../renderer/candidate-space");
 const { classifyFolder, cacheChildLayout, directoryProtection, directoryContentRestriction, entryNames, protectedContext, statIdentity } = require("../scanner/cleanup-context");
 
@@ -20,13 +21,13 @@ function requireLiteralPath(itemPath) {
   const relative = itemPath.slice(path.parse(itemPath).root.length);
   if (!path.isAbsolute(itemPath) || !relative || /^\\\\[.?]\\/.test(itemPath)
     || relative.split(/[\\/]/).some((part) => part === "." || part === ".." || /[:. ]$/.test(part) || part.includes(":"))) {
-    throw new Error("Caminho protegido ou fora do formato esperado.");
+    throw new AppError("source.protectedPath");
   }
 }
 
 function assertPlainItem(stat) {
   if (stat.isSymbolicLink() || (stat.isFile() && stat.nlink !== 1) || (!stat.isFile() && !stat.isDirectory())) {
-    throw new Error("Item protegido: link simbólico, junction, hard link ou tipo de arquivo especial.");
+    throw new AppError("source.specialType");
   }
 }
 
@@ -41,12 +42,12 @@ async function checkAncestors(itemPath, { checkContext = false, allowMissing = f
     if (!stat) continue;
     assertPlainItem(stat);
     if (!stat.isDirectory() || pathKey(await fs.realpath(current)) !== pathKey(current)) {
-      throw new Error("O caminho passa por um local protegido ou redirecionado.");
+      throw new AppError("source.redirectedPath");
     }
     if (checkContext) {
       const names = entryNames(await fs.readdir(current, { withFileTypes: true }));
       parentNames ??= names;
-      if (directoryProtection(current, names)) throw new Error("O item pertence a uma pasta protegida do Windows, aplicativo ou runtime.");
+      if (directoryProtection(current, names)) throw new AppError("source.protectedFolder");
     }
   }
   return parentNames;
@@ -55,7 +56,7 @@ async function checkAncestors(itemPath, { checkContext = false, allowMissing = f
 async function inspectTree(physicalPath, originalPath, stat, checkContext) {
   assertPlainItem(stat);
   if (checkContext && protectedContext(originalPath)) {
-    throw new Error("O item contém ou pertence a um componente protegido do Windows, aplicativo ou runtime.");
+    throw new AppError("source.protectedComponent");
   }
   if (!stat.isDirectory()) return { bytes: stat.size, files: 1, modifiedAt: +stat.mtime };
 
@@ -63,7 +64,7 @@ async function inspectTree(physicalPath, originalPath, stat, checkContext) {
   const names = checkContext ? entryNames(entries) : null;
   if (checkContext) {
     if (directoryProtection(originalPath, names) || directoryContentRestriction(originalPath, names)) {
-      throw new Error("A pasta contém um aplicativo, runtime, perfil persistente ou outro componente protegido.");
+      throw new AppError("source.protectedContent");
     }
   }
   const footprint = { bytes: 0, files: 0, modifiedAt: -Infinity };
@@ -89,7 +90,7 @@ async function inspectTree(physicalPath, originalPath, stat, checkContext) {
 function assertIdentity(stat, expected) {
   const actual = statIdentity(stat);
   if (!Array.isArray(expected) || expected.length !== actual.length || actual.some((value, index) => value !== expected[index])) {
-    throw new Error("O item mudou desde a análise. Faça um novo scan antes de mover para quarentena.");
+    throw new AppError("source.changed");
   }
 }
 
@@ -104,7 +105,7 @@ async function removeQuarantinedTree(itemPath, expected, originalPath, { onRemov
   await assertCurrentIdentity(itemPath, expected);
   async function remove(currentPath, original, stat) {
     assertPlainItem(stat);
-    if (protectedContext(original)) throw new Error("O item contém um componente protegido.");
+    if (protectedContext(original)) throw new AppError("source.containsProtected");
     if (!stat.isDirectory()) {
       await fs.unlink(currentPath);
       onRemove();
@@ -112,7 +113,7 @@ async function removeQuarantinedTree(itemPath, expected, originalPath, { onRemov
     }
     const entries = await fs.readdir(currentPath, { withFileTypes: true });
     const names = entryNames(entries);
-    if (directoryProtection(original, names) || directoryContentRestriction(original, names)) throw new Error("O item contém um componente protegido.");
+    if (directoryProtection(original, names) || directoryContentRestriction(original, names)) throw new AppError("source.containsProtected");
     assertIdentity(await fs.lstat(currentPath), statIdentity(stat));
     for (const entry of entries) {
       const childPath = path.join(currentPath, entry.name);
@@ -130,19 +131,19 @@ async function validateLiveSource(item) {
   const stat = await fs.lstat(item.path);
   assertPlainItem(stat);
   if ((stat.isDirectory() ? "directory" : "file") !== item.kind || pathKey(await fs.realpath(item.path)) !== pathKey(item.path)) {
-    throw new Error("O tipo ou destino do caminho mudou. Faça um novo scan.");
+    throw new AppError("source.typeChanged");
   }
   assertIdentity(stat, item.identity);
   const footprint = await inspectTree(item.path, item.path, stat, true);
   if (stat.isDirectory() && item.riskLevel === "low" && item.reasonCode) {
     const live = classifyFolder(item.path, {}, { parentNames, names: footprint.names, entries: footprint.entries, children: footprint.cacheChildren || {} });
     if (live?.riskLevel !== "low" || live.reasonCode !== item.reasonCode) {
-      throw new Error("O conteúdo da pasta mudou desde a análise. Faça um novo scan antes de mover para quarentena.");
+      throw new AppError("source.folderChanged");
     }
   }
   if (stat.isDirectory() && (footprint.bytes !== item.size || footprint.files !== item.files
     || footprint.modifiedAt !== (item.modifiedAt ? Date.parse(item.modifiedAt) : -Infinity))) {
-    throw new Error("O conteúdo da pasta mudou desde a análise. Faça um novo scan antes de mover para quarentena.");
+    throw new AppError("source.folderChanged");
   }
   assertIdentity(await fs.lstat(item.path), item.identity);
   return stat;
@@ -153,7 +154,7 @@ async function validateQuarantinedItem(itemPath, { originalPath, deleting = fals
   await checkAncestors(itemPath);
   const stat = await fs.lstat(itemPath);
   if (expected) assertIdentity(stat, expected);
-  if (pathKey(await fs.realpath(itemPath)) !== pathKey(itemPath)) throw new Error("O item de quarentena aponta para outro local.");
+  if (pathKey(await fs.realpath(itemPath)) !== pathKey(itemPath)) throw new AppError("quarantine.redirected");
   await inspectTree(itemPath, originalPath || itemPath, stat, deleting);
   assertIdentity(await fs.lstat(itemPath), statIdentity(stat));
   return stat;
@@ -168,7 +169,7 @@ async function validateRestoreDestination(itemPath) {
     if (error.code === "ENOENT") return;
     throw error;
   }
-  throw new Error("O caminho original já existe. Restauração manual recomendada.");
+  throw new AppError("quarantine.destinationExists");
 }
 
 module.exports = { checkAncestors, verifiedReportItem, validateLiveSource, validateQuarantinedItem, validateRestoreDestination, assertCurrentIdentity, removeQuarantinedTree };

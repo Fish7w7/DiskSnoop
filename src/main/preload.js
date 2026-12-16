@@ -2,7 +2,15 @@ const { contextBridge, ipcRenderer } = require("electron");
 
 async function unwrapInvoke(channel, payload) {
   const result = await ipcRenderer.invoke(channel, payload);
-  if (result && result.ok === false) throw new Error(result.error || "Erro inesperado.");
+  if (result && result.ok === false) {
+    // contextBridge drops extra properties of an Error, so a structured error
+    // crosses as a plain object: { name, message, code, params }. message is
+    // already in the user's language; code is for logic, never for display.
+    if (typeof result.code === "string") {
+      throw { name: "DiskSnoopError", message: String(result.error || ""), code: result.code, params: result.params && typeof result.params === "object" ? { ...result.params } : {} };
+    }
+    throw new Error(result.error || "Erro inesperado.");
+  }
   return result?.ok === true ? result.value : result;
 }
 

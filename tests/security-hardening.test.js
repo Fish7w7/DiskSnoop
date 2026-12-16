@@ -304,5 +304,10 @@ test("janela principal usa isolamento, sandbox e bloqueia navegação, popups e 
   assert.match(main, /"second-instance"/);
   // Every IPC registration goes through the guarded wrapper.
   assert.doesNotMatch(main, /electronIpcMain\.(handle|on)\(/);
-  assert.match(main, /const ipcMain = guardIpcMain\(electronIpcMain/);
+  // Every handler goes through the sender check; the outer wrapper only
+  // translates AppError messages.
+  assert.match(main, /const guardedIpcMain = guardIpcMain\(electronIpcMain/);
+  assert.match(main, /const ipcMain = \{\s*handle: \(channel, handler\) => guardedIpcMain\.handle\(/);
+  assert.match(main, /on: \(channel, listener\) => guardedIpcMain\.on\(channel, listener\)/);
+  assert.equal((main.match(/electronIpcMain/g) || []).length, 2);
 });

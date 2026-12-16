@@ -50,9 +50,11 @@ const STRUCTURE = {
   "window-state.json": isPlainObject,
   "history.json": isRecordList,
   "scan-snapshots.json": isRecordList,
-  // Every record needs what restoring it needs, and ids must be unique.
+  // Every record needs a unique id and the path of the stored item. The
+  // original path can be empty: items found in the quarantine folder without
+  // a record are listed with originalPath "" (no restore, only deletion).
   "quarantine.json": (value) => isRecordList(value)
-    && value.every((record) => typeof record.id === "string" && record.id !== "" && typeof record.originalPath === "string" && record.originalPath !== "" && typeof record.quarantinePath === "string" && record.quarantinePath !== "")
+    && value.every((record) => ((typeof record.id === "string" && record.id !== "") || Number.isFinite(record.id)) && typeof record.originalPath === "string" && typeof record.quarantinePath === "string" && record.quarantinePath !== "")
     && new Set(value.map((record) => record.id)).size === value.length
 };
 const RENAME_DELAYS_MS = [20, 40, 80, 160, 320, 640, 1000, 1000];
@@ -396,7 +398,46 @@ function createDurableStore({ dir, fs = fsPromises, syncFs = fsSync, hooks = {},
     return { action: await moveToRecovery(name, "complete write that was never committed"), reason: "ambiguous" };
   }
 
-  return { read, readJson, writeJson, writeJsonSync, update, flush, sweepTemporaryFiles, filePath, RECOVERY_DIR };
+  // Lasting copy of "<name>" as it is now, in Recovery/<name>.<label>-<hash>
+  // (one per content), flushed to disk before returning. Used before a file
+  // is first rewritten in a new format. Throws if the copy cannot be made;
+  // returns "" when the file does not exist.
+  function preserveCopy(name, label) {
+    return enqueue(name, async () => {
+      let raw;
+      try {
+        raw = await fs.readFile(filePath(name));
+      } catch (error) {
+        if (error.code === "ENOENT") return "";
+        throw error;
+      }
+      const digest = crypto.createHash("sha256").update(raw).digest("hex").slice(0, 16);
+      const target = path.join(dir, RECOVERY_DIR, `${name}.${label}-${digest}`);
+      await fs.mkdir(path.join(dir, RECOVERY_DIR), { recursive: true });
+      const temporary = `${target}.${crypto.randomUUID()}.partial`;
+      try {
+        const handle = await fs.open(temporary, "wx");
+        try {
+          await handle.writeFile(raw);
+          await handle.sync();
+        } finally {
+          await handle.close();
+        }
+        // An existing copy with this hash holds the same content: keep it.
+        await fs.link(temporary, target).catch((error) => {
+          if (error.code !== "EEXIST") throw error;
+        });
+      } finally {
+        await fs.rm(temporary, { force: true });
+      }
+      const copy = await fs.readFile(target);
+      if (!copy.equals(raw)) throw new Error(`copy of ${name} does not match`);
+      onEvent({ type: "copy-preserved", file: name, copy: target });
+      return target;
+    });
+  }
+
+  return { read, readJson, writeJson, writeJsonSync, update, flush, sweepTemporaryFiles, preserveCopy, filePath, RECOVERY_DIR };
 }
 
 module.exports = { createDurableStore };

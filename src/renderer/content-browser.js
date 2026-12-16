@@ -1,4 +1,5 @@
 (function initializeContentBrowser(root) {
+  const codes = typeof require === "function" ? require("../shared/codes") : root.diskSnoopCodes;
   function normalizeBrowserPath(value) {
     const raw = String(value || "").replaceAll("/", "\\").replace(/\\+$/, "");
     const segments = raw.split("\\");
@@ -96,7 +97,7 @@
   function decorateContentItems(items, scanSizes = new Map(), measuredSizes = new Map()) {
     return (items || []).map((item) => {
       const key = normalizeBrowserPath(item.path);
-      const isFolder = item.type === "Pasta" || item.kind === "directory";
+      const isFolder = codes.isDirectory(item);
       if (!isFolder) {
         return { ...item, sizeKnown: true, displaySize: Number(item.size || 0) };
       }
@@ -125,7 +126,7 @@
   }
 
   function unknownContentFolders(items) {
-    return (items || []).filter((item) => (item.type === "Pasta" || item.kind === "directory") && !item.sizeKnown);
+    return (items || []).filter((item) => (codes.isDirectory(item)) && !item.sizeKnown);
   }
 
   async function measureUnknownContentFolders(items, measure, onProgress) {

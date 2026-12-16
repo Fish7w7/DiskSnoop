@@ -4,6 +4,7 @@ const path = require("node:path");
 const crypto = require("node:crypto");
 const { isSensitiveWindowsPath } = require("../main/quarantine-safety");
 const candidateSpace = require("../renderer/candidate-space");
+const codes = require("../shared/codes");
 const { classifyFile, classifyFolder, cacheChildLayout, directoryProtection, directoryContentRestriction, entryNames, protectedContext, statIdentity } = require("./cleanup-context");
 
 let paused = false;
@@ -291,10 +292,10 @@ async function scanDir(dirPath, directoryStat, parentNames, inheritedRestriction
     path: dirPath,
     size: 0,
     files: 0,
-    type: "Pasta",
+    type: codes.LEGACY_TYPE.directory,
     modifiedAt: null,
     children: [],
-    risk: isSensitive(dirPath) ? "Sensivel" : "Verificar antes",
+    risk: isSensitive(dirPath) ? codes.LEGACY_RISK.protected : codes.LEGACY_RISK.review,
     identity: statIdentity(directoryStat),
     restriction: inheritedRestriction
   };
@@ -412,8 +413,8 @@ function buildLargeFolderItem(record, index = 0, modifiedAt = null, details = nu
     size: record.size,
     files: record.files,
     modifiedAt: modifiedAt || (record.modifiedAt instanceof Date ? record.modifiedAt.toISOString() : record.modifiedAt || null),
-    risk: sensitive ? "Sensivel" : record.risk,
-    security: sensitive ? "Sensivel" : "Verificar antes",
+    risk: sensitive ? codes.LEGACY_RISK.protected : record.risk,
+    security: sensitive ? codes.LEGACY_RISK.protected : codes.LEGACY_RISK.review,
     kind: "directory",
     identity: record.identity,
     ...(details && { riskLevel: details.riskLevel }),

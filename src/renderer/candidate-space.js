@@ -1,14 +1,9 @@
 (function initializeCandidateSpace(root) {
   const CLEANUP_CONTEXT_VERSION = 3;
-  const riskOrder = { low: 0, review: 1, high: 2, protected: 3 };
-
-  function riskLevel(item) {
-    if (Object.hasOwn(riskOrder, item?.riskLevel)) return item.riskLevel;
-    if (["Sensivel", "Sensível"].some((value) => item?.risk === value || item?.security === value)) {
-      return "protected";
-    }
-    return "review";
-  }
+  // Risk levels come from the shared codes (src/shared/codes.js).
+  const codes = typeof require === "function" ? require("../shared/codes") : root.diskSnoopCodes;
+  const riskOrder = codes.RISK_ORDER;
+  const riskLevel = codes.riskLevel;
 
   function pathKey(value) {
     let raw = String(value || "").replaceAll("/", "\\").toLowerCase();
@@ -51,7 +46,7 @@
   }
 
   function isDirectory(item) {
-    return item.kind === "directory" || (!item.kind && (Array.isArray(item.children) || item.type === "Pasta"));
+    return item.kind === "directory" || (!item.kind && (Array.isArray(item.children) || codes.isDirectory(item)));
   }
 
   function removeCoveredItems(items, covers = () => true) {

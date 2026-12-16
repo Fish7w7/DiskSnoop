@@ -19,6 +19,8 @@ Ferramentas da linha de base de desempenho e compatibilidade criada na 1.15.0 (f
 | `node bench/app-bench.js` | Boot, memória e CPU por processo, render por aba e capturas | 6–10 min |
 | `node bench/legacy-fixtures.js generate` | Roda o scanner real de cada versão (v1.10.0 a v1.14.1) sobre o corpus e grava os snapshots em `tests/fixtures/legacy/scans/` | 1 min |
 | `node bench/legacy-fixtures.js golden` | Abre o app com as fixtures antigas e registra o que ele lê (`tests/fixtures/legacy/golden-<versão>.json`) | 15 s |
+| `node bench/write-cost.js` | Custo das gravações duráveis (F3) contra o método da 1.14.1, por arquivo | 1 min |
+| `node bench/quarantine-normalize.js` | Normalização, migração e gravação dos registros da quarentena (F4) com 100 a 50.000 registros sintéticos | 1–2 min |
 
 Opções comuns: `--app <pasta>` mede outra cópia do código (por exemplo, um `git worktree` da tag `v1.14.1`), `--label <nome>` dá nome aos resultados, `--runs` e `--rounds` mudam o número de repetições.
 

@@ -86,8 +86,12 @@ test("interrupções aleatórias durante gravações seguidas: o arquivo sempre 
   const dir = tempDir(t);
   let lastConfirmed = 0;
   for (let round = 0; round < 8; round += 1) {
-    const child = startNode("durable-child.js", ["loop", dir, "history.json"], null);
-    await new Promise((resolve) => setTimeout(resolve, 150 + Math.floor(Math.random() * 250)));
+    // Killed only after a first confirmed write, at a random point of the
+    // writes that follow (a slow start under load would otherwise kill it
+    // before history.json exists, which proves nothing).
+    const child = startNode("durable-child.js", ["loop", dir, "history.json"], /^W \d+$/);
+    await child.matched;
+    await new Promise((resolve) => setTimeout(resolve, Math.floor(Math.random() * 250)));
     await kill(child);
     const confirmed = child.lines.filter((line) => line.startsWith("W ")).map((line) => Number(line.slice(2)));
     const value = read(dir, "history.json");
@@ -173,7 +177,11 @@ test("gravações e atualizações concorrentes não perdem dados nem corrompem 
   const reader = (async () => {
     while (!readerStop) {
       try {
-        JSON.parse(await fsp.readFile(path.join(dir, "history.json"), "utf8"));
+        // Read synchronously: the file is open only during the read. An async
+        // read keeps it open between open() and close(), and when the thread
+        // pool is busy (whole suite in parallel) that gap covers nearly every
+        // rename attempt, which tests the load, not the store.
+        JSON.parse(fs.readFileSync(path.join(dir, "history.json"), "utf8"));
         reads += 1;
       } catch (error) {
         // A rename in progress can briefly refuse to open the file; it is never
@@ -376,7 +384,11 @@ test("temporário com JSON válido mas estrutura inconsistente não vira o arqui
   assert.equal(action(5), "promoted");
   assert.deepEqual(read(dir, "scan-snapshots.json"), [{ id: "s" }]);
   assert.equal(fs.readdirSync(path.join(dir, "Recovery")).length, 4);
-  for (const missingPaths of [[{ id: "b", originalPath: "C:\\x" }], [{ id: "", originalPath: "C:\\x", quarantinePath: "D:\\q" }]]) {
+  // A record found in the quarantine folder has no original path: still valid.
+  const recoveredDir = tempDir(t);
+  fs.writeFileSync(path.join(recoveredDir, `quarantine.json-${uuid(7)}.tmp`), JSON.stringify([{ id: "recovered-x", originalPath: "", quarantinePath: "D:\\Q\\x", recovered: true }]));
+  assert.equal((await createDurableStore({ dir: recoveredDir }).sweepTemporaryFiles())[0].action, "promoted");
+  for (const missingPaths of [[{ id: "b", originalPath: "C:\\x" }], [{ id: "", originalPath: "C:\\x", quarantinePath: "D:\\q" }], [{ id: "c", quarantinePath: "D:\\q" }]]) {
     const other = tempDir(t);
     fs.writeFileSync(path.join(other, `quarantine.json-${uuid(6)}.tmp`), JSON.stringify(missingPaths));
     const [item] = await createDurableStore({ dir: other }).sweepTemporaryFiles();

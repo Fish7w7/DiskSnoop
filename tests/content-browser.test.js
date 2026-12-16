@@ -171,7 +171,7 @@ test("renderer carrega sob demanda, preserva o overlay em erro e calcula somente
   assert.match(renderer, /compactContentBreadcrumbs\(contentBrowser\.contentBreadcrumbs\(navigation\), 4\)/);
   assert.match(renderer, /contentBrowser\.canGoBackContent\(navigation\) \? "" : "disabled"/);
   assert.match(renderer, /if \(action === "select-content-item"[\s\S]*?selectContentPreviewItem[\s\S]*?return;/);
-  assert.match(renderer, /document\.addEventListener\("dblclick"[\s\S]*?item\.type !== "Pasta"[\s\S]*?canNavigateWithinRoot[\s\S]*?enterContentPreviewDirectory\(item\.path\)/);
+  assert.match(renderer, /document\.addEventListener\("dblclick"[\s\S]*?!codes\.isDirectory\(item\)[\s\S]*?canNavigateWithinRoot[\s\S]*?enterContentPreviewDirectory\(item\.path\)/);
   assert.match(renderer, /if \(action === "content-refresh"[\s\S]*?loadContentPreviewDirectory\(state\.contentPreview\.navigation\.currentPath\)/);
   assert.match(renderer, /if \(action === "close-content-preview"\)[\s\S]*?state\.contentPreview = null/);
   assert.match(renderer, /async function openContentPreview\(item\)[\s\S]*?createContentNavigation\(item\.path\)[\s\S]*?sizeCache: new Map\(\)/);

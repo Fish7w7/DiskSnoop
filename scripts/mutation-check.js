@@ -17,12 +17,12 @@ const WORK = path.join(ROOT, "tmp", "mutation");
 
 const MUTATIONS = [
   // Durable writes (src/main/durable-store.js)
-  { id: "D1", what: "no fsync before replacing the file", file: "src/main/durable-store.js", find: "      await handle.sync();\n", replace: "", tests: ["tests/durable-store.test.js"] },
-  { id: "D2", what: "write straight into the file instead of a temporary", file: "src/main/durable-store.js", find: 'handle = await fs.open(temporary, "wx");', replace: 'handle = await fs.open(filePath(name), "w");', tests: ["tests/durable-store.test.js"] },
+  { id: "D1", what: "no fsync before replacing the file", file: "src/main/durable-store.js", find: "      await handle.sync();\n      await handle.close();\n      handle = null;\n", replace: "      await handle.close();\n      handle = null;\n", tests: ["tests/durable-store.test.js"] },
+  { id: "D2", what: "write straight into the file instead of a temporary", file: "src/main/durable-store.js", find: '      handle = await fs.open(temporary, "wx");', replace: '      handle = await fs.open(filePath(name), "w");', tests: ["tests/durable-store.test.js"] },
   { id: "D3", what: "writes to one file are not serialized", file: "src/main/durable-store.js", find: "const run = previous.catch(() => {}).then(task);", replace: "const run = Promise.resolve().then(task);", tests: ["tests/durable-store.test.js"] },
   { id: "D4", what: "uncommitted quarantine temporaries may be deleted", file: "src/main/durable-store.js", find: 'if (target.toLowerCase() !== "quarantine.json" && targetUsable) {', replace: "if (targetUsable) {", tests: ["tests/durable-store.test.js"] },
   { id: "D5", what: "unreadable files are not copied to Recovery", file: "src/main/durable-store.js", find: "const copy = await preserveCorrupt(name, main.raw);", replace: 'const copy = "";', tests: ["tests/durable-store.test.js"] },
-  { id: "D6", what: "temporaries of other programs are swept", file: "src/main/durable-store.js", find: "if (match && MANAGED_FILES.includes(match[1].toLowerCase()) && !inFlight.has(entry.name.toLowerCase())) {", replace: "if (entry.name.endsWith(\".tmp\")) { const target = (match || [])[1] || \"settings.json\";", tests: ["tests/durable-store.test.js"], extra: [["report.push({ file: entry.name, ...(await classifyTemporary(entry.name, match[1])) });", "report.push({ file: entry.name, ...(await classifyTemporary(entry.name, target)) });"]] },
+  { id: "D6", what: "temporaries of other programs are swept", file: "src/main/durable-store.js", find: "if (match && MANAGED_FILES.includes(match[1].toLowerCase()) && !inFlight.has(entry.name.toLowerCase())) {", replace: "if (entry.name.endsWith(\".tmp\")) { const target = (match || [])[1] || \"settings.json\";", tests: ["tests/durable-store.test.js"], extra: [["report.push({ file: entry.name, ...(await classifyTemporary(entry.name, match[1], examined)) });", "report.push({ file: entry.name, ...(await classifyTemporary(entry.name, target, examined)) });"]] },
   { id: "D7", what: "a missing file is not rebuilt from its complete temporary", file: "src/main/durable-store.js", find: "    if (!current.exists) {\n      // The first write", replace: "    if (false) {\n      // The first write", tests: ["tests/durable-store.test.js"] },
   { id: "D8", what: "a temporary is promoted without checking its structure", file: "src/main/durable-store.js", find: "const structured = (STRUCTURE[key] || (() => false))(temporary.value);", replace: "const structured = true;", tests: ["tests/durable-store.test.js"] },
   { id: "D9", what: "an older temporary replaces a rejected newer one", file: "src/main/durable-store.js", find: "if (!newest || !structured) {", replace: "if (!structured) {", tests: ["tests/durable-store.test.js"] },
@@ -38,7 +38,21 @@ const MUTATIONS = [
   { id: "S2", what: "total counts only the listed paths", file: "src/scanner/scanner.js", find: "state.skippedPaths.size >= MAX_SKIPPED_PATH_DETAILS) return;", replace: "state.skippedPaths.size >= MAX_SKIPPED_PATH_DETAILS) { state.skipped -= 1; return; }", tests: ["tests/scanner-skipped.test.js"] },
   // Protections from 1.14.1
   { id: "P1", what: "IPC accepts any sender", file: "src/main/ipc-guard.js", find: "if (!event || !contents || event.sender !== contents) return false;", replace: "if (!event) return false;", tests: ["tests/security-hardening.test.js"] },
-  { id: "P2", what: "sensitive Windows paths not recognized", file: "src/main/quarantine-safety.js", find: "  return matchesProtectedSegment(normalized, SENSITIVE_WINDOWS_PATH_SEGMENTS)\n", replace: "  return false && matchesProtectedSegment(normalized, SENSITIVE_WINDOWS_PATH_SEGMENTS)\n", tests: ["tests/quarantine-safety.test.js", "tests/safety-integration.test.js"] }
+  { id: "P2", what: "sensitive Windows paths not recognized", file: "src/main/quarantine-safety.js", find: "  return matchesProtectedSegment(normalized, SENSITIVE_WINDOWS_PATH_SEGMENTS)\n", replace: "  return false && matchesProtectedSegment(normalized, SENSITIVE_WINDOWS_PATH_SEGMENTS)\n", tests: ["tests/quarantine-safety.test.js", "tests/safety-integration.test.js"] },
+  // F4: canonical states, migration and reconciliation of the quarantine
+  { id: "Q1", what: "conflicts allowed to be restored", file: "src/shared/codes.js", find: "restore: Object.freeze([\"quarantined\"]),", replace: "restore: Object.freeze([\"quarantined\", \"conflict\"]),", tests: ["tests/quarantine-migration.test.js"] },
+  { id: "Q2", what: "restore does not refuse conflicts by name", file: "src/main/main.js", find: "    if (record.state === codes.QUARANTINE_STATES.CONFLICT) throw new AppError(\"quarantine.conflict\");\n    if (!codes.allows(\"restore\"", replace: "    if (!codes.allows(\"restore\"", tests: ["tests/quarantine-migration.test.js"] },
+  { id: "Q3", what: "disk evidence not checked before accepting an older version's change", file: "src/main/quarantine-records.js", find: "function verifyTransition(record, to, target, matchesIdentity) {\n", replace: "function verifyTransition(record, to, target, matchesIdentity) {\n  if (to) return true;\n", tests: ["tests/quarantine-migration.test.js"] },
+  { id: "Q4", what: "a status changed outside 1.14.1's moves keeps the old, actionable state", file: "src/main/quarantine-records.js", find: "  return { record: markConflict(record, \"status-changed\", record.state) };", replace: "  return { record };", tests: ["tests/quarantine-migration.test.js"] },
+  { id: "Q5", what: "no copy of the old records before the new format", file: "src/main/main.js", find: "if (current.exists && !current.corrupt && hasLegacyContent(current.value)) {", replace: "if (current.exists && !current.corrupt && false) {", tests: ["tests/quarantine-migration.test.js"] },
+  { id: "Q6", what: "the new format is written even if the copy failed", file: "src/main/main.js", find: "      throw new AppError(\"records.legacyBackupFailed\", {}, { cause: error });", replace: "      void error;", tests: ["tests/quarantine-migration.test.js"] },
+  { id: "Q7", what: "invalid entries lose their content", file: "src/main/quarantine-records.js", find: "invalidEntry: entry === undefined ? null : entry", replace: "invalidEntry: null", tests: ["tests/quarantine-migration.test.js"] },
+  { id: "Q8", what: "unknown status read as in quarantine", file: "src/main/quarantine-records.js", find: "  return { record: markConflict(record, \"unknown-status\") };", replace: "  return { record: setState(record, \"quarantined\"), legacy: true };", tests: ["tests/quarantine-migration.test.js"] },
+  { id: "Q9", what: "an item that came back is accepted without its identity", file: "src/main/main.js", find: "if (target.isSymbolicLink() || (record.quarantineIdentity && !matchesIdentity(target, record.quarantineIdentity))) {", replace: "if (false) {", tests: ["tests/quarantine-migration.test.js"] },
+  { id: "Q10", what: "clean up removes conflicts", file: "src/shared/codes.js", find: "keepOnCleanup: Object.freeze([\"quarantined\", \"pending-move\", \"conflict\"])", replace: "keepOnCleanup: Object.freeze([\"quarantined\", \"pending-move\"])", tests: ["tests/quarantine-migration.test.js"] },
+  { id: "Q11", what: "renderer falls back to an actionable state", file: "src/shared/codes.js", find: "return stateFromStatus(record?.status) || QUARANTINE_STATES.CONFLICT;", replace: "return stateFromStatus(record?.status) || QUARANTINE_STATES.QUARANTINED;", tests: ["tests/quarantine-migration.test.js"] },
+  { id: "Q12", what: "the error code is shown instead of the text", file: "src/main/app-error.js", find: "error: localize(error.code, error.params, language) };", replace: "error: error.code };", tests: ["tests/quarantine-migration.test.js"] },
+  { id: "Q13", what: "move failures lose their explanation in English", file: "src/shared/codes.js", find: "    \"cloud.syncedItem\": \"sync-protected\",\n", replace: "", tests: ["tests/candidate-batch-actions.test.js"] }
 ];
 
 function copy(from, to) {
@@ -54,6 +68,25 @@ function applyEdit(text, find, replace, label) {
   throw new Error(`${label}: text not found (update the mutation list)`);
 }
 
+function testCopy(dir, tests) {
+  return spawnSync(process.execPath, ["--test", "--test-reporter=tap", "--test-timeout=120000", ...tests], { cwd: dir, encoding: "utf8", windowsHide: true, timeout: 600000 });
+}
+
+// The same tests on an unchanged copy must pass first: otherwise a mutation
+// would count as caught because of the copy, not because of a test.
+function checkBaseline(selected) {
+  const dir = path.join(WORK, "baseline");
+  fs.rmSync(dir, { recursive: true, force: true });
+  for (const item of ["src", "tests", "bench/lib", "package.json"]) copy(item, dir);
+  const tests = [...new Set(selected.flatMap((mutation) => mutation.tests))];
+  const result = testCopy(dir, tests);
+  fs.rmSync(dir, { recursive: true, force: true });
+  if (result.status !== 0) {
+    console.error(`The tests fail without any mutation in the copy; fix that first.\n${result.stdout.split("\n").filter((line) => /^not ok|^# fail|Error/.test(line)).slice(0, 20).join("\n")}`);
+    process.exit(1);
+  }
+}
+
 function run(mutation) {
   const dir = path.join(WORK, mutation.id);
   fs.rmSync(dir, { recursive: true, force: true });
@@ -63,22 +96,26 @@ function run(mutation) {
   text = applyEdit(text, mutation.find, mutation.replace, mutation.id);
   for (const [find, replace] of mutation.extra || []) text = applyEdit(text, find, replace, mutation.id);
   fs.writeFileSync(target, text);
-  const result = spawnSync(process.execPath, ["--test", "--test-timeout=120000", ...mutation.tests], { cwd: dir, encoding: "utf8", windowsHide: true, timeout: 600000 });
+  const result = testCopy(dir, mutation.tests);
   fs.rmSync(dir, { recursive: true, force: true });
   // A run that had to be stopped is reported apart: the mutation was not
   // caught by a failing test, the tests hung.
-  if (result.error?.code === "ETIMEDOUT" || result.signal) return "timeout";
-  return result.status !== 0 ? "killed" : "survived";
+  if (result.error?.code === "ETIMEDOUT" || result.signal) return { outcome: "timeout" };
+  if (result.status === 0) return { outcome: "survived" };
+  // The first test that failed, as evidence that a test caught it.
+  const failed = (result.stdout || "").split(/\r?\n/).map((line) => line.match(/^\s*not ok \d+ - (.+)$/)?.[1]).filter(Boolean);
+  return { outcome: "killed", by: failed.find((name) => !/\.test\.js$/.test(name)) || failed[0] || "" };
 }
 
 function main(ids) {
   const selected = ids.length ? MUTATIONS.filter((item) => ids.includes(item.id)) : MUTATIONS;
+  checkBaseline(selected);
   let survived = 0;
   for (const mutation of selected) {
     const started = Date.now();
-    const outcome = run(mutation);
+    const { outcome, by } = run(mutation);
     if (outcome !== "killed") survived += 1;
-    console.log(`${{ killed: "killed  ", survived: "SURVIVED", timeout: "TIMEOUT " }[outcome]} ${mutation.id} ${mutation.what} (${((Date.now() - started) / 1000).toFixed(1)} s)`);
+    console.log(`${{ killed: "killed  ", survived: "SURVIVED", timeout: "TIMEOUT " }[outcome]} ${mutation.id} ${mutation.what} (${((Date.now() - started) / 1000).toFixed(1)} s)${by ? `\n         by: ${by}` : ""}`);
   }
   fs.rmSync(WORK, { recursive: true, force: true });
   console.log(`${selected.length - survived}/${selected.length} mutations caught by the tests.`);

@@ -1,4 +1,5 @@
 const path = require("node:path");
+const { AppError } = require("./app-error");
 const { riskLevel } = require("../renderer/candidate-space");
 
 const PROTECTED_APP_DATA_PATH_SEGMENTS = Object.freeze([
@@ -78,9 +79,9 @@ function canMoveToQuarantineByPolicy(item) {
 }
 
 function assertPermanentDeletionAllowed(record) {
-  if (!record?.originalPath) throw new Error("A origem deste item não foi confirmada. Abra a quarentena e revise manualmente.");
+  if (!record?.originalPath) throw new AppError("quarantine.originUnconfirmed");
   if (record?.originalPath && isSensitiveWindowsPath(record.originalPath)) {
-    throw new Error("Este item veio de uma area protegida do Windows ou de um app instalado. O DiskSnoop nao permite a exclusao permanente; restaure ou revise manualmente.");
+    throw new AppError("quarantine.protectedOrigin");
   }
 }
 
@@ -105,29 +106,29 @@ function assertNotInternalPath(sourcePath, roots = {}) {
 
   for (const protectedRoot of protectedRoots) {
     if (sameOrInsidePath(sourcePath, protectedRoot) || sameOrInsidePath(protectedRoot, sourcePath)) {
-      throw new Error("Este item fica dentro dos dados internos ou da quarentena do DiskSnoop. Por seguranca, revise manualmente.");
+      throw new AppError("quarantine.internalPath");
     }
   }
 }
 
 function assertTrustedQuarantineRecord(record, trustedRoots = []) {
-  if (!record?.quarantinePath) throw new Error("Registro de quarentena sem caminho interno.");
+  if (!record?.quarantinePath) throw new AppError("quarantine.missingPath");
   const parent = path.dirname(record.quarantinePath);
   const trusted = trustedRoots.filter(Boolean).some((root) => sameOrInsidePath(parent, root) && sameOrInsidePath(root, parent));
   if (!trusted) {
-    throw new Error("O registro da quarentena aponta para fora de uma raiz reconhecida. Abra a pasta e revise manualmente.");
+    throw new AppError("quarantine.outsideRoot");
   }
 }
 
 function assertCanCrossVolumeMove(stat) {
   if (stat.isSymbolicLink()) {
-    throw new Error("Links simbolicos, junctions e pontos de reparse nao sao movidos para quarentena.");
+    throw new AppError("quarantine.link");
   }
   if (stat.isDirectory()) {
-    throw new Error("Mover pastas entre discos exigiria copiar e remover a origem. Na versao 1.0, o DiskSnoop bloqueia isso por seguranca. Escolha uma quarentena no mesmo disco ou revise manualmente.");
+    throw new AppError("quarantine.crossVolumeFolder");
   }
   if (!stat.isFile()) {
-    throw new Error("Este tipo de item nao pode ser movido entre discos com seguranca.");
+    throw new AppError("quarantine.crossVolumeType");
   }
 }
 

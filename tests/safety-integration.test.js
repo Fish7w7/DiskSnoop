@@ -2,10 +2,6 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs/promises");
 const path = require("node:path");
-const vm = require("node:vm");
-const { createRequire } = require("node:module");
-const { pathToFileURL } = require("node:url");
-
 const {
   assertPermanentDeletionAllowed,
   canMoveToQuarantineByPolicy,
@@ -86,7 +82,9 @@ async function createFixture(t) {
   const parent = path.join(__dirname, "..", "tmp");
   await fs.mkdir(parent, { recursive: true });
   const root = await fs.mkdtemp(path.join(parent, "cleanup-safety-"));
-  t.after(() => fs.rm(root, { recursive: true, force: true }));
+  // Retries: on Windows another process (indexer, antivirus) can hold a
+  // handle for a moment and make the removal fail with ENOTEMPTY or EPERM.
+  t.after(() => fs.rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }));
   return root;
 }
 
@@ -185,60 +183,7 @@ test("revalida dependências, distribuições gerenciadas e perfis mantendo o ca
   await assert.doesNotReject(validateLiveSource(scannedCache));
 });
 
-const rendererUrl = pathToFileURL(path.resolve(__dirname, "../src/renderer/index.html")).href;
-
-function loadQuarantineHandlers(userData, apps, { confirm = async () => ({ response: 0 }), fsOverrides, syncDetection = { roots: [], reliable: true, errors: [] }, shell = { openPath: async () => "", showItemInFolder() {} }, https, fork, version = "test", mainFile = path.resolve(__dirname, "../src/main/main.js") } = {}) {
-  const requireFromMain = createRequire(mainFile);
-  const handlers = new Map();
-  const nativeWindow = { isDestroyed: () => false, webContents: { send() {} } };
-  const electron = {
-    app: {
-      commandLine: { appendSwitch() {} },
-      setName() {},
-      setAppUserModelId() {},
-      whenReady: () => ({ then() {} }),
-      on() {},
-      requestSingleInstanceLock: () => true,
-      getPath: () => userData,
-      getVersion: () => version
-    },
-    ipcMain: { handle: (name, handler) => handlers.set(name, handler), on() {} },
-    dialog: { showMessageBox: confirm },
-    shell,
-    nativeImage: { createFromPath() {} }
-  };
-  const context = {
-    __dirname: path.dirname(mainFile),
-    Buffer,
-    URL,
-    process,
-    setTimeout,
-    clearTimeout,
-    nativeWindow,
-    require(id) {
-      if (id === "electron") return electron;
-      if ((id === "node:https" || id === "https") && https) return https;
-      if (id === "node:child_process" && fork) return { ...requireFromMain(id), fork };
-      if (id === "./installed-apps") {
-        return { createInstalledAppsInventory: () => ({ load: async () => ({ apps, appxReliable: true }) }) };
-      }
-      if (id === "node:fs/promises" && fsOverrides) return { ...fs, ...fsOverrides };
-      if (id === "./sync-roots") {
-        const syncRoots = requireFromMain(id);
-        // A function lets a test control when detection answers.
-        const detect = async () => (typeof syncDetection === "function" ? syncDetection() : syncDetection);
-        return { ...syncRoots, createSyncRootDetector: () => ({ detect, current: () => (typeof syncDetection === "function" ? { roots: [], reliable: false, errors: [] } : syncDetection) }) };
-      }
-      return requireFromMain(id);
-    }
-  };
-  return fs.readFile(mainFile, "utf8").then((source) => {
-    vm.runInNewContext(source, context, { filename: mainFile });
-    vm.runInContext("mainWindow = nativeWindow", context);
-    const trusted = { sender: nativeWindow.webContents, senderFrame: { url: rendererUrl, parent: null } };
-    return (channel, value, event = trusted) => handlers.get(channel.includes(":") ? channel : `quarantine:${channel}`)(event, value);
-  });
-}
+const { loadQuarantineHandlers } = require("./helpers/quarantine-harness");
 
 test("IPC usa scan atual e dados verificados, serializa duplicatas e restaura sem sobrescrever", async (t) => {
   const root = await createFixture(t);
@@ -472,13 +417,16 @@ test("quarentena bloqueia pastas sincronizadas e detecção incompleta, mas a re
 
   const unreliable = await invoke("move", request);
   assert.equal(unreliable.ok, false);
-  assert.match(unreliable.error, /sincronizadas com a nuvem/);
+  // Structured error: stable code, text in the chosen language (en-US here).
+  assert.equal(unreliable.code, "cloud.detectionUnavailable");
+  assert.match(unreliable.error, /synced with the cloud/);
   assert.equal(await fs.readFile(paths["report.txt"], "utf8"), "synthetic");
 
   Object.assign(detection, { reliable: true, errors: [], roots: [{ path: documents, source: "syncRootManager:Test" }] });
   const inside = await invoke("move", request);
   assert.equal(inside.ok, false);
-  assert.match(inside.error, /pasta sincronizada/);
+  assert.equal(inside.code, "cloud.syncedItem");
+  assert.match(inside.error, /cloud-synced folder/);
   assert.equal(await fs.readFile(paths["report.txt"], "utf8"), "synthetic");
 
   detection.roots = [];

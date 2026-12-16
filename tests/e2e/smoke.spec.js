@@ -159,6 +159,15 @@ test("scan real, as dez abas em pt-BR e en-US, e quarentena de ida e volta", asy
     expect(session.problems).toEqual([]);
     await session.app.close();
 
+    // A record another version changed in a way 1.14.1 never does: it must
+    // show as "needs review", with restore and delete blocked, and the error
+    // the interface gets carries a code that is never shown.
+    const recordsFile = path.join(profile.userData, "quarantine.json");
+    const conflictPath = path.join(path.dirname(moved.quarantinePath), "f4-conflict.txt");
+    fs.writeFileSync(conflictPath, "kept");
+    const conflict = { id: "f4-conflict", v: 2, name: "f4-conflict.txt", originalPath: path.join(fixture.root, "Documentos", "f4-conflict.txt"), quarantinePath: conflictPath, quarantineRoot: moved.quarantineRoot, size: 4, movedAt: new Date().toISOString(), type: "Arquivos grandes", kind: "file", state: "quarantined", statusAtWrite: "Em quarentena", status: "Status editado manualmente", scanId: scan.id };
+    fs.writeFileSync(recordsFile, JSON.stringify([...JSON.parse(fs.readFileSync(recordsFile, "utf8")), conflict]));
+
     // Same report in English, restored from the previous session.
     e2e.harness.seedFiles(profile.userData, { "settings.json": e2e.settings({ language: "en-US", includedPaths: [fixture.root] }) });
     session = await e2e.start(profile);
@@ -171,6 +180,30 @@ test("scan real, as dez abas em pt-BR e en-US, e quarentena de ida e volta", asy
     // The version shown comes from package.json, through the main process.
     expect(new URL(session.page.url()).searchParams.get("appVersion")).toBe(e2e.VERSION);
     await expect(session.page.locator(".sidebar-info")).toContainText(`v${e2e.VERSION}`);
+
+    await e2e.openTab(session.page, "quarantine");
+    await session.page.click('[data-action="select-quarantine"][data-id="f4-conflict"]');
+    await expect(session.page.locator('[data-action="select-quarantine"][data-id="f4-conflict"]')).toContainText("Needs review");
+    await expect(session.page.locator(".action-panel")).toContainText("Restoring and deleting are blocked");
+    await expect(session.page.locator('[data-action="restore-quarantine"][data-id="f4-conflict"]')).toBeDisabled();
+    await expect(session.page.locator('[data-action="delete-quarantine"][data-id="f4-conflict"]')).toBeDisabled();
+    const shown = await session.page.evaluate(() => document.body.innerText);
+    for (const internal of ["quarantine.conflict", "status-changed", "awaiting-verification", "error.quarantine", "pending-move"]) expect(shown).not.toContain(internal);
+    const blocked = await session.page.evaluate(async () => {
+      try {
+        await window.diskScope.restoreQuarantine("f4-conflict");
+        return null;
+      } catch (error) {
+        return { code: error.code, message: error.message };
+      }
+    });
+    expect(blocked.code).toBe("quarantine.conflict");
+    expect(blocked.message).toMatch(/restoring and deleting are blocked/i);
+    expect(blocked.message).not.toContain("quarantine.conflict");
+    expect(fs.readFileSync(conflictPath, "utf8")).toBe("kept");
+    const stored = JSON.parse(fs.readFileSync(recordsFile, "utf8")).find((record) => record.id === "f4-conflict");
+    expect(stored.status).toBe("Status editado manualmente");
+    expect(stored.state).toBe("conflict");
     expect(session.problems).toEqual([]);
   } finally {
     await session.app.close().catch(() => {});

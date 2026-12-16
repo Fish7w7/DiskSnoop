@@ -5,6 +5,8 @@ const contentBrowser = window.diskSnoopContentBrowser;
 const candidateAiAnalysis = window.diskSnoopCandidateAiAnalysis;
 const candidateBatchActions = window.diskSnoopCandidateBatchActions;
 const candidateSpace = window.diskSnoopCandidateSpace;
+const codes = window.diskSnoopCodes;
+const QSTATE = codes.QUARANTINE_STATES;
 if (!api) {
   const bootStatus = document.querySelector("[data-boot-status]");
   if (bootStatus) {
@@ -657,7 +659,7 @@ function isMissingPathError(error) {
 
 function friendlyMoveError(error, item) {
   const message = cleanIpcError(error);
-  const kind = candidateBatchActions.moveFailureKind(message);
+  const kind = candidateBatchActions.moveFailureKind(message, error?.code);
   const name = item?.name || t("quarantine.thisItem");
   if (kind === "in-use") {
     return {
@@ -878,7 +880,7 @@ function syncHiddenPathsFromQuarantine(records = state.quarantine) {
   for (const record of records || []) {
     const originalPath = normalizeItemPath(record.originalPath);
     if (!originalPath) continue;
-    if (record.status === "Restaurado") restoredOriginals.add(originalPath);
+    if (codes.quarantineState(record) === QSTATE.RESTORED) restoredOriginals.add(originalPath);
     else blockedOriginals.add(originalPath);
   }
   for (const restoredPath of restoredOriginals) {
@@ -1249,7 +1251,7 @@ function contentPreviewOverlay() {
               ${preview.loading
                 ? `<tr><td colspan="4" class="empty-soft">${escapeHtml(t("content.loading"))}</td></tr>`
                 : items.map((item) => {
-                  const isFolder = item.type === "Pasta";
+                  const isFolder = codes.isDirectory(item);
                   const itemKey = contentBrowser.normalizeBrowserPath(item.path);
                   const calculating = preview.calculatingPaths.has(itemKey);
                   const measurementError = preview.measurementErrors.get(itemKey);
@@ -1370,7 +1372,7 @@ async function calculateContentItemSize(targetPath) {
   const preview = state.contentPreview;
   const itemKey = contentBrowser.normalizeBrowserPath(targetPath);
   const item = preview?.items.find((entry) => contentBrowser.normalizeBrowserPath(entry.path) === itemKey);
-  if (!preview || !item || item.type !== "Pasta" || item.sizeKnown || preview.calculatingPaths.has(itemKey) || preview.bulkCalculation.running) return;
+  if (!preview || !item || !codes.isDirectory(item) || item.sizeKnown || preview.calculatingPaths.has(itemKey) || preview.bulkCalculation.running) return;
   preview.calculatingPaths.add(itemKey);
   preview.measurementErrors.delete(itemKey);
   preview.error = "";
@@ -2124,7 +2126,7 @@ function childrenSummary(item) {
       <h4>Conteúdo principal</h4>
       ${children.map((child) => `
         <div class="content-summary-row">
-          <span>${icon(child.type === "Pasta" ? "folder" : "file")}${escapeHtml(child.name)}</span>
+          <span>${icon(codes.isDirectory(child) ? "folder" : "file")}${escapeHtml(child.name)}</span>
           <strong>${compactBytes(child.size)}</strong>
         </div>
       `).join("")}
@@ -2966,7 +2968,7 @@ function canMoveToQuarantine(item) {
   const looksLikeAppLeftover = lower.includes("\\appdata\\")
     || lower.includes("\\programdata\\")
     || lower.includes("\\program files\\");
-  if (looksLikeAppLeftover && item.type === "Pasta") {
+  if (looksLikeAppLeftover && codes.isDirectory(item)) {
     const [status] = leftoverStatus(item);
     if (status !== "Possível sobra") return false;
   }
@@ -3134,19 +3136,27 @@ function duplicateReviewSummary(group) {
 }
 
 function totalQuarantined() {
-  return (state.quarantine || []).filter((item) => item.status === "Em quarentena").reduce((sum, item) => sum + item.size, 0);
+  return (state.quarantine || []).filter((item) => codes.quarantineState(item) === QSTATE.QUARANTINED).reduce((sum, item) => sum + item.size, 0);
 }
 
 function isQuarantineFinalized(item) {
-  return ["Excluido permanentemente", "Excluído permanentemente", "Restaurado"].includes(item?.status);
+  return [QSTATE.DELETED, QSTATE.RESTORED].includes(codes.quarantineState(item));
 }
 
 function isQuarantineProblem(item) {
-  return item?.status === "Arquivo ausente";
+  return codes.quarantineState(item) === QSTATE.MISSING;
 }
 
+// The records cleanup keeps: items in the quarantine, pending moves, and
+// records awaiting review (conflicts), which may still hold the user's files
+// and must stay in sight, in the default filter.
 function isOpenQuarantineRecord(item) {
-  return ["Em quarentena", "Movimentação pendente"].includes(item?.status);
+  return codes.allows("keepOnCleanup", codes.quarantineState(item));
+}
+
+function quarantineStateLabel(item) {
+  const current = codes.quarantineState(item);
+  return current === QSTATE.PENDING_MOVE ? t("cleanup.pendingMove") : t(`quarantine.state.${current}`);
 }
 
 function selectedQuarantine() {
@@ -3154,11 +3164,9 @@ function selectedQuarantine() {
   return items.find((item) => item.id === state.selectedQuarantineId) || items[0] || null;
 }
 
-function quarantineStatusBadge(status = "Em quarentena") {
-  if (status === "Em quarentena") return badge(status, "low");
-  if (status === "Arquivo ausente") return badge(status, "high");
-  if (status === "Movimentação pendente") return badge(t("cleanup.pendingMove"), "warn");
-  return badge(status, "medium");
+function quarantineStatusBadge(item) {
+  const tone = { [QSTATE.QUARANTINED]: "low", [QSTATE.MISSING]: "high", [QSTATE.PENDING_MOVE]: "warn", [QSTATE.CONFLICT]: "warn" }[codes.quarantineState(item)] || "medium";
+  return badge(quarantineStateLabel(item), tone);
 }
 
 function quarantineItemIcon(item) {
@@ -3451,9 +3459,9 @@ function quarantineTab() {
   const visibleItems = filteredQuarantine();
   const selected = selectedQuarantine();
   if (selected && state.selectedQuarantineId !== selected.id) state.selectedQuarantineId = selected.id;
-  const canRestoreSelected = selected?.status === "Em quarentena" && Boolean(selected.originalPath);
+  const canRestoreSelected = codes.allows("restore", codes.quarantineState(selected)) && Boolean(selected.originalPath);
   const protectedOriginal = Boolean(selected?.originalPath && isProtectedUiPath(selected.originalPath));
-  const canDeleteSelected = selected?.status === "Em quarentena" && Boolean(selected.originalPath) && !protectedOriginal;
+  const canDeleteSelected = codes.allows("deletePermanent", codes.quarantineState(selected)) && Boolean(selected.originalPath) && !protectedOriginal;
   const emptyMessage = state.quarantineFilter === "Ativos"
     ? "Nenhum item ativo na quarentena. Registros antigos ficam em Ausentes ou Finalizados."
     : "Nenhum item neste filtro.";
@@ -3491,7 +3499,7 @@ function quarantineTab() {
                 <td>${escapeHtml(shortOrigin(item.originalPath))}</td>
                 <td>${compactBytes(item.size)}</td>
                 <td>${relativeDate(item.movedAt)}</td>
-                <td>${quarantineStatusBadge(item.status)}</td>
+                <td>${quarantineStatusBadge(item)}</td>
               </tr>
             `).join("") || `<tr><td colspan="6" class="empty-state-cell">${emptyPanel("folder", emptyMessage)}</td></tr>`}
           </tbody>
@@ -3503,15 +3511,16 @@ function quarantineTab() {
           <p>Item selecionado: <strong>${escapeHtml(selected.name)}</strong></p>
           <p>Origem: ${escapeHtml(selected.originalPath || "Origem não registrada")}</p>
           <p>Quarentena: ${escapeHtml(selected.quarantinePath || "-")}</p>
-          <p>Status: ${escapeHtml(selected.status === "Movimentação pendente" ? t("cleanup.pendingMove") : selected.status || "Em quarentena")}</p>
+          <p>Status: ${escapeHtml(quarantineStateLabel(selected))}</p>
           ${protectedOriginal ? reviewCallout("Origem protegida", "Este item veio de dados ativos do Windows ou de um aplicativo instalado. A exclusão permanente foi bloqueada; restaure o item ou abra a quarentena para revisão manual.", "shield", "warning") : ""}
           ${selected.recovered ? reviewCallout("Origem não registrada", t("cleanup.unverifiedOrigin"), "shield", "warning") : ""}
-          ${selected.status === "Movimentação pendente" ? reviewCallout(t("cleanup.pendingMove"), t("cleanup.pendingMoveHelp"), "shield", "warning") : ""}
+          ${codes.quarantineState(selected) === QSTATE.PENDING_MOVE ? reviewCallout(t("cleanup.pendingMove"), t("cleanup.pendingMoveHelp"), "shield", "warning") : ""}
+          ${codes.quarantineState(selected) === QSTATE.CONFLICT ? reviewCallout(t("quarantine.state.conflict"), t("quarantine.conflictHelp"), "shield", "warning") : ""}
           <div class="detail-actions">
-            <button class="secondary" data-action="open-quarantine-item" data-path="${escapeHtml(selected.quarantinePath || "")}" ${!isOpenQuarantineRecord(selected) ? "disabled" : ""}>${icon("folder")}Abrir na quarentena</button>
+            <button class="secondary" data-action="open-quarantine-item" data-path="${escapeHtml(selected.quarantinePath || "")}" ${isOpenQuarantineRecord(selected) ? "" : "disabled"}>${icon("folder")}Abrir na quarentena</button>
             <button class="outline-primary" data-action="restore-quarantine" data-id="${escapeHtml(selected.id)}" ${canRestoreSelected ? "" : "disabled"}>${icon("reset")}Restaurar</button>
             <button class="outline-danger" data-action="delete-quarantine" data-id="${escapeHtml(selected.id)}" ${canDeleteSelected ? "" : "disabled"}>${icon("trash")}Excluir permanentemente</button>
-            <button class="secondary" data-action="forget-missing-quarantine" data-id="${escapeHtml(selected.id)}" ${selected.status === "Arquivo ausente" ? "" : "disabled"}>${icon("ban")}Remover registro ausente</button>
+            <button class="secondary" data-action="forget-missing-quarantine" data-id="${escapeHtml(selected.id)}" ${codes.allows("forgetRecord", codes.quarantineState(selected)) ? "" : "disabled"}>${icon("ban")}Remover registro ausente</button>
           </div>
         ` : `<p class="muted">Selecione um item em quarentena.</p>`}
       </section>
@@ -3884,7 +3893,7 @@ function updatesTabV1() {
 function settingsTab() {
   const ignoredCount = state.settings.ignoredPaths?.length || 0;
   const includedCount = state.settings.includedPaths?.length || 0;
-  const activeQuarantine = state.quarantine.filter((item) => item.status === "Em quarentena");
+  const activeQuarantine = state.quarantine.filter((item) => codes.quarantineState(item) === QSTATE.QUARANTINED);
   const hasCachedScan = hasValidCachedScan();
   const historyCount = state.history.length;
   const loadedScanCount = state.scanResult ? 1 : 0;
@@ -5792,7 +5801,7 @@ document.addEventListener("dblclick", async (event) => {
   const preview = state.contentPreview;
   const itemKey = contentBrowser.normalizeBrowserPath(row.dataset.path);
   const item = preview.items.find((entry) => contentBrowser.normalizeBrowserPath(entry.path) === itemKey);
-  if (!item || item.type !== "Pasta" || !contentBrowser.canNavigateWithinRoot(preview.navigation.rootPath, item.path)) return;
+  if (!item || !codes.isDirectory(item) || !contentBrowser.canNavigateWithinRoot(preview.navigation.rootPath, item.path)) return;
   event.preventDefault();
   event.stopPropagation();
   await enterContentPreviewDirectory(item.path);

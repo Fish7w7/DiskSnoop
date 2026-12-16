@@ -1,0 +1,269 @@
+{
+  "kind": "f4",
+  "environment": {
+    "date": "2026-12-14T23:24:25.783Z",
+    "os": "Windows_NT 10.0.26300",
+    "cpu": "Intel(R) Core(TM) i3-10100F CPU @ 3.60GHz",
+    "logicalCpus": 8,
+    "totalMemoryGB": 15.9,
+    "node": "v24.21.0",
+    "electron": "43.1.1"
+  },
+  "normalize": {
+    "tool": "node bench/quarantine-normalize.js",
+    "dir": "tmp/bench/quarantine-normalize (HDD D:)",
+    "unit": "ms",
+    "rows": [
+      {
+        "size": 100,
+        "legacyBytes": 47798,
+        "storedBytes": 57733,
+        "parse": {
+          "median": 0.11,
+          "p90": 0.13,
+          "min": 0.11,
+          "max": 0.13,
+          "n": 15
+        },
+        "normalize": {
+          "median": 0.26,
+          "p90": 0.44,
+          "min": 0.23,
+          "max": 0.59,
+          "n": 15
+        },
+        "toStored": {
+          "median": 0.09,
+          "p90": 0.18,
+          "min": 0.07,
+          "max": 0.18,
+          "n": 15
+        },
+        "parse2": {
+          "median": 0.14,
+          "p90": 0.15,
+          "min": 0.14,
+          "max": 0.36,
+          "n": 15
+        },
+        "steady": {
+          "median": 0.43,
+          "p90": 0.86,
+          "min": 0.37,
+          "max": 0.96,
+          "n": 15
+        },
+        "migrate": {
+          "median": 74.81,
+          "p90": 113.06,
+          "min": 66.65,
+          "max": 153.18,
+          "n": 15
+        },
+        "write": {
+          "median": 26.35,
+          "p90": 40.21,
+          "min": 17.91,
+          "max": 61.34,
+          "n": 15
+        }
+      },
+      {
+        "size": 1000,
+        "legacyBytes": 482175,
+        "storedBytes": 581546,
+        "parse": {
+          "median": 1.2,
+          "p90": 1.42,
+          "min": 1.12,
+          "max": 1.82,
+          "n": 15
+        },
+        "normalize": {
+          "median": 2.62,
+          "p90": 5.88,
+          "min": 2.29,
+          "max": 6.6,
+          "n": 15
+        },
+        "toStored": {
+          "median": 0.74,
+          "p90": 0.8,
+          "min": 0.7,
+          "max": 1.05,
+          "n": 15
+        },
+        "parse2": {
+          "median": 1.41,
+          "p90": 1.5,
+          "min": 1.36,
+          "max": 1.71,
+          "n": 15
+        },
+        "steady": {
+          "median": 3.92,
+          "p90": 4.36,
+          "min": 3.36,
+          "max": 4.38,
+          "n": 15
+        },
+        "migrate": {
+          "median": 98.23,
+          "p90": 140.92,
+          "min": 75.31,
+          "max": 157.92,
+          "n": 15
+        },
+        "write": {
+          "median": 37.74,
+          "p90": 58.49,
+          "min": 31.4,
+          "max": 539.12,
+          "n": 15
+        }
+      },
+      {
+        "size": 10000,
+        "legacyBytes": 4851852,
+        "storedBytes": 5845487,
+        "parse": {
+          "median": 12.53,
+          "p90": 14.76,
+          "min": 11.44,
+          "max": 14.76,
+          "n": 5
+        },
+        "normalize": {
+          "median": 24.17,
+          "p90": 25.17,
+          "min": 23.69,
+          "max": 25.17,
+          "n": 5
+        },
+        "toStored": {
+          "median": 7.03,
+          "p90": 7.13,
+          "min": 6.92,
+          "max": 7.13,
+          "n": 5
+        },
+        "parse2": {
+          "median": 13.79,
+          "p90": 14.51,
+          "min": 13.62,
+          "max": 14.51,
+          "n": 5
+        },
+        "steady": {
+          "median": 38.51,
+          "p90": 39.88,
+          "min": 35.71,
+          "max": 39.88,
+          "n": 5
+        },
+        "migrate": {
+          "median": 244.31,
+          "p90": 272.66,
+          "min": 217.04,
+          "max": 272.66,
+          "n": 5
+        },
+        "write": {
+          "median": 135.37,
+          "p90": 179.29,
+          "min": 117.57,
+          "max": 179.29,
+          "n": 5
+        }
+      },
+      {
+        "size": 50000,
+        "legacyBytes": 24392899,
+        "storedBytes": 29361086,
+        "parse": {
+          "median": 58.8,
+          "p90": 62.66,
+          "min": 57.7,
+          "max": 62.66,
+          "n": 5
+        },
+        "normalize": {
+          "median": 131.19,
+          "p90": 148.91,
+          "min": 126.94,
+          "max": 148.91,
+          "n": 5
+        },
+        "toStored": {
+          "median": 34.32,
+          "p90": 42.52,
+          "min": 34.1,
+          "max": 42.52,
+          "n": 5
+        },
+        "parse2": {
+          "median": 71.23,
+          "p90": 72.95,
+          "min": 69.31,
+          "max": 72.95,
+          "n": 5
+        },
+        "steady": {
+          "median": 206.51,
+          "p90": 217.44,
+          "min": 197.14,
+          "max": 217.44,
+          "n": 5
+        },
+        "migrate": {
+          "median": 855.75,
+          "p90": 1089.52,
+          "min": 798.06,
+          "max": 1089.52,
+          "n": 5
+        },
+        "write": {
+          "median": 491.36,
+          "p90": 604.57,
+          "min": 467.27,
+          "max": 604.57,
+          "n": 5
+        }
+      }
+    ]
+  },
+  "superseded": [
+    {
+      "what": "first run, before sameStored compared records key by key (it serialized each record twice on every read)",
+      "steadyMedianMs": {
+        "100": 0.6,
+        "1000": 5,
+        "10000": 52.2,
+        "50000": 277.3
+      },
+      "reason": "code changed after this run; the table uses the run after the change"
+    }
+  ],
+  "discarded": [
+    {
+      "what": "first run of the 13 F4 mutations",
+      "reason": "the copy of the tests in tmp/mutation could not extract the tag v1.14.1 (git archive ran with paths relative to the copy), so 6 tests failed with no mutation; any mutation would count as caught. Fixed in tests/helpers/legacy-release.js; mutation-check.js now refuses to run when the unchanged copy fails."
+    },
+    {
+      "what": "npm test with 3 failures (1st full run of F4)",
+      "reason": "1 real failure fixed (ui-overlay regex still expected moveFailureKind(message)); 1 failure of the durable-store concurrency test (EPERM after ~3.3 s of retries) under parallel load; 1 failure of 'movimentação entre volumes interrompida' (record 1 kept as pending: the conservative outcome, both copies intact). Not reproduced in 8 parallel runs under load nor in 4 later full runs; quarantine-recovery.js unchanged since F3."
+    },
+    {
+      "what": "baseline of mutations D1, D2, D6",
+      "reason": "same concurrency test failed again under load: its reader held the file open across async gaps. Reader made synchronous; passed 4 times in parallel with the quarantine suite"
+    },
+    {
+      "what": "npm test with 1 failure",
+      "reason": "removal of a test folder failed with ENOTEMPTY (Windows handle held for a moment) after the assertions passed; cleanup now retries"
+    }
+  ],
+  "mutations": {
+    "F4": "13/13 (Q1-Q13), each caught by a named failing test, no timeout; baseline passes",
+    "F3 rechecked": "D1, D2, D6 had stale text after F3/F4 changes; updated and caught again"
+  }
+}

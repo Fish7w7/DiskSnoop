@@ -41,6 +41,9 @@ const {
   verifyDownloadedFile
 } = require("./update-integrity");
 const candidateSpace = require("../renderer/candidate-space");
+const codes = require("../shared/codes");
+const { AppError, ipcFailure, localizedError } = require("./app-error");
+const { hasLegacyContent, markConflict, normalizeList, setState, toStored, verifyTransition } = require("./quarantine-records");
 const { protectedContext, statIdentity } = require("../scanner/cleanup-context");
 const {
   OBJECT_FIELDS,
@@ -103,9 +106,21 @@ const isTrustedSender = createSenderValidator({
   rendererPath: paths.renderer,
   getWebContents: () => (mainWindow && !mainWindow.isDestroyed() ? mainWindow.webContents : null)
 });
-const ipcMain = guardIpcMain(electronIpcMain, isTrustedSender, {
+const guardedIpcMain = guardIpcMain(electronIpcMain, isTrustedSender, {
   onRejected: (channel) => console.warn(`DiskSnoop rejected IPC from an untrusted sender: ${channel}`)
 });
+// A handler that throws an AppError reaches the renderer with the text in the
+// user's language: Electron passes only the message of a thrown error.
+const ipcMain = {
+  handle: (channel, handler) => guardedIpcMain.handle(channel, async (event, ...args) => {
+    try {
+      return await handler(event, ...args);
+    } catch (error) {
+      throw localizedError(error, uiLanguage);
+    }
+  }),
+  on: (channel, listener) => guardedIpcMain.on(channel, listener)
+};
 
 function dataFile(name) {
   return path.join(app.getPath("userData"), name);
@@ -214,7 +229,7 @@ async function readRecordList(fileName) {
   const result = await store().read(fileName, { allowBackup: fileName !== "quarantine.json", validate: Array.isArray });
   if (!result.exists) return [];
   if (result.corrupt) {
-    throw new Error("Não foi possível ler os registros locais. Os registros existentes foram preservados.", { cause: result.corrupt });
+    throw new AppError("records.unreadable", {}, { cause: result.corrupt });
   }
   return result.value;
 }
@@ -229,8 +244,12 @@ function updateRecordList(fileName, mutate) {
 }
 
 function writeSettings(settings) {
+  if (settings?.language) uiLanguage = settings.language;
   return writeJsonAtomically("settings.json", settings);
 }
+
+// Language of the error texts sent to the renderer; follows the settings.
+let uiLanguage = "pt-BR";
 
 // Resolves with { persisted: true } once the entry is flushed to disk, or
 // { persisted: false, error } (see audit-log.js). Never throws.
@@ -275,6 +294,7 @@ async function getSettings() {
           : defaultSettings.update.autoDownload
     }
   };
+  uiLanguage = settings.language;
   if (languageResolution.shouldPersist || (saved.theme && saved.theme !== settings.theme)) {
     await writeSettings(settings);
   }
@@ -328,11 +348,11 @@ function withTimeout(promise, timeoutMs, fallback) {
 async function assertOutsideSyncRoots(itemPath, { kind = "directory" } = {}) {
   const detection = await withTimeout(syncRootDetector.detect(), 15000, syncRootDetector.current());
   if (!detection.reliable) {
-    throw new Error("Não foi possível confirmar quais pastas são sincronizadas com a nuvem. Para não excluir arquivos da nuvem por engano, a movimentação fica bloqueada até essa verificação funcionar.");
+    throw new AppError("cloud.detectionUnavailable");
   }
   const relation = syncRootRelation(itemPath, detection.roots);
   if (relation === "inside" || (relation === "contains" && kind === "directory")) {
-    throw new Error("Item em pasta sincronizada com a nuvem. Mover para a quarentena excluiria o conteúdo da nuvem; use o próprio aplicativo de sincronização.");
+    throw new AppError("cloud.syncedItem");
   }
 }
 
@@ -408,7 +428,7 @@ function send(channel, payload) {
 }
 
 function normalizeDriveRoot(letter) {
-  if (typeof letter !== "string" || !/^[a-z]:[\\/]?$/i.test(letter)) throw new Error("Volume inválido.");
+  if (typeof letter !== "string" || !/^[a-z]:[\\/]?$/i.test(letter)) throw new AppError("volume.invalid");
   return `${letter.slice(0, 2)}\\`;
 }
 
@@ -431,11 +451,11 @@ function assertNotInternalPath(sourcePath, quarantineRoot) {
 async function validateQuarantineSource(item, quarantineRoot) {
   const history = await readJson("history.json", []);
   if (activeScan || !item?.scanId || String(item.scanId) !== String(history[0]?.id)) {
-    throw new Error("O relatório não está atualizado. Faça um novo scan antes de mover itens.");
+    throw new AppError("report.outdated");
   }
   const snapshot = await findScanSnapshot(item.scanId);
   const source = verifiedReportItem(snapshot?.result, item.path);
-  if (!source) throw new Error("Item protegido, de alto risco ou sem verificação atual. Revise o local ou faça um novo scan.");
+  if (!source) throw new AppError("source.unverified");
   assertNotInternalPath(source.path, quarantineRoot);
   await assertOutsideSyncRoots(source.path, { kind: source.kind });
 
@@ -445,7 +465,7 @@ async function validateQuarantineSource(item, quarantineRoot) {
       || (source.kind === "directory" && sameOrInsidePath(installLocation, source.path));
   });
   if (installed || (source.kind === "directory" && /[\\/]appdata[\\/]/i.test(source.path) && !inventory.appxReliable)) {
-    throw new Error("Pasta protegida: aplicativo instalado ou inventário AppX indisponível.");
+    throw new AppError("source.installedApp");
   }
   return source;
 }
@@ -456,7 +476,7 @@ function installedLocations(apps) {
 }
 
 async function assertSafeQuarantineRecord(record) {
-  if (!record?.quarantinePath) throw new Error("Registro de quarentena sem caminho interno.");
+  if (!record?.quarantinePath) throw new AppError("quarantine.missingPath");
   const settings = await getSettings();
   const trustedRoots = [
     normalizeQuarantineRoot(settings.quarantinePath),
@@ -472,7 +492,7 @@ async function copyFileThenRemove(source, target, sourceStat) {
     await fs.copyFile(source, target, fscb.constants.COPYFILE_EXCL);
     copiedStat = await fs.lstat(target);
     if (!copiedStat.isFile() || copiedStat.nlink !== 1 || copiedStat.size !== sourceStat.size) {
-      throw new Error("A copia de seguranca nao bate com o arquivo original. Nada foi removido.");
+      throw new AppError("quarantine.copyMismatch");
     }
     await assertCurrentIdentity(source, sourceStat);
     await assertCurrentIdentity(target, copiedStat);
@@ -498,7 +518,7 @@ async function movePath(source, target, sourceStat, { restoring = false } = {}) 
     try {
       const [current, linked] = await Promise.all([fs.lstat(source), fs.lstat(target)]);
       if (!isOriginal(current) || !isOriginal(linked) || current.nlink !== 2 || linked.nlink !== 2) {
-        throw new Error("A origem ou o destino mudou durante a restauração.");
+        throw new AppError("quarantine.changedDuringRestore");
       }
       await fs.unlink(source);
     } catch (error) {
@@ -525,10 +545,6 @@ function normalizeQuarantineRoot(selectedPath) {
   const folderName = path.basename(normalized).toLowerCase();
   if (folderName === "quarantine" || folderName === "disksnoop quarantine") return normalized;
   return path.join(normalized, "Quarantine");
-}
-
-async function listQuarantine() {
-  return readRecordList("quarantine.json");
 }
 
 async function quarantineRoots(records = []) {
@@ -565,29 +581,6 @@ function recoveredQuarantineName(fileName) {
   return fileName.replace(/^\d{10,}-(?:[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}|[a-f0-9]+)-/i, "") || fileName;
 }
 
-function stableQuarantineId(record) {
-  const source = path.normalize(record.quarantinePath || `${record.originalPath || ""}|${record.name || ""}|${record.movedAt || ""}`).toLowerCase();
-  return `quarantine-${crypto.createHash("sha1").update(source).digest("hex").slice(0, 20)}`;
-}
-
-function ensureUniqueQuarantineIds(records) {
-  const seen = new Set();
-  let changed = false;
-  for (const record of records) {
-    const currentId = String(record.id || "");
-    if (!currentId || seen.has(currentId)) {
-      record.id = stableQuarantineId(record);
-      changed = true;
-    }
-    while (seen.has(record.id)) {
-      record.id = `${stableQuarantineId(record)}-${seen.size}`;
-      changed = true;
-    }
-    seen.add(record.id);
-  }
-  return changed;
-}
-
 // Same conditions as a normal restore: trusted quarantine folder and an
 // original path the app is allowed to restore to.
 async function restoreRecoveryAllowed(record) {
@@ -614,15 +607,32 @@ async function attemptRecovery(kind, record, step) {
   }
 }
 
+// Records as stored, normalized in memory (quarantine-records.js). Nothing is
+// written here: a write happens only when the sync below changes something.
+async function listQuarantine() {
+  return normalizeList(await readRecordList("quarantine.json"));
+}
+
+async function auditReconciliation(record, from, to, result) {
+  await appendAuditEntry("quarantine-reconcile", { id: record.id, from, to, result, status: record.status ?? null, quarantinePath: record.quarantinePath || "" }).catch(() => {});
+}
+
+// Reads the records and brings them in line with the disk. Every decision
+// that makes a record actionable is checked against the file system; what
+// cannot be proven stays a conflict (never restored or deleted).
 async function syncedQuarantine() {
-  const records = await listQuarantine();
-  let changed = ensureUniqueQuarantineIds(records);
+  const { records, checks, issues, changed: normalizedChanged } = await listQuarantine();
+  let changed = normalizedChanged;
+  for (const issue of issues) {
+    await appendAuditEntry("quarantine-record-conflict", issue).catch(() => {});
+  }
   const knownPaths = new Set(records.map((record) => path.normalize(record.quarantinePath || "").toLowerCase()).filter(Boolean));
   const inspectEntry = async (itemPath) => {
     if (!itemPath) return null;
     try { return await fs.lstat(itemPath); }
     catch (error) { return error.code === "ENOENT" || error.code === "ENOTDIR" ? null : undefined; }
   };
+  const STATES = codes.QUARANTINE_STATES;
 
   for (const record of [...records]) {
     if (record.quarantinePath && !record.quarantineRoot) {
@@ -633,8 +643,34 @@ async function syncedQuarantine() {
       }
     }
     const target = await inspectEntry(record.quarantinePath);
+    // The disk could not be read: the record keeps what it had and, if it
+    // was waiting for a check, stays not actionable.
     if (target === undefined) continue;
-    if (record.status === "Movimentação pendente") {
+
+    // A state set by an older version (status changed, state left behind),
+    // or an earlier conflict that the disk may now settle.
+    const check = checks.get(record);
+    if (check) {
+      const to = check.verify || codes.stateFromStatus(record.status);
+      const from = check.from ?? record.conflict?.previousState ?? null;
+      const provable = to && from && codes.isLegacyTransition(from, to)
+        && verifyTransition(record, to, target, matchesIdentity);
+      if (provable) {
+        setState(record, to);
+        changed = true;
+        await auditReconciliation(record, from, to, "accepted");
+      } else {
+        if (check.verify) {
+          markConflict(record, "disk-contradicts", from);
+          changed = true;
+          await auditReconciliation(record, from, to, "conflict");
+        }
+        continue;
+      }
+    }
+    if (record.state === STATES.CONFLICT) continue;
+
+    if (record.state === STATES.PENDING_MOVE) {
       const source = await inspectEntry(record.originalPath);
       if (source === undefined) continue;
       if (source && target) {
@@ -652,24 +688,24 @@ async function syncedQuarantine() {
         if (target.isSymbolicLink() || !record.sourceIdentity
           || !identity.every((value, index) => index === 4 || value === record.sourceIdentity[index])) continue;
         record.quarantineIdentity = identity;
-        record.status = "Em quarentena";
+        setState(record, STATES.QUARANTINED);
       }
       else {
-        record.status = "Arquivo ausente";
+        setState(record, STATES.MISSING);
         record.missingAt = new Date().toISOString();
       }
       changed = true;
       continue;
     }
-    if (record.status === "Em quarentena" && record.deletionStartedAt) {
+    if (record.state === STATES.QUARANTINED && record.deletionStartedAt) {
       // Permanent deletion that was started and maybe interrupted.
-      const state = await deletionState(record).catch(() => "partial");
-      if (state === "done") {
-        record.status = "Excluido permanentemente";
+      const deletion = await deletionState(record).catch(() => "partial");
+      if (deletion === "done") {
+        setState(record, STATES.DELETED);
         record.deletedAt = new Date().toISOString();
         record.recoveredDeletion = true;
         changed = true;
-      } else if (state === "untouched") {
+      } else if (deletion === "untouched") {
         delete record.deletionStartedAt;
         delete record.deletionIdentity;
         delete record.deletionFootprint;
@@ -677,35 +713,51 @@ async function syncedQuarantine() {
       }
       continue;
     }
-    if (record.status === "Em quarentena" && target && record.originalPath) {
+    if (record.state === STATES.QUARANTINED && target && record.originalPath) {
       // Restore interrupted after the hard link: both names, same file.
       if (await attemptRecovery("complete-linked-restore", record, async () =>
         completeLinkedRestore(record, { allowed: () => restoreRecoveryAllowed(record) }))) {
-        record.status = "Restaurado";
+        setState(record, STATES.RESTORED);
         record.restoredAt = new Date().toISOString();
         record.recoveredRestore = true;
         changed = true;
         continue;
       }
     }
-    if (record.status === "Em quarentena" && !target && await finishedRestore(record).catch(() => false)) {
+    if (record.state === STATES.QUARANTINED && !target && await finishedRestore(record).catch(() => false)) {
       // The restore finished on disk; only the record was not saved.
-      record.status = "Restaurado";
+      setState(record, STATES.RESTORED);
       record.restoredAt = new Date().toISOString();
       record.recoveredRestore = true;
       changed = true;
       continue;
     }
-    if (target && record.status === "Arquivo ausente") {
-      record.status = "Em quarentena";
+    if (target && record.state === STATES.MISSING) {
+      // The item is back. It becomes actionable again only if it is the
+      // same one that was moved (when its identity was recorded).
+      if (target.isSymbolicLink() || (record.quarantineIdentity && !matchesIdentity(target, record.quarantineIdentity))) {
+        markConflict(record, "disk-contradicts", STATES.MISSING);
+        changed = true;
+        await auditReconciliation(record, STATES.MISSING, STATES.QUARANTINED, "conflict");
+        continue;
+      }
+      setState(record, STATES.QUARANTINED);
       delete record.deletedAt;
       delete record.restoredAt;
       delete record.missingAt;
       changed = true;
       continue;
     }
-    if (record.status === "Em quarentena" && !target) {
-      record.status = "Arquivo ausente";
+    if (target && (record.state === STATES.RESTORED || record.state === STATES.DELETED)) {
+      // Restored or deleted, yet still in the quarantine folder: the record
+      // and the disk disagree. Kept as it is and shown for review.
+      markConflict(record, "item-still-in-quarantine", record.state);
+      changed = true;
+      await auditReconciliation(record, record.conflict.previousState, record.conflict.previousState, "conflict");
+      continue;
+    }
+    if (record.state === STATES.QUARANTINED && !target) {
+      setState(record, STATES.MISSING);
       record.missingAt = new Date().toISOString();
       changed = true;
     }
@@ -727,28 +779,40 @@ async function syncedQuarantine() {
       const stat = await fs.lstat(fullPath).catch(() => null);
       if (!stat || stat.isSymbolicLink()) continue;
       const id = `recovered-${Buffer.from(normalized).toString("base64url")}`;
-      records.unshift({
+      records.unshift(setState({
         id,
         name: recoveredQuarantineName(entry.name),
         originalPath: "",
         quarantinePath: fullPath,
         size: await pathSize(fullPath),
         movedAt: stat.mtime.toISOString(),
-        status: "Em quarentena",
-        type: entry.isDirectory() ? "Pasta" : "Arquivo",
+        type: entry.isDirectory() ? codes.LEGACY_TYPE.directory : codes.LEGACY_TYPE.file,
+        kind: entry.isDirectory() ? codes.ITEM_KINDS.DIRECTORY : codes.ITEM_KINDS.FILE,
         recovered: true
-      });
+      }, STATES.QUARANTINED));
       knownPaths.add(normalized);
       changed = true;
     }
   }
 
   if (changed) await saveQuarantine(records);
-  return records;
+  return records.map(toStored);
 }
 
+// Writes the records in format 2. Before the first write over records of an
+// older version (or changed by one), the file as it is gets a lasting copy in
+// Recovery/ (one per content); if that copy cannot be made, nothing is
+// written.
 async function saveQuarantine(items) {
-  return writeJsonAtomically("quarantine.json", items);
+  const current = await store().read("quarantine.json", { allowBackup: false });
+  if (current.exists && !current.corrupt && hasLegacyContent(current.value)) {
+    try {
+      await store().preserveCopy("quarantine.json", "pre-v2");
+    } catch (error) {
+      throw new AppError("records.legacyBackupFailed", {}, { cause: error });
+    }
+  }
+  return writeJsonAtomically("quarantine.json", items.map(toStored));
 }
 
 function ipcOk(value) {
@@ -756,7 +820,7 @@ function ipcOk(value) {
 }
 
 function ipcError(error) {
-  return { ok: false, error: error?.message || "Erro inesperado." };
+  return ipcFailure(error, uiLanguage);
 }
 
 async function saveScanSnapshot(result) {
@@ -1575,7 +1639,7 @@ ipcMain.handle("drives:list", async () => getDrives());
 ipcMain.handle("disk:health", async (_event, driveLetter) => diskHealthService.get(driveLetter));
 ipcMain.handle("access:recheckElevated", async (_event, pathsToRecheck = []) => {
   try {
-    if (!Array.isArray(pathsToRecheck)) throw new Error("Lista de caminhos inválida.");
+    if (!Array.isArray(pathsToRecheck)) throw new AppError("recheck.invalidList");
     return ipcOk(await recheckPathsElevated(pathsToRecheck.filter(isLocalPath)));
   } catch (error) {
     return ipcError(error);
@@ -1653,7 +1717,7 @@ ipcMain.handle("history:list", async () => {
   }));
 });
 ipcMain.handle("history:clear", () => queueQuarantineAction(async () => {
-  if (activeScan) throw new Error("Finalize o scan antes de limpar o histórico.");
+  if (activeScan) throw new AppError("history.scanRunning");
   protectedActionCount += 1;
   try {
     await writeJsonAtomically("history.json", []);
@@ -1740,8 +1804,8 @@ ipcMain.handle("update:rememberLater", () => queueSettingsSave(async () => {
 ipcMain.handle("quarantine:list", () => queueQuarantineAction(syncedQuarantine));
 
 ipcMain.handle("path:listContents", async (_event, targetPath) => {
-  if (!targetPath) return ipcError(new Error("Caminho ausente."));
-  if (!isLocalPath(targetPath)) return ipcError(new Error("Caminho inválido: use um caminho local."));
+  if (!targetPath) return ipcError(new AppError("path.missing"));
+  if (!isLocalPath(targetPath)) return ipcError(new AppError("path.invalid"));
   try {
     let listPath = targetPath;
     const targetStat = await fs.lstat(targetPath);
@@ -1754,7 +1818,8 @@ ipcMain.handle("path:listContents", async (_event, targetPath) => {
         return {
           name: entry.name,
           path: itemPath,
-          type: entry.isDirectory() ? "Pasta" : "Arquivo",
+          type: entry.isDirectory() ? codes.LEGACY_TYPE.directory : codes.LEGACY_TYPE.file,
+          kind: entry.isDirectory() ? codes.ITEM_KINDS.DIRECTORY : codes.ITEM_KINDS.FILE,
           size: stat.isFile() ? stat.size : 0,
           modifiedAt: stat.mtime.toISOString()
         };
@@ -1762,7 +1827,8 @@ ipcMain.handle("path:listContents", async (_event, targetPath) => {
         return {
           name: entry.name,
           path: itemPath,
-          type: entry.isDirectory() ? "Pasta" : "Arquivo",
+          type: entry.isDirectory() ? codes.LEGACY_TYPE.directory : codes.LEGACY_TYPE.file,
+          kind: entry.isDirectory() ? codes.ITEM_KINDS.DIRECTORY : codes.ITEM_KINDS.FILE,
           size: 0,
           modifiedAt: null
         };
@@ -1771,15 +1837,15 @@ ipcMain.handle("path:listContents", async (_event, targetPath) => {
     return items;
   } catch (error) {
     const reason = error?.code || error?.message || "UNKNOWN";
-    return ipcError(new Error(`Não foi possível acessar esta pasta: ${reason}`));
+    return ipcError(new AppError("path.unreadable", { reason }));
   }
 });
 
 ipcMain.handle("path:measureSize", async (_event, targetPath) => {
-  if (!targetPath) return ipcError(new Error("Caminho ausente."));
-  if (!isLocalPath(targetPath)) return ipcError(new Error("Caminho inválido: use um caminho local."));
+  if (!targetPath) return ipcError(new AppError("path.missing"));
+  if (!isLocalPath(targetPath)) return ipcError(new AppError("path.invalid"));
   const result = await measurePath(targetPath);
-  if (!result.accessible) return ipcError(new Error(`Não foi possível calcular o tamanho: ${result.error || "UNKNOWN"}`));
+  if (!result.accessible) return ipcError(new AppError("path.sizeUnavailable", { reason: result.error || "UNKNOWN" }));
   return ipcOk(result);
 });
 
@@ -1808,7 +1874,7 @@ ipcMain.handle("apps:listInstalled", async () => installedAppsInventory.load());
 
 ipcMain.handle("clipboard:writeText", async (_event, text) => {
   try {
-    if (typeof text !== "string" || text.length > 4 * 1024 * 1024) throw new Error("Texto inválido para a área de transferência.");
+    if (typeof text !== "string" || text.length > 4 * 1024 * 1024) throw new AppError("clipboard.invalid");
     clipboard.writeText(text);
     return ipcOk(true);
   } catch (error) {
@@ -1825,7 +1891,7 @@ ipcMain.handle("sync:redetect", async () => {
 
 ipcMain.handle("signature:verify", async (_event, filePath) => {
   try {
-    if (!isLocalPath(filePath)) throw new Error("Caminho inválido: use um caminho local.");
+    if (!isLocalPath(filePath)) throw new AppError("path.invalid");
     // Verifying a signature reads the whole file, which downloads a cloud-only
     // placeholder. Skip it unless the file is known to be outside sync folders.
     const detection = await withTimeout(syncRootDetector.detect(), 15000, syncRootDetector.current());
@@ -1840,7 +1906,7 @@ ipcMain.handle("signature:verify", async (_event, filePath) => {
 
 ipcMain.handle("system:createRestorePoint", async () => {
   if (process.platform !== "win32") {
-    return ipcError(new Error("Pontos de restauração estão disponíveis apenas no Windows."));
+    return ipcError(new AppError("restorePoint.unsupported"));
   }
   const description = `DiskSnoop v${app.getVersion()} - antes da quarentena`;
   const script = `
@@ -1855,7 +1921,7 @@ Checkpoint-Computer -Description "${description.replaceAll('"', '')}" -RestorePo
     return ipcOk(result);
   } catch (error) {
     await appendAuditEntry("restore-point-failed", { description, error: error.message });
-    return ipcError(new Error("O Windows não criou o ponto de restauração. O recurso pode estar desativado, exigir administrador ou já ter criado um ponto recentemente."));
+    return ipcError(new AppError("restorePoint.failed"));
   }
 });
 
@@ -1925,7 +1991,7 @@ ipcMain.handle("quarantine:move", (_event, item) => queueQuarantineAction(async 
   const reportRevision = scanRevision;
   try {
     if (!isPlainObject(item) || !isLocalPath(item.path) || !isBoundedString(String(item.scanId ?? ""), 300)) {
-      throw new Error("Item inválido para a quarentena.");
+      throw new AppError("quarantine.invalidItem");
     }
     const settings = await getSettings();
     const quarantineRoot = normalizeQuarantineRoot(settings.quarantinePath);
@@ -1936,7 +2002,7 @@ ipcMain.handle("quarantine:move", (_event, item) => queueQuarantineAction(async 
     await validateRestoreDestination(target);
     await fs.mkdir(quarantineRoot, { recursive: true });
     const sourceStat = await validateLiveSource(source);
-    if (activeScan || reportRevision !== scanRevision) throw new Error("O relatório mudou. Faça um novo scan antes de mover itens.");
+    if (activeScan || reportRevision !== scanRevision) throw new AppError("report.changed");
     const record = {
       id,
       name: source.name || path.basename(source.path),
@@ -1945,17 +2011,19 @@ ipcMain.handle("quarantine:move", (_event, item) => queueQuarantineAction(async 
       quarantineRoot,
       size: sourceStat.isFile() ? sourceStat.size : source.size,
       movedAt: new Date().toISOString(),
-      status: "Movimentação pendente",
+      status: codes.LEGACY_STATUS["pending-move"],
+      state: codes.QUARANTINE_STATES.PENDING_MOVE,
       sourceIdentity: statIdentity(sourceStat),
-      type: source.type || (sourceStat.isDirectory() ? "Pasta" : "Arquivo"),
+      type: source.type || (sourceStat.isDirectory() ? codes.LEGACY_TYPE.directory : codes.LEGACY_TYPE.file),
+      kind: sourceStat.isDirectory() ? codes.ITEM_KINDS.DIRECTORY : codes.ITEM_KINDS.FILE,
       scanId: item.scanId || ""
     };
     records.unshift(record);
     await saveQuarantine(records);
-    if (activeScan || reportRevision !== scanRevision) throw new Error("O relatório mudou. Faça um novo scan antes de mover itens.");
+    if (activeScan || reportRevision !== scanRevision) throw new AppError("report.changed");
     await movePath(source.path, target, sourceStat);
     record.quarantineIdentity = statIdentity(await fs.lstat(target));
-    record.status = "Em quarentena";
+    setState(record, codes.QUARANTINE_STATES.QUARANTINED);
     await saveQuarantine(records);
     await updateLatestHistory({ scanId: record.scanId, movedToQuarantineDelta: record.size }).catch((error) =>
       appendAuditEntry("quarantine-history-update-failed", { scanId: record.scanId, error: error.message }));
@@ -1966,7 +2034,7 @@ ipcMain.handle("quarantine:move", (_event, item) => queueQuarantineAction(async 
       size: record.size,
       scanId: record.scanId
     });
-    return ipcOk(record);
+    return ipcOk(toStored(record));
   } catch (error) {
     await appendAuditEntry("quarantine-move", {
       result: "blocked-or-failed",
@@ -1985,26 +2053,27 @@ ipcMain.handle("quarantine:restore", (_event, id) => queueQuarantineAction(async
   protectedActionCount += 1;
   let auditRecord = null;
   try {
-    if (!isRecordId(id)) throw new Error("Item de quarentena nao encontrado.");
+    if (!isRecordId(id)) throw new AppError("quarantine.notFound");
     const records = await syncedQuarantine();
     const record = records.find((entry) => entry.id === id);
     auditRecord = record || null;
-    if (!record) throw new Error("Item de quarentena nao encontrado.");
-    if (record.status !== "Em quarentena") throw new Error("Este item nao esta disponivel para restauracao.");
+    if (!record) throw new AppError("quarantine.notFound");
+    if (record.state === codes.QUARANTINE_STATES.CONFLICT) throw new AppError("quarantine.conflict");
+    if (!codes.allows("restore", record.state)) throw new AppError("quarantine.notRestorable");
     if (record.deletionStartedAt) {
-      throw new Error("A exclusão permanente deste item foi iniciada e interrompida. Parte do conteúdo pode já ter sido apagada; conclua a exclusão.");
+      throw new AppError("quarantine.deletionInterrupted");
     }
-    if (!record.originalPath) throw new Error("Este item nao tem origem registrada. Abra a quarentena e restaure manualmente.");
+    if (!record.originalPath) throw new AppError("quarantine.noOrigin");
     await assertSafeQuarantineRecord(record);
     assertNotInternalPath(record.originalPath, path.dirname(record.quarantinePath));
     if (isSensitiveWindowsPath(record.originalPath) && !isProtectedAppDataPath(record.originalPath)) {
-      throw new Error("O caminho original fica em area sensivel. Por seguranca, restaure manualmente pelo Explorer.");
+      throw new AppError("quarantine.sensitiveOrigin");
     }
     await validateRestoreDestination(record.originalPath);
     await fs.mkdir(path.dirname(record.originalPath), { recursive: true });
     const sourceStat = await validateQuarantinedItem(record.quarantinePath, { expected: record.quarantineIdentity });
     await movePath(record.quarantinePath, record.originalPath, sourceStat, { restoring: true });
-    record.status = "Restaurado";
+    setState(record, codes.QUARANTINE_STATES.RESTORED);
     record.restoredAt = new Date().toISOString();
     await saveQuarantine(records);
     await updateLatestHistory({ scanId: record.scanId, restoredFromQuarantineDelta: record.size || 0 }).catch((error) =>
@@ -2016,7 +2085,7 @@ ipcMain.handle("quarantine:restore", (_event, id) => queueQuarantineAction(async
       size: record.size,
       scanId: record.scanId
     });
-    return ipcOk(record);
+    return ipcOk(toStored(record));
   } catch (error) {
     await appendAuditEntry("quarantine-restore", {
       result: "blocked-or-failed",
@@ -2034,15 +2103,16 @@ ipcMain.handle("quarantine:deletePermanent", (event, id) => queueQuarantineActio
   protectedActionCount += 1;
   let auditRecord = null;
   try {
-    if (!isRecordId(id)) throw new Error("Item de quarentena nao encontrado.");
+    if (!isRecordId(id)) throw new AppError("quarantine.notFound");
     const records = await syncedQuarantine();
     const record = records.find((entry) => entry.id === id);
     auditRecord = record || null;
-    if (!record) throw new Error("Item de quarentena nao encontrado.");
-    if (record.status !== "Em quarentena") throw new Error("Este item nao esta disponivel para exclusao permanente.");
+    if (!record) throw new AppError("quarantine.notFound");
+    if (record.state === codes.QUARANTINE_STATES.CONFLICT) throw new AppError("quarantine.conflict");
+    if (!codes.allows("deletePermanent", record.state)) throw new AppError("quarantine.notDeletable");
     await assertSafeQuarantineRecord(record);
     assertPermanentDeletionAllowed(record);
-    if (!mainWindow || mainWindow.isDestroyed() || event?.sender !== mainWindow.webContents) throw new Error("A confirmação requer a janela do DiskSnoop.");
+    if (!mainWindow || mainWindow.isDestroyed() || event?.sender !== mainWindow.webContents) throw new AppError("quarantine.needsWindow");
     const { language } = await getSettings();
     const messages = loadRendererLocale(language).messages;
     const confirmation = await dialog.showMessageBox(mainWindow, {
@@ -2061,7 +2131,7 @@ ipcMain.handle("quarantine:deletePermanent", (event, id) => queueQuarantineActio
     // content is checked entry by entry as it is removed.
     const resuming = Boolean(record.deletionStartedAt);
     if (resuming && !matchesIdentity(await fs.lstat(record.quarantinePath), record.deletionIdentity, OBJECT_FIELDS)) {
-      throw new Error("O item na quarentena não é o mesmo da exclusão iniciada. Revise manualmente.");
+      throw new AppError("quarantine.notSameItem");
     }
     const sourceStat = await validateQuarantinedItem(record.quarantinePath, {
       originalPath: record.originalPath,
@@ -2089,9 +2159,9 @@ ipcMain.handle("quarantine:deletePermanent", (event, id) => queueQuarantineActio
       throw error;
     }
     if (fscb.existsSync(record.quarantinePath)) {
-      throw new Error("O Windows nao confirmou a exclusao do item. Abra a quarentena e revise manualmente.");
+      throw new AppError("quarantine.deleteNotConfirmed");
     }
-    record.status = "Excluido permanentemente";
+    setState(record, codes.QUARANTINE_STATES.DELETED);
     record.deletedAt = new Date().toISOString();
     await saveQuarantine(records);
     await updateLatestHistory({ scanId: record.scanId, permanentlyDeletedDelta: record.size || 0 }).catch((error) =>
@@ -2103,7 +2173,7 @@ ipcMain.handle("quarantine:deletePermanent", (event, id) => queueQuarantineActio
       size: record.size,
       scanId: record.scanId
     });
-    return ipcOk(record);
+    return ipcOk(toStored(record));
   } catch (error) {
     await appendAuditEntry("quarantine-delete-permanent", {
       result: "blocked-or-failed",
@@ -2120,16 +2190,16 @@ ipcMain.handle("quarantine:deletePermanent", (event, id) => queueQuarantineActio
 
 ipcMain.handle("quarantine:forgetMissing", (_event, id) => queueQuarantineAction(async () => {
   try {
-    if (!isRecordId(id)) throw new Error("Item de quarentena nao encontrado.");
+    if (!isRecordId(id)) throw new AppError("quarantine.notFound");
     const records = await syncedQuarantine();
     const index = records.findIndex((entry) => entry.id === id);
-    if (index === -1) throw new Error("Item de quarentena nao encontrado.");
-    if (records[index].status !== "Arquivo ausente") {
-      throw new Error("Apenas registros ausentes podem ser removidos.");
+    if (index === -1) throw new AppError("quarantine.notFound");
+    if (!codes.allows("forgetRecord", records[index].state)) {
+      throw new AppError("quarantine.onlyMissing");
     }
     const [record] = records.splice(index, 1);
     await saveQuarantine(records);
-    return ipcOk(record);
+    return ipcOk(toStored(record));
   } catch (error) {
     return ipcError(error);
   }
@@ -2138,7 +2208,8 @@ ipcMain.handle("quarantine:forgetMissing", (_event, id) => queueQuarantineAction
 ipcMain.handle("quarantine:cleanupRecords", () => queueQuarantineAction(async () => {
   try {
     const records = await syncedQuarantine();
-    const kept = records.filter((record) => ["Em quarentena", "Movimentação pendente"].includes(record.status));
+    // Conflicts are always kept: they are not history, they await review.
+    const kept = records.filter((record) => codes.allows("keepOnCleanup", record.state));
     const removed = records.length - kept.length;
     if (removed) await saveQuarantine(kept);
     return ipcOk({ removed });
@@ -2148,7 +2219,7 @@ ipcMain.handle("quarantine:cleanupRecords", () => queueQuarantineAction(async ()
 }));
 
 ipcMain.handle("scan:start", async (_event, options) => {
-  if (protectedActionCount) throw new Error("Finalize a operação de arquivos antes de iniciar o scan.");
+  if (protectedActionCount) throw new AppError("scan.busy");
   const driveRoot = normalizeDriveRoot(options?.drive?.letter);
   const drive = sanitizeDrive(options?.drive);
   const revision = ++scanRevision;
@@ -2165,7 +2236,7 @@ ipcMain.handle("scan:start", async (_event, options) => {
     withTimeout(installedAppsInventory.load(), 10000, null),
     withTimeout(syncRootDetector.detect({ force: true }), 10000, null)
   ]);
-  if (protectedActionCount) throw new Error("Finalize a operação de arquivos antes de iniciar o scan.");
+  if (protectedActionCount) throw new AppError("scan.busy");
   if (revision !== scanRevision) return { ok: false };
   const worker = fork(paths.scanner, [], { windowsHide: true, stdio: ["pipe", "pipe", "pipe", "ipc"] });
   activeScan = worker;

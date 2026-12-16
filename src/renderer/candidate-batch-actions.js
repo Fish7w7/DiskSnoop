@@ -1,4 +1,5 @@
 (function initializeCandidateBatchActions(root) {
+  const codes = typeof require === "function" ? require("../shared/codes") : root.diskSnoopCodes;
   async function processItemsIndependently(items, moveItem) {
     const successes = [];
     const failures = [];
@@ -34,7 +35,10 @@
     return { total, selectedCount: selectedIds.size, protectedCount };
   }
 
-  function moveFailureKind(message) {
+  // code: the structured error code, when main sent one (F4). The text is
+  // only read for errors without a code, which come from the file system.
+  function moveFailureKind(message, code) {
+    if (code && Object.hasOwn(codes.MOVE_FAILURE_KIND, code)) return codes.MOVE_FAILURE_KIND[code];
     const normalized = String(message || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
     if (normalized.includes("ebusy")
       || normalized.includes("enotempty")

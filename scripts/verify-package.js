@@ -27,6 +27,7 @@ const REQUIRED = [
   "src/main/main.js",
   "src/main/preload.js",
   "src/scanner/scanner.js",
+  "src/shared/codes.js",
   "src/renderer/index.html",
   "src/renderer/styles.css",
   "src/renderer/dist/renderer.bundle.js",
@@ -81,8 +82,9 @@ function main() {
     if (!files.has(`src/renderer/${src}`)) errors.push(`index.html loads a missing script: ${src}`);
   }
 
-  // Relative requires of the code that runs in Node (main, preload, scanner).
-  for (const file of [...files].filter((item) => /^src\/(?:main|scanner)\/.*\.js$/.test(item) || item === "src/renderer/candidate-space.js")) {
+  // Relative requires of the code that runs in Node (main, preload, scanner,
+  // the shared codes and the renderer modules they load).
+  for (const file of [...files].filter((item) => /^src\/(?:main|scanner|shared)\/.*\.js$/.test(item) || item === "src/renderer/candidate-space.js")) {
     for (const [, request] of read(file).matchAll(/require\(\s*["'](\.{1,2}\/[^"']+)["']\s*\)/g)) {
       const base = path.posix.normalize(path.posix.join(path.posix.dirname(file), request));
       if (![base, `${base}.js`, `${base}.json`, `${base}/index.js`].some((candidate) => files.has(candidate))) {

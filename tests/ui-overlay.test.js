@@ -119,7 +119,7 @@ test("quarentena em lote continua após falhas e resume o resultado", () => {
   assert.doesNotMatch(batch, /for \(const .*result\.failures[\s\S]*?removeItemFromCurrentResult/);
   assert.match(batch, /t\("quarantine\.batchSummary"/);
   assert.doesNotMatch(batch, /catch \(error\)[\s\S]*?return;/);
-  assert.match(renderer, /moveFailureKind\(message\)/);
+  assert.match(renderer, /moveFailureKind\(message, error\?\.code\)/);
 });
 
 test("callouts informativos mantêm a mesma moldura em todas as telas", () => {

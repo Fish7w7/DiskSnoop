@@ -4,6 +4,7 @@
 // dist/renderer.bundle.js. The early boot scripts (boot-theme-init.js,
 // i18n.js and boot-status.js) stay as separate files in index.html because
 // they must run before the stylesheet and the boot screen.
+import "../shared/codes.js";
 import "./local-changelog.js";
 import "./color-utils.js";
 import "./overview-comparison.js";
