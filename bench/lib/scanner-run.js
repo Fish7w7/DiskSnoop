@@ -30,18 +30,32 @@ const SCAN_SETTINGS = {
   appInventoryReliable: true
 };
 
+// Right after npm ci (always, on a CI runner) Windows can keep the new
+// electron.exe busy for a moment, and fork throws EBUSY. The app itself is not
+// affected: it forks the scanner from its own running process.
+async function forkHost(options) {
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      return fork(path.join(__dirname, "scanner-host.js"), [], options);
+    } catch (error) {
+      if (error.code !== "EBUSY" || attempt >= 8) throw error;
+      await new Promise((resolve) => setTimeout(resolve, 250 * 2 ** Math.min(attempt, 4)));
+    }
+  }
+}
+
 // fileSystem: what the app reads from Win32_LogicalDisk for the volume. The
 // F6 scanner identifies hard links only on NTFS; older scanners ignore it.
-function runScanner({ scannerPath, root, keepResult = false, fileSystem = "NTFS", settings = {}, includedPaths, preload = "", exposeGc = false }) {
+async function runScanner({ scannerPath, root, keepResult = false, fileSystem = "NTFS", settings = {}, includedPaths, preload = "", exposeGc = false }) {
+  const child = await forkHost({
+    execPath: common.electronExecutable(),
+    // Node options of the parent (such as node --test's) are not Electron's.
+    execArgv: exposeGc ? ["--expose-gc"] : [],
+    env: { ...process.env, ELECTRON_RUN_AS_NODE: "1", BENCH_SCANNER: scannerPath, BENCH_PRELOAD: preload },
+    stdio: ["ignore", "ignore", "pipe", "ipc"],
+    windowsHide: true
+  });
   return new Promise((resolve, reject) => {
-    const child = fork(path.join(__dirname, "scanner-host.js"), [], {
-      execPath: common.electronExecutable(),
-      // Node options of the parent (such as node --test's) are not Electron's.
-      execArgv: exposeGc ? ["--expose-gc"] : [],
-      env: { ...process.env, ELECTRON_RUN_AS_NODE: "1", BENCH_SCANNER: scannerPath, BENCH_PRELOAD: preload },
-      stdio: ["ignore", "ignore", "pipe", "ipc"],
-      windowsHide: true
-    });
     let metrics = null;
     let stderr = "";
     let startedAt = 0;
