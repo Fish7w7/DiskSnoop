@@ -1,0 +1,1310 @@
+{
+  "phase": "F9",
+  "date": "2026-12-17",
+  "environment": {
+    "date": "2026-12-17T12:37:36.662Z",
+    "os": "Windows_NT 10.0.26300",
+    "cpu": "Intel(R) Core(TM) i3-10100F CPU @ 3.60GHz",
+    "logicalCpus": 8,
+    "totalMemoryGB": 15.9,
+    "node": "v24.21.0",
+    "electron": "43.1.1"
+  },
+  "note": "Medições novas da F9 (1.14.1 = worktree da tag v1.14.1, 2264b1f; 1.15.0 = release/1.15.0 em 9e31871 + mudanças não commitadas só de testes, bench e docs). Snapshots/histórico (F5), precisão e C:\\Windows (F6) e custo das gravações (F3) foram reutilizados: o código correspondente não mudou desde essas fases.",
+  "app": {
+    "base": "f9-ref-1.14.1",
+    "label": "f9-1.15.0",
+    "rows": [
+      {
+        "name": "bootWelcome wall (mediana)",
+        "base": 3395,
+        "value": 3027,
+        "unit": "ms"
+      },
+      {
+        "name": "bootWelcome wall (p90)",
+        "base": 7164,
+        "value": 3384,
+        "unit": "ms"
+      },
+      {
+        "name": "bootWelcome na página (mediana)",
+        "base": 3108.900000035763,
+        "value": 2716.199999988079,
+        "unit": "ms"
+      },
+      {
+        "name": "bootRestored wall (mediana)",
+        "base": 3370,
+        "value": 3107,
+        "unit": "ms"
+      },
+      {
+        "name": "bootRestored wall (p90)",
+        "base": 3487,
+        "value": 3241,
+        "unit": "ms"
+      },
+      {
+        "name": "bootRestored na página (mediana)",
+        "base": 3049.900000035763,
+        "value": 2756.100000023842,
+        "unit": "ms"
+      },
+      {
+        "name": "WS idle total (mediana)",
+        "base": 340.7734375,
+        "value": 345.49609375,
+        "unit": "MB"
+      },
+      {
+        "name": "WS idle Browser",
+        "base": 102.859375,
+        "value": 104.55078125,
+        "unit": "MB"
+      },
+      {
+        "name": "WS idle Tab",
+        "base": 85.4765625,
+        "value": 88.9921875,
+        "unit": "MB"
+      },
+      {
+        "name": "WS idle GPU",
+        "base": 106.5703125,
+        "value": 105.921875,
+        "unit": "MB"
+      },
+      {
+        "name": "CPU % idle (mediana)",
+        "base": 0.07360016992418594,
+        "value": 0.2408392213672557,
+        "unit": "%"
+      },
+      {
+        "name": "WS duringScan total (mediana)",
+        "base": 369.1484375,
+        "value": 362.96875,
+        "unit": "MB"
+      },
+      {
+        "name": "WS duringScan Browser",
+        "base": 103.76953125,
+        "value": 105.63671875,
+        "unit": "MB"
+      },
+      {
+        "name": "WS duringScan Tab",
+        "base": 102.6953125,
+        "value": 100.1796875,
+        "unit": "MB"
+      },
+      {
+        "name": "WS duringScan GPU",
+        "base": 116.8125,
+        "value": 111.08203125,
+        "unit": "MB"
+      },
+      {
+        "name": "CPU % duringScan (mediana)",
+        "base": 6.828106156509161,
+        "value": 6.788427581754673,
+        "unit": "%"
+      },
+      {
+        "name": "WS afterScan total (mediana)",
+        "base": 387.6875,
+        "value": 379.38671875,
+        "unit": "MB"
+      },
+      {
+        "name": "WS afterScan Browser",
+        "base": 100.70703125,
+        "value": 108.4453125,
+        "unit": "MB"
+      },
+      {
+        "name": "WS afterScan Tab",
+        "base": 118.50390625,
+        "value": 110.22265625,
+        "unit": "MB"
+      },
+      {
+        "name": "WS afterScan GPU",
+        "base": 122.6171875,
+        "value": 114.6484375,
+        "unit": "MB"
+      },
+      {
+        "name": "CPU % afterScan (mediana)",
+        "base": 0.06005553169294862,
+        "value": 0.17253484018617796,
+        "unit": "%"
+      },
+      {
+        "name": "pico WS Browser",
+        "base": 106.734375,
+        "value": 107.87890625,
+        "unit": "MB"
+      },
+      {
+        "name": "pico WS Tab",
+        "base": 117.234375,
+        "value": 108.3203125,
+        "unit": "MB"
+      },
+      {
+        "name": "pico WS GPU",
+        "base": 122.65234375,
+        "value": 115.73046875,
+        "unit": "MB"
+      },
+      {
+        "name": "CPU do scan, processos Electron",
+        "base": 8551.689999999999,
+        "value": 3883.6780000000003,
+        "unit": "ms"
+      },
+      {
+        "name": "CPU do scan Browser",
+        "base": 236.62000000000006,
+        "value": 173.06,
+        "unit": "ms"
+      },
+      {
+        "name": "CPU do scan Tab",
+        "base": 3510.321,
+        "value": 1596.0770000000002,
+        "unit": "ms"
+      },
+      {
+        "name": "CPU do scan GPU",
+        "base": 4804.679,
+        "value": 2114.472,
+        "unit": "ms"
+      },
+      {
+        "name": "scan no app: clique → relatório",
+        "base": 14480,
+        "value": 6938,
+        "unit": "ms"
+      },
+      {
+        "name": "scan no app: duração informada pelo scanner",
+        "base": 8000,
+        "value": 1928,
+        "unit": "ms"
+      }
+    ],
+    "sameScanResult": true,
+    "tabs": {
+      "renderPtBR.overview": {
+        "render": [
+          16.80000001192093,
+          18.5
+        ],
+        "noop": [
+          19,
+          20.399999976158142
+        ],
+        "dom": [
+          273,
+          287
+        ],
+        "recreated": [
+          277,
+          192
+        ]
+      },
+      "renderPtBR.folders": {
+        "render": [
+          4.399999976158142,
+          5
+        ],
+        "noop": [
+          6.199999988079071,
+          5.399999976158142
+        ],
+        "dom": [
+          144,
+          149
+        ],
+        "recreated": [
+          156,
+          62
+        ]
+      },
+      "renderPtBR.files": {
+        "render": [
+          3.599999964237213,
+          3.699999988079071
+        ],
+        "noop": [
+          5.799999952316284,
+          3.800000011920929
+        ],
+        "dom": [
+          146,
+          151
+        ],
+        "recreated": [
+          158,
+          64
+        ]
+      },
+      "renderPtBR.candidates": {
+        "render": [
+          9.899999976158142,
+          10.5
+        ],
+        "noop": [
+          12.5,
+          14.400000035762787
+        ],
+        "dom": [
+          275,
+          280
+        ],
+        "recreated": [
+          299,
+          219
+        ]
+      },
+      "renderPtBR.duplicates": {
+        "render": [
+          4.5,
+          6.399999976158142
+        ],
+        "noop": [
+          6.200000047683716,
+          5.600000023841858
+        ],
+        "dom": [
+          176,
+          181
+        ],
+        "recreated": [
+          184,
+          90
+        ]
+      },
+      "renderPtBR.leftovers": {
+        "render": [
+          4,
+          4.899999976158142
+        ],
+        "noop": [
+          5.800000011920929,
+          4.899999976158142
+        ],
+        "dom": [
+          170,
+          175
+        ],
+        "recreated": [
+          182,
+          88
+        ]
+      },
+      "renderPtBR.quarantine": {
+        "render": [
+          9.199999988079071,
+          9.5
+        ],
+        "noop": [
+          13.300000011920929,
+          8.600000023841858
+        ],
+        "dom": [
+          185,
+          195
+        ],
+        "recreated": [
+          185,
+          109
+        ]
+      },
+      "renderPtBR.history": {
+        "render": [
+          8.199999988079071,
+          6.699999988079071
+        ],
+        "noop": [
+          6.300000011920929,
+          null
+        ],
+        "dom": [
+          187,
+          197
+        ],
+        "recreated": [
+          191,
+          0
+        ]
+      },
+      "renderPtBR.updates": {
+        "render": [
+          7.899999976158142,
+          8.099999964237213
+        ],
+        "noop": [
+          8.600000023841858,
+          null
+        ],
+        "dom": [
+          213,
+          219
+        ],
+        "recreated": [
+          217,
+          0
+        ]
+      },
+      "renderPtBR.settings": {
+        "render": [
+          5.400000035762787,
+          5.899999976158142
+        ],
+        "noop": [
+          8.900000035762787,
+          null
+        ],
+        "dom": [
+          199,
+          205
+        ],
+        "recreated": [
+          203,
+          0
+        ]
+      },
+      "renderEnUS.overview": {
+        "render": [
+          20,
+          17.799999952316284
+        ],
+        "noop": [
+          22,
+          19.600000023841858
+        ],
+        "dom": [
+          273,
+          287
+        ],
+        "recreated": [
+          277,
+          192
+        ]
+      },
+      "renderEnUS.folders": {
+        "render": [
+          7.300000011920929,
+          6.399999976158142
+        ],
+        "noop": [
+          8.800000011920929,
+          5.699999988079071
+        ],
+        "dom": [
+          144,
+          149
+        ],
+        "recreated": [
+          156,
+          62
+        ]
+      },
+      "renderEnUS.files": {
+        "render": [
+          5.599999964237213,
+          5
+        ],
+        "noop": [
+          7.899999976158142,
+          4.699999988079071
+        ],
+        "dom": [
+          146,
+          151
+        ],
+        "recreated": [
+          158,
+          64
+        ]
+      },
+      "renderEnUS.candidates": {
+        "render": [
+          12.900000035762787,
+          13.5
+        ],
+        "noop": [
+          17.69999998807907,
+          14.600000023841858
+        ],
+        "dom": [
+          275,
+          280
+        ],
+        "recreated": [
+          299,
+          219
+        ]
+      },
+      "renderEnUS.duplicates": {
+        "render": [
+          8,
+          7.5
+        ],
+        "noop": [
+          9.700000047683716,
+          5.699999988079071
+        ],
+        "dom": [
+          176,
+          181
+        ],
+        "recreated": [
+          184,
+          90
+        ]
+      },
+      "renderEnUS.leftovers": {
+        "render": [
+          7.5,
+          5.200000047683716
+        ],
+        "noop": [
+          8.599999964237213,
+          5.600000023841858
+        ],
+        "dom": [
+          177,
+          175
+        ],
+        "recreated": [
+          189,
+          88
+        ]
+      },
+      "renderEnUS.quarantine": {
+        "render": [
+          12.300000011920929,
+          11.100000023841858
+        ],
+        "noop": [
+          15.300000011920929,
+          10.800000011920929
+        ],
+        "dom": [
+          185,
+          195
+        ],
+        "recreated": [
+          185,
+          109
+        ]
+      },
+      "renderEnUS.history": {
+        "render": [
+          9.199999988079071,
+          7
+        ],
+        "noop": [
+          10.599999964237213,
+          null
+        ],
+        "dom": [
+          187,
+          197
+        ],
+        "recreated": [
+          191,
+          0
+        ]
+      },
+      "renderEnUS.updates": {
+        "render": [
+          12.199999988079071,
+          8.699999988079071
+        ],
+        "noop": [
+          10.600000023841858,
+          null
+        ],
+        "dom": [
+          213,
+          219
+        ],
+        "recreated": [
+          217,
+          0
+        ]
+      },
+      "renderEnUS.settings": {
+        "render": [
+          7.899999976158142,
+          8.699999988079071
+        ],
+        "noop": [
+          9.800000011920929,
+          null
+        ],
+        "dom": [
+          199,
+          205
+        ],
+        "recreated": [
+          203,
+          0
+        ]
+      }
+    },
+    "screens": {
+      "total": 100,
+      "identical": 50,
+      "noise": [
+        0,
+        0
+      ]
+    }
+  },
+  "scanner": {
+    "1.14.1": {
+      "wallMs": {
+        "median": 3556.5019,
+        "p90": 3580.5315
+      },
+      "cpuMs": {
+        "median": 3718,
+        "p90": 3874
+      },
+      "userCpuMs": {
+        "median": 2609,
+        "p90": 2718
+      },
+      "systemCpuMs": {
+        "median": 1109,
+        "p90": 1156
+      },
+      "peakWorkingSetMB": {
+        "median": 133.9375,
+        "p90": 138.671875
+      },
+      "sampledPeakHeapUsedMB": {
+        "median": 5.864459991455078,
+        "p90": 5.889492034912109
+      },
+      "entriesPerSecond": {
+        "median": 8231.965235277956,
+        "p90": 8750.644559380822
+      },
+      "resultJsonKB": {
+        "median": 41.2314453125,
+        "p90": 41.2314453125
+      }
+    },
+    "1.15.0": {
+      "wallMs": {
+        "median": 3424.0952,
+        "p90": 3588.8589
+      },
+      "cpuMs": {
+        "median": 3640,
+        "p90": 3843
+      },
+      "userCpuMs": {
+        "median": 2578,
+        "p90": 2640
+      },
+      "systemCpuMs": {
+        "median": 1000,
+        "p90": 1312
+      },
+      "peakWorkingSetMB": {
+        "median": 137.4453125,
+        "p90": 137.51171875
+      },
+      "sampledPeakHeapUsedMB": {
+        "median": 7.449733734130859,
+        "p90": 7.791622161865234
+      },
+      "entriesPerSecond": {
+        "median": 8550.287970965293,
+        "p90": 8792.266025253988
+      },
+      "resultJsonKB": {
+        "median": 44.4990234375,
+        "p90": 44.4990234375
+      }
+    }
+  },
+  "tabs": {
+    "1.14.1": {
+      "tabs": {
+        "settings": {
+          "renderMs": 6.199999988079071,
+          "paintMs": 9.399999976158142,
+          "domElements": 199,
+          "noop": {
+            "syncMs": 7,
+            "mainThreadMs": 7.050000000000011,
+            "kept": 0,
+            "added": 203
+          }
+        },
+        "history": {
+          "renderMs": 44.80000001192093,
+          "paintMs": 52.80000001192093,
+          "domElements": 1341,
+          "noop": {
+            "syncMs": 53.89999997615814,
+            "mainThreadMs": 53.781000000000404,
+            "kept": 0,
+            "added": 1345
+          }
+        },
+        "updates": {
+          "renderMs": 8.800000011920929,
+          "paintMs": 17.5,
+          "domElements": 213,
+          "noop": {
+            "syncMs": 0.10000002384185791,
+            "mainThreadMs": 10.699000000000524,
+            "kept": 0,
+            "added": 434
+          }
+        }
+      },
+      "settingsCheckbox": {
+        "syncMs": 8,
+        "mainThreadMs": 12.809999999999945,
+        "added": 452
+      },
+      "settingsSection": {
+        "syncMs": 5.900000035762787,
+        "mainThreadMs": 5.940000000000509,
+        "added": 203
+      },
+      "updateDownload": {
+        "syncMs": 8.300000011920929,
+        "elementsBefore": 227,
+        "kept": 0,
+        "navItemsKept": false,
+        "mutations": 371,
+        "attributeMutations": 265,
+        "added": 12046,
+        "removed": 11833,
+        "progressStates": 49,
+        "mainThreadMs": 342.24400000000014
+      },
+      "navigationCycleMs": 129.89999997615814,
+      "memoryBeforeStress": {
+        "heapUsedMB": 3.8992042541503906,
+        "heapTotalMB": 4.140625,
+        "nodes": 1667,
+        "jsEventListeners": 48,
+        "documents": 1,
+        "rendererWorkingSetMB": 151.4140625
+      },
+      "memoryAfterStress": {
+        "heapUsedMB": 4.02093505859375,
+        "heapTotalMB": 4.640625,
+        "nodes": 1661,
+        "jsEventListeners": 48,
+        "documents": 1,
+        "rendererWorkingSetMB": 170.5234375
+      }
+    },
+    "1.15.0": {
+      "tabs": {
+        "settings": {
+          "renderMs": 6.900000035762787,
+          "paintMs": 9.5,
+          "domElements": 205,
+          "noop": {
+            "syncMs": 2.399999976158142,
+            "mainThreadMs": 4.215000000000032,
+            "kept": 205,
+            "added": 0
+          }
+        },
+        "history": {
+          "renderMs": 36,
+          "paintMs": 45,
+          "domElements": 1507,
+          "noop": {
+            "syncMs": 8.399999976158142,
+            "mainThreadMs": 9.314000000000078,
+            "kept": 1507,
+            "added": 0
+          }
+        },
+        "updates": {
+          "renderMs": 8.899999976158142,
+          "paintMs": 12.5,
+          "domElements": 219,
+          "noop": {
+            "syncMs": 0.10000002384185791,
+            "mainThreadMs": 4.596000000000004,
+            "kept": 219,
+            "added": 0
+          }
+        }
+      },
+      "settingsCheckbox": {
+        "syncMs": 2.600000023841858,
+        "mainThreadMs": 4.523000000000138,
+        "added": 0
+      },
+      "settingsSection": {
+        "syncMs": 0.09999996423721313,
+        "mainThreadMs": 3.281999999999698,
+        "added": 80
+      },
+      "updateDownload": {
+        "syncMs": 6.5,
+        "elementsBefore": 233,
+        "kept": 218,
+        "navItemsKept": true,
+        "mutations": 217,
+        "attributeMutations": 50,
+        "added": 25,
+        "removed": 24,
+        "progressStates": 49,
+        "mainThreadMs": 152.13999999999987
+      },
+      "navigationCycleMs": 120.79999995231628,
+      "memoryBeforeStress": {
+        "heapUsedMB": 4.1958465576171875,
+        "heapTotalMB": 4.890625,
+        "nodes": 1630,
+        "jsEventListeners": 44,
+        "documents": 2,
+        "rendererWorkingSetMB": 140.96484375
+      },
+      "memoryAfterStress": {
+        "heapUsedMB": 4.332160949707031,
+        "heapTotalMB": 4.890625,
+        "nodes": 1623,
+        "jsEventListeners": 44,
+        "documents": 2,
+        "rendererWorkingSetMB": 147.8203125
+      }
+    },
+    "screens": [
+      {
+        "file": "en-US-dark-history-scrolled.png",
+        "identical": false,
+        "sameSize": true,
+        "width": 1366,
+        "height": 800,
+        "differentPixels": 2425,
+        "ratio": 0.0022190702781844803,
+        "maxDelta": 158
+      },
+      {
+        "file": "en-US-dark-history.png",
+        "identical": false,
+        "sameSize": true,
+        "width": 1366,
+        "height": 800,
+        "differentPixels": 896,
+        "ratio": 0.0008199121522693997,
+        "maxDelta": 158
+      },
+      {
+        "file": "en-US-dark-settings-analysis-scrolled.png",
+        "identical": true
+      },
+      {
+        "file": "en-US-dark-settings-analysis.png",
+        "identical": true
+      },
+      {
+        "file": "en-US-dark-settings-maintenance-scrolled.png",
+        "identical": false,
+        "sameSize": true,
+        "width": 1366,
+        "height": 800,
+        "differentPixels": 181,
+        "ratio": 0.00016562957540263543,
+        "maxDelta": 141
+      },
+      {
+        "file": "en-US-dark-settings-maintenance.png",
+        "identical": false,
+        "sameSize": true,
+        "width": 1366,
+        "height": 800,
+        "differentPixels": 181,
+        "ratio": 0.00016562957540263543,
+        "maxDelta": 141
+      },
+      {
+        "file": "en-US-dark-settings-quarantine-scrolled.png",
+        "identical": false,
+        "sameSize": true,
+        "width": 1366,
+        "height": 800,
+        "differentPixels": 63,
+        "ratio": 0.00005765007320644217,
+        "maxDelta": 105
+      },
+      {
+        "file": "en-US-dark-settings-quarantine.png",
+        "identical": false,
+        "sameSize": true,
+        "width": 1366,
+        "height": 800,
+        "differentPixels": 63,
+        "ratio": 0.00005765007320644217,
+        "maxDelta": 105
+      },
+      {
+        "file": "en-US-dark-settings-scope-scrolled.png",
+        "identical": true
+      },
+      {
+        "file": "en-US-dark-settings-scope.png",
+        "identical": true
+      },
+      {
+        "file": "en-US-dark-settings-scrolled.png",
+        "identical": true
+      },
+      {
+        "file": "en-US-dark-settings-shortcuts-scrolled.png",
+        "identical": true
+      },
+      {
+        "file": "en-US-dark-settings-shortcuts.png",
+        "identical": true
+      },
+      {
+        "file": "en-US-dark-settings-updates-scrolled.png",
+        "identical": true
+      },
+      {
+        "file": "en-US-dark-settings-updates.png",
+        "identical": true
+      },
+      {
+        "file": "en-US-dark-settings.png",
+        "identical": true
+      },
+      {
+        "file": "en-US-dark-updates-scrolled.png",
+        "identical": true
+      },
+      {
+        "file": "en-US-dark-updates.png",
+        "identical": true
+      },
+      {
+        "file": "en-US-graphite-history-scrolled.png",
+        "identical": false,
+        "sameSize": true,
+        "width": 1366,
+        "height": 800,
+        "differentPixels": 2425,
+        "ratio": 0.0022190702781844803,
+        "maxDelta": 126
+      },
+      {
+        "file": "en-US-graphite-history.png",
+        "identical": false,
+        "sameSize": true,
+        "width": 1366,
+        "height": 800,
+        "differentPixels": 896,
+        "ratio": 0.0008199121522693997,
+        "maxDelta": 126
+      },
+      {
+        "file": "en-US-graphite-settings-scrolled.png",
+        "identical": true
+      },
+      {
+        "file": "en-US-graphite-settings.png",
+        "identical": true
+      },
+      {
+        "file": "en-US-graphite-updates-scrolled.png",
+        "identical": true
+      },
+      {
+        "file": "en-US-graphite-updates.png",
+        "identical": true
+      },
+      {
+        "file": "en-US-light-history-scrolled.png",
+        "identical": false,
+        "sameSize": true,
+        "width": 1366,
+        "height": 800,
+        "differentPixels": 2396,
+        "ratio": 0.002192532942898975,
+        "maxDelta": 160
+      },
+      {
+        "file": "en-US-light-history.png",
+        "identical": false,
+        "sameSize": true,
+        "width": 1366,
+        "height": 800,
+        "differentPixels": 886,
+        "ratio": 0.0008107613469985358,
+        "maxDelta": 160
+      },
+      {
+        "file": "en-US-light-settings-scrolled.png",
+        "identical": true
+      },
+      {
+        "file": "en-US-light-settings.png",
+        "identical": true
+      },
+      {
+        "file": "en-US-light-updates-scrolled.png",
+        "identical": true
+      },
+      {
+        "file": "en-US-light-updates.png",
+        "identical": true
+      },
+      {
+        "file": "en-US-paper-history-scrolled.png",
+        "identical": false,
+        "sameSize": true,
+        "width": 1366,
+        "height": 800,
+        "differentPixels": 2395,
+        "ratio": 0.0021916178623718886,
+        "maxDelta": 152
+      },
+      {
+        "file": "en-US-paper-history.png",
+        "identical": false,
+        "sameSize": true,
+        "width": 1366,
+        "height": 800,
+        "differentPixels": 886,
+        "ratio": 0.0008107613469985358,
+        "maxDelta": 152
+      },
+      {
+        "file": "en-US-paper-settings-scrolled.png",
+        "identical": true
+      },
+      {
+        "file": "en-US-paper-settings.png",
+        "identical": true
+      },
+      {
+        "file": "en-US-paper-updates-scrolled.png",
+        "identical": true
+      },
+      {
+        "file": "en-US-paper-updates.png",
+        "identical": true
+      },
+      {
+        "file": "en-US-system-history-scrolled.png",
+        "identical": false,
+        "sameSize": true,
+        "width": 1366,
+        "height": 800,
+        "differentPixels": 2396,
+        "ratio": 0.002192532942898975,
+        "maxDelta": 160
+      },
+      {
+        "file": "en-US-system-history.png",
+        "identical": false,
+        "sameSize": true,
+        "width": 1366,
+        "height": 800,
+        "differentPixels": 886,
+        "ratio": 0.0008107613469985358,
+        "maxDelta": 160
+      },
+      {
+        "file": "en-US-system-settings-scrolled.png",
+        "identical": true
+      },
+      {
+        "file": "en-US-system-settings.png",
+        "identical": true
+      },
+      {
+        "file": "en-US-system-updates-scrolled.png",
+        "identical": true
+      },
+      {
+        "file": "en-US-system-updates.png",
+        "identical": true
+      },
+      {
+        "file": "pt-BR-dark-history-scrolled.png",
+        "identical": false,
+        "sameSize": true,
+        "width": 1366,
+        "height": 800,
+        "differentPixels": 157,
+        "ratio": 0.0001436676427525622,
+        "maxDelta": 76
+      },
+      {
+        "file": "pt-BR-dark-history.png",
+        "identical": false,
+        "sameSize": true,
+        "width": 1366,
+        "height": 800,
+        "differentPixels": 36,
+        "ratio": 0.00003294289897510981,
+        "maxDelta": 42
+      },
+      {
+        "file": "pt-BR-dark-settings-scrolled.png",
+        "identical": true
+      },
+      {
+        "file": "pt-BR-dark-settings.png",
+        "identical": true
+      },
+      {
+        "file": "pt-BR-dark-updates-scrolled.png",
+        "identical": true
+      },
+      {
+        "file": "pt-BR-dark-updates.png",
+        "identical": true
+      },
+      {
+        "file": "pt-BR-graphite-history-scrolled.png",
+        "identical": false,
+        "sameSize": true,
+        "width": 1366,
+        "height": 800,
+        "differentPixels": 157,
+        "ratio": 0.0001436676427525622,
+        "maxDelta": 61
+      },
+      {
+        "file": "pt-BR-graphite-history.png",
+        "identical": false,
+        "sameSize": true,
+        "width": 1366,
+        "height": 800,
+        "differentPixels": 36,
+        "ratio": 0.00003294289897510981,
+        "maxDelta": 27
+      },
+      {
+        "file": "pt-BR-graphite-settings-scrolled.png",
+        "identical": true
+      },
+      {
+        "file": "pt-BR-graphite-settings.png",
+        "identical": true
+      },
+      {
+        "file": "pt-BR-graphite-updates-scrolled.png",
+        "identical": true
+      },
+      {
+        "file": "pt-BR-graphite-updates.png",
+        "identical": true
+      },
+      {
+        "file": "pt-BR-light-history-scrolled.png",
+        "identical": false,
+        "sameSize": true,
+        "width": 1366,
+        "height": 800,
+        "differentPixels": 154,
+        "ratio": 0.00014092240117130308,
+        "maxDelta": 57
+      },
+      {
+        "file": "pt-BR-light-history.png",
+        "identical": false,
+        "sameSize": true,
+        "width": 1366,
+        "height": 800,
+        "differentPixels": 36,
+        "ratio": 0.00003294289897510981,
+        "maxDelta": 30
+      },
+      {
+        "file": "pt-BR-light-settings-analysis-scrolled.png",
+        "identical": true
+      },
+      {
+        "file": "pt-BR-light-settings-analysis.png",
+        "identical": true
+      },
+      {
+        "file": "pt-BR-light-settings-maintenance-scrolled.png",
+        "identical": true
+      },
+      {
+        "file": "pt-BR-light-settings-maintenance.png",
+        "identical": true
+      },
+      {
+        "file": "pt-BR-light-settings-quarantine-scrolled.png",
+        "identical": true
+      },
+      {
+        "file": "pt-BR-light-settings-quarantine.png",
+        "identical": true
+      },
+      {
+        "file": "pt-BR-light-settings-scope-scrolled.png",
+        "identical": true
+      },
+      {
+        "file": "pt-BR-light-settings-scope.png",
+        "identical": true
+      },
+      {
+        "file": "pt-BR-light-settings-scrolled.png",
+        "identical": true
+      },
+      {
+        "file": "pt-BR-light-settings-shortcuts-scrolled.png",
+        "identical": true
+      },
+      {
+        "file": "pt-BR-light-settings-shortcuts.png",
+        "identical": true
+      },
+      {
+        "file": "pt-BR-light-settings-updates-scrolled.png",
+        "identical": true
+      },
+      {
+        "file": "pt-BR-light-settings-updates.png",
+        "identical": true
+      },
+      {
+        "file": "pt-BR-light-settings.png",
+        "identical": true
+      },
+      {
+        "file": "pt-BR-light-updates-scrolled.png",
+        "identical": true
+      },
+      {
+        "file": "pt-BR-light-updates.png",
+        "identical": true
+      },
+      {
+        "file": "pt-BR-paper-history-scrolled.png",
+        "identical": false,
+        "sameSize": true,
+        "width": 1366,
+        "height": 800,
+        "differentPixels": 154,
+        "ratio": 0.00014092240117130308,
+        "maxDelta": 55
+      },
+      {
+        "file": "pt-BR-paper-history.png",
+        "identical": false,
+        "sameSize": true,
+        "width": 1366,
+        "height": 800,
+        "differentPixels": 36,
+        "ratio": 0.00003294289897510981,
+        "maxDelta": 26
+      },
+      {
+        "file": "pt-BR-paper-settings-scrolled.png",
+        "identical": true
+      },
+      {
+        "file": "pt-BR-paper-settings.png",
+        "identical": true
+      },
+      {
+        "file": "pt-BR-paper-updates-scrolled.png",
+        "identical": true
+      },
+      {
+        "file": "pt-BR-paper-updates.png",
+        "identical": true
+      },
+      {
+        "file": "pt-BR-system-history-scrolled.png",
+        "identical": false,
+        "sameSize": true,
+        "width": 1366,
+        "height": 800,
+        "differentPixels": 154,
+        "ratio": 0.00014092240117130308,
+        "maxDelta": 57
+      },
+      {
+        "file": "pt-BR-system-history.png",
+        "identical": false,
+        "sameSize": true,
+        "width": 1366,
+        "height": 800,
+        "differentPixels": 36,
+        "ratio": 0.00003294289897510981,
+        "maxDelta": 30
+      },
+      {
+        "file": "pt-BR-system-settings-scrolled.png",
+        "identical": true
+      },
+      {
+        "file": "pt-BR-system-settings.png",
+        "identical": true
+      },
+      {
+        "file": "pt-BR-system-updates-scrolled.png",
+        "identical": true
+      },
+      {
+        "file": "pt-BR-system-updates.png",
+        "identical": true
+      }
+    ]
+  },
+  "sizes": {
+    "setupBytes": {
+      "1.14.1": 92073987,
+      "1.15.0": 92114721
+    },
+    "portableBytes": {
+      "1.14.1": 91792536,
+      "1.15.0": 91833280
+    },
+    "appAsarBytes": {
+      "1.14.1": 2291315,
+      "1.15.0": 2477219
+    },
+    "asarFiles": {
+      "1.14.1": 301,
+      "1.15.0": 302
+    },
+    "winUnpackedBytes": {
+      "1.14.1": 318854095,
+      "1.15.0": 319035398
+    },
+    "rendererScriptsBytes": {
+      "1.14.1": {
+        "files": 13,
+        "bytes": 378183
+      },
+      "1.15.0": {
+        "files": 4,
+        "bytes": 428576,
+        "bundleBytes": 360171
+      }
+    }
+  }
+}

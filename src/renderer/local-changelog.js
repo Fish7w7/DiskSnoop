@@ -1,4 +1,76 @@
 window.diskSnoopLocalChangelog = {
+  "1.15.0": {
+    "pt-BR": {
+      title: "DiskSnoop v1.15.0 — Foundation Update",
+      sections: [
+        {
+          title: "Dados mais seguros",
+          items: [
+            "Configurações, histórico, relatórios e registros da quarentena são gravados de forma atômica. Uma queda de energia no meio de uma gravação deixa a versão anterior ou a nova, nunca um arquivo pela metade. Arquivos ilegíveis vão para a pasta Recovery em vez de serem descartados.",
+            "Cada relatório de scan fica num arquivo compactado próprio. O histórico abre lendo só o índice, mesmo com muitos relatórios grandes, e um relatório danificado não afeta os outros.",
+            "Os registros da quarentena guardam o estado num código que não depende do idioma. Um registro que não pode ser comprovado no disco aparece como Requer revisão, com restaurar e excluir bloqueados.",
+            "O log de auditoria passa a ter rotação: até 5 arquivos de 5 MB."
+          ]
+        },
+        {
+          title: "Medições e interface",
+          items: [
+            "Hard links deixam de inflar o total do scan. O relatório mostra também os bytes únicos e os bytes contados mais de uma vez, que não são espaço liberável. Relatórios antigos mantêm os números que tinham.",
+            "Em inglês, nomes de arquivos, pastas e caminhos não são mais traduzidos por engano. Números e datas seguem o idioma escolhido.",
+            "Configurações, Histórico e Atualização atualizam só o que muda na tela, mantendo o foco e a rolagem. A abertura não espera mais um tempo mínimo."
+          ]
+        },
+        {
+          title: "Compatibilidade",
+          items: [
+            "Os dados das versões 1.10.0 a 1.14.1 são lidos normalmente, e voltar para a 1.14.1 continua seguro. Os relatórios criados pela 1.15.0 aparecem como Snapshot ausente na 1.14.1, mas não se perdem."
+          ]
+        },
+        {
+          title: "Limitações conhecidas",
+          items: [
+            "Um Limpar histórico feito na 1.14.1 não alcança os relatórios guardados pela 1.15.0; eles continuam no disco até uma limpeza feita na 1.15.0.",
+            "Em pastas com muitos hard links, como C:\\Windows, o scan usa cerca de 30 MB a mais de memória no pico."
+          ]
+        }
+      ]
+    },
+    "en-US": {
+      title: "DiskSnoop v1.15.0 — Foundation Update",
+      sections: [
+        {
+          title: "Safer data",
+          items: [
+            "Settings, history, scan reports, and quarantine records are written atomically. A power loss during a write leaves either the previous version or the new one, never a half-written file. Unreadable files are moved to the Recovery folder instead of being discarded.",
+            "Each scan report is stored in its own compressed file. History opens by reading only the index, even with many large reports, and a damaged report doesn't affect the others.",
+            "Quarantine records store their state as a language-independent code. A record that can't be confirmed on disk shows as Needs review, with restore and delete blocked.",
+            "The audit log now rotates: up to 5 files of 5 MB each."
+          ]
+        },
+        {
+          title: "Measurements and interface",
+          items: [
+            "Hard links no longer inflate the scan total. The report also shows unique bytes and the bytes counted more than once, which aren't reclaimable space. Older reports keep their numbers.",
+            "In English, file names, folder names, and paths are no longer translated by mistake. Numbers and dates follow the selected language.",
+            "Settings, History, and Updates update only what changes on screen, keeping focus and scroll position. Startup no longer waits for a minimum time."
+          ]
+        },
+        {
+          title: "Compatibility",
+          items: [
+            "Data from versions 1.10.0 through 1.14.1 is read as usual, and going back to 1.14.1 is still safe. Reports created by 1.15.0 show as a missing snapshot in 1.14.1, but they aren't lost."
+          ]
+        },
+        {
+          title: "Known limitations",
+          items: [
+            "Clear history in 1.14.1 doesn't reach the reports 1.15.0 stored; they stay on disk until a clear done in 1.15.0.",
+            "In folders with many hard links, such as C:\\Windows, the scan uses about 30 MB more memory at peak."
+          ]
+        }
+      ]
+    }
+  },
   "1.14.1": {
     "pt-BR": {
       title: "DiskSnoop v1.14.1 — Security & Stability",

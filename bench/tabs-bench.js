@@ -194,8 +194,9 @@ async function measure(appDir, label, rounds) {
   const appDataRoot = path.join(workDir, "appdata");
   fs.mkdirSync(appDataRoot, { recursive: true });
   const userData = harness.userDataDir(appDataRoot);
+  // null before 1.15 (F2): the renderer had no bundle.
   const bundle = path.join(appDir, "src", "renderer", "dist", "renderer.bundle.js");
-  const report = { kind: "tabs", label, rounds, environment: common.environment(), code: common.codeIdentity(appDir), windowContentSize: harness.WINDOW_SIZE, bundleBytes: fs.statSync(bundle).size };
+  const report = { kind: "tabs", label, rounds, environment: common.environment(), code: common.codeIdentity(appDir), windowContentSize: harness.WINDOW_SIZE, bundleBytes: fs.existsSync(bundle) ? fs.statSync(bundle).size : null };
 
   const { app, page, cdp } = await launch(appDir, appDataRoot, userData, "light", "pt-BR");
   try {

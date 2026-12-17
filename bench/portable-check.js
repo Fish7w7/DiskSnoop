@@ -88,6 +88,17 @@ function stop(session) {
   spawnSync("taskkill", ["/PID", String(session.child.pid), "/T", "/F"], { stdio: "ignore" });
 }
 
+// Closes the window as a user would (the app quits with its last window and
+// Chromium flushes localStorage); forced only if the app doesn't exit.
+async function close(session) {
+  const page = session.browser.contexts().flatMap((context) => context.pages()).find((item) => new URL(item.url()).pathname.endsWith("/index.html"));
+  await page?.evaluate(() => setTimeout(() => window.close(), 0)).catch(() => {});
+  const exited = await processGone(session.child, 15000);
+  await session.browser.close().catch(() => {});
+  if (!exited) stop(session);
+  return exited;
+}
+
 async function processGone(child, ms) {
   const deadline = Date.now() + ms;
   while (Date.now() < deadline) {
@@ -182,8 +193,11 @@ async function main() {
     await openTab(page, "history");
     check("Histórico mostra o scan", (await page.locator(".history-scan-card").count()) === 1);
     await openTab(page, "updates");
-    const mode = await page.locator(".tab-root").innerText().catch(() => "");
-    check(`Atualização: modo ${args.mode}`, mode.includes(args.mode), mode.split("\n").filter((line) => /Portable|Setup|Instal/.test(line)).join(" | "));
+    // The app-mode row of the technical details (a closed <details>: textContent,
+    // not innerText). Not the whole tab: the release notes also mention "Portable".
+    const mode = await page.locator(".update-technical-details .update-detail-row").first().textContent().catch(() => "");
+    const expected = args.mode === "Setup" ? /Instalado|Installed/ : new RegExp(args.mode);
+    check(`Atualização: modo ${args.mode}`, expected.test(mode), mode.replace(/\s+/g, " ").trim());
 
     // Language and theme, saved.
     await openTab(page, "settings");
@@ -203,6 +217,7 @@ async function main() {
     const windows = session.browser.contexts().flatMap((context) => context.pages()).filter((item) => new URL(item.url()).pathname.endsWith("/index.html")).length;
     check("instância única: a segunda sai e a janela continua uma", exited && windows === 1, `segunda saiu: ${exited}, janelas: ${windows}`);
     check("sem erros de console nem violações de CSP", session.problems.length === 0, session.problems.slice(0, 3).join(" | "));
+    check("fecha normalmente pela janela", await close(session));
   } finally {
     await session.browser.close().catch(() => {});
     stop(session);

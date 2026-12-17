@@ -24,7 +24,7 @@ Abra a [release mais recente](https://github.com/Fish7w7/DiskSnoop/releases/late
 * **Portable** — baixe o arquivo `DiskSnoop-Portable-…-x64.exe` e execute-o diretamente, sem instalação.
 
 > [!NOTE]
-> Os executáveis não têm assinatura de código. O Windows pode exibir um aviso de aplicativo ou fornecedor desconhecido ao abrir o Setup ou o Portable. Confirme que o arquivo veio do GitHub Releases oficial do DiskSnoop.
+> Os executáveis não têm assinatura de código. O Windows pode exibir um aviso de aplicativo ou fornecedor desconhecido ao abrir o Setup ou o Portable. Confirme que o arquivo veio do GitHub Releases oficial do DiskSnoop e compare o SHA-256 com o `SHA256SUMS.txt` da release. O processo previsto para a assinatura está em [docs/ASSINATURA-DIGITAL.md](docs/ASSINATURA-DIGITAL.md).
 
 ## Como usar o DiskSnoop
 
@@ -41,6 +41,19 @@ Abra a [release mais recente](https://github.com/Fish7w7/DiskSnoop/releases/late
 8. **Mova apenas itens revisados para a quarentena.** Use **Mover para quarentena** quando a ação estiver disponível no painel de detalhes. Em **Candidatos**, você também pode marcar vários itens elegíveis e usar **Mover selecionados**. Use uma quarentena no mesmo disco para mover pastas.
 9. **Restaure se precisar.** Abra **Quarentena → Ativos**, selecione o item e clique em **Restaurar**. O DiskSnoop usa o caminho original registrado e bloqueia a restauração se já houver um item nesse local.
 10. **Confirme antes de excluir definitivamente.** Em **Quarentena → Ativos**, confira o caminho original, clique em **Excluir permanentemente**, digite a palavra solicitada e confirme também no diálogo nativo do Windows. Depois da exclusão, o DiskSnoop não consegue recuperar o item.
+
+## Novidades da versão 1.15.0
+
+Foundation Update: dados mais seguros e medições mais exatas, sem recursos novos de limpeza e sem mudança visual.
+
+* Configurações, histórico, relatórios e quarentena são gravados de forma atômica. Uma queda de energia no meio de uma gravação deixa a versão anterior ou a nova, nunca um arquivo pela metade.
+* Cada relatório de scan fica num arquivo compactado próprio. O histórico abre lendo só o índice, mesmo com muitos relatórios grandes.
+* Hard links deixam de inflar o total do scan. O relatório mostra também os **bytes únicos** e os bytes contados mais de uma vez, que não são espaço liberável.
+* Em inglês, nomes de arquivos, pastas e caminhos não são mais traduzidos por engano. Números e datas seguem o idioma escolhido.
+* Configurações, Histórico e Atualização atualizam só o que muda na tela, mantendo o foco e a rolagem.
+* A 1.15.0 lê os dados das versões 1.10.0 a 1.14.1, e voltar para a 1.14.1 continua seguro (veja [Dados locais e log de auditoria](#dados-locais-e-log-de-auditoria)).
+
+Detalhes técnicos: [docs/ARQUITETURA.md](docs/ARQUITETURA.md).
 
 ## Novidades da versão 1.14.1
 

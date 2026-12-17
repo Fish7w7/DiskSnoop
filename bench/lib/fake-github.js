@@ -49,7 +49,8 @@ async function simulateGitHub(app, routes) {
           request.emit("error", Object.assign(new Error(`getaddrinfo ENOTFOUND ${url}`), { code: "ENOTFOUND" }));
           return;
         }
-        const body = Buffer.from(route.body || "");
+        // route.file: the body is read from that file (an executable).
+        const body = route.file ? process.getBuiltinModule("node:fs").readFileSync(route.file) : Buffer.from(route.body || "");
         const size = Math.ceil(body.length / (route.chunks || 1)) || 1;
         let offset = 0;
         const response = new Readable({

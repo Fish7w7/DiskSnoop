@@ -31,7 +31,9 @@ const MUTATIONS = [
   { id: "M2", what: "clearing the history keeps the backups", file: "src/main/main.js", find: 'await Promise.all(["history.json.bak", "scan-snapshots.json.bak"].map((name) => fs.rm(dataFile(name), { force: true })));', replace: "", tests: ["tests/safety-integration.test.js"] },
   // Audit log (src/main/audit-log.js)
   { id: "A1", what: "entry reported as persisted before the flush", file: "src/main/audit-log.js", find: "      await handle.datasync();\n", replace: "", tests: ["tests/audit-log.test.js"] },
-  { id: "A2", what: "rotation keeps one file too many", file: "src/main/audit-log.js", find: "for (let index = maxFiles - 1; index >= 1; index -= 1) {", replace: "for (let index = maxFiles; index >= 1; index -= 1) {", tests: ["tests/audit-log.test.js"] },
+  // A2 changes both the file removed and the loop: the loop alone is an
+  // equivalent mutant (the oldest file is already gone, ENOENT is ignored).
+  { id: "A2", what: "rotation keeps one file too many", file: "src/main/audit-log.js", find: "for (let index = maxFiles - 1; index >= 1; index -= 1) {", replace: "for (let index = maxFiles; index >= 1; index -= 1) {", tests: ["tests/audit-log.test.js"], extra: [["    await fs.rm(path.join(dir, fileName(maxFiles - 1)), { force: true });", "    await fs.rm(path.join(dir, fileName(maxFiles)), { force: true });"]] },
   { id: "A3", what: "incomplete last line is not closed", file: "src/main/audit-log.js", find: 'if (last[0] !== 0x0a) prefix = "\\n";', replace: "", tests: ["tests/audit-log.test.js"] },
   // Scanner: limited list of inaccessible paths
   { id: "S1", what: "no limit on the inaccessible path list", file: "src/scanner/scanner.js", find: "state.skippedPaths.size >= MAX_SKIPPED_PATH_DETAILS) return;", replace: "false) return;", tests: ["tests/scanner-skipped.test.js"] },

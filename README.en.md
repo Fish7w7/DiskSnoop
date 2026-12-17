@@ -24,7 +24,7 @@ Open the [latest release](https://github.com/Fish7w7/DiskSnoop/releases/latest) 
 * **Portable** — download and run `DiskSnoop-Portable-…-x64.exe` directly. No installation is required.
 
 > [!NOTE]
-> The executables are unsigned. Windows may show an unknown app or publisher warning when you open either build. Check that the file came from the official DiskSnoop GitHub Releases page.
+> The executables are unsigned. Windows may show an unknown app or publisher warning when you open either build. Check that the file came from the official DiskSnoop GitHub Releases page and compare its SHA-256 with the release's `SHA256SUMS.txt`. The planned signing process is described (in Portuguese) in [docs/ASSINATURA-DIGITAL.md](docs/ASSINATURA-DIGITAL.md).
 
 ## Getting started
 
@@ -43,6 +43,19 @@ Open the [latest release](https://github.com/Fish7w7/DiskSnoop/releases/latest) 
 8. **Move reviewed items to quarantine.** Use **Move to quarantine** when it appears in the details panel. In **Candidates**, you can also select several eligible items and click **Move selected**. Use a quarantine folder on the same drive when moving folders.
 9. **Restore an item if needed.** Open **Quarantine → Active**, select the item, and click **Restore**. DiskSnoop uses the recorded original path and stops if an item already exists there.
 10. **Confirm permanent deletion.** In **Quarantine → Active**, verify the original path, click **Delete permanently**, type the word shown in the prompt, and confirm again in the native Windows dialog. DiskSnoop cannot recover items after deletion.
+
+## What's new in 1.15.0
+
+Foundation Update: safer data and more accurate measurements, with no new cleanup features and no visual changes.
+
+* Settings, history, scan reports, and quarantine are written atomically. A power loss during a write leaves either the previous version or the new one, never a half-written file.
+* Each scan report is stored in its own compressed file. History opens by reading only the index, even with many large reports.
+* Hard links no longer inflate the scan total. The report also shows **unique bytes** and the bytes counted more than once, which aren't reclaimable space.
+* In English, file names, folder names, and paths are no longer translated by mistake. Numbers and dates follow the selected language.
+* Settings, History, and Updates update only what changes on screen, keeping focus and scroll position.
+* 1.15.0 reads data from versions 1.10.0 through 1.14.1, and going back to 1.14.1 is still safe (see [Local data and audit log](#local-data-and-audit-log)).
+
+Technical details (in Portuguese): [docs/ARQUITETURA.md](docs/ARQUITETURA.md).
 
 ## What's new in 1.14.1
 

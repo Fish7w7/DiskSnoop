@@ -979,14 +979,15 @@ test("atualização isolada: arquivo adulterado, sem checksum, tamanho errado ou
 
 test("a release com SHA256SUMS continua sendo atualização válida para o código real da 1.14.0", async (t) => {
   // The released 1.14.0 code, extracted from its tag. Skipped when the tag is
-  // not available (shallow checkout).
+  // not available (shallow checkout). --full-tree: the paths stay relative to
+  // the repository root even when the tests run from a copy inside it.
   const { execFileSync } = require("node:child_process");
   const repo = path.resolve(__dirname, "..");
   const root = await createFixture(t);
   const oldTree = path.join(root, "v1.14.0");
   let files;
   try {
-    files = execFileSync("git", ["ls-tree", "-r", "--name-only", "v1.14.0", "src"], { cwd: repo, encoding: "utf8", stdio: "pipe" }).split(/\r?\n/).filter(Boolean);
+    files = execFileSync("git", ["ls-tree", "-r", "--full-tree", "--name-only", "v1.14.0", "src"], { cwd: repo, encoding: "utf8", stdio: "pipe" }).split(/\r?\n/).filter(Boolean);
   } catch {
     t.skip("tag v1.14.0 indisponível neste checkout");
     return;
