@@ -182,7 +182,7 @@ Tornar dados e código evolutivos **sem mudança visível**, com uma linha de ba
 | F2 | `node --test`, ESLint, esbuild (só o renderer), Playwright no CI | 🟢 Validado (aprovado em 14/12/2026; o CI ampliado ainda não rodou no GitHub). Detalhes abaixo. |
 | F3 | Durabilidade das gravações, rotação do log de auditoria, limite de `skippedPaths`, fim da espera artificial, versão centralizada, formatação por idioma | 🟢 Validado (aprovado em 14/12/2026, com os ajustes finais). Detalhes abaixo. |
 | F4 | Códigos canônicos, erros IPC `{code, params}`, migração da quarentena | 🟢 Validado (aprovado em 16/12/2026). Detalhes abaixo. |
-| F5 | Snapshots em `scans/<id>.json.gz` + `scans/index.json` | ⚪ Planejado |
+| F5 | Snapshots em `scans/<id>.json.gz` + `scans/index.json` | 🟢 Validado (aprovado em 16/12/2026, com os ajustes finais). Detalhes abaixo. |
 | F6 | Hard links e `measurementVersion: 2` | ⚪ Planejado |
 | F7 | Tradução restrita aos textos da interface | ⚪ Planejado |
 | F8 | Modularização inicial e lit-html em Configurações, Histórico e Atualização | ⚪ Planejado |
@@ -341,6 +341,109 @@ Tornar dados e código evolutivos **sem mudança visível**, com uma linha de ba
 **Diferenças visuais intencionais:** o estado excluído aparece como "Excluído permanentemente", com acento (o valor gravado continua sem acento, como a 1.14.1 compara). Novo estado **Requer revisão** com explicação. As mensagens de erro da quarentena e dos caminhos seguem o idioma escolhido.
 
 **Riscos e limitações:** `statusAtWrite` depende de a 1.14.1 manter campos desconhecidos (verificado com o código da tag). Uma ferramenta que reescreva o `status` para o mesmo texto não é detectada, mas o disco ainda é conferido na recuperação. Os erros do fluxo de atualização e do handoff da rechecagem continuam sem código (F7). O CI precisa das tags (`fetch-depth: 0`, já configurado); sem a tag `v1.14.1`, os testes de compatibilidade falham em vez de serem pulados.
+
+#### F5 — Persistência dos snapshots (🟢 Validado em 16/12/2026)
+
+- **Armazenamento** (`src/main/scan-store.js`, só `zlib` e `crypto` do Node):
+  - `scans/<nome>.json.gz`: um relatório por arquivo, com a entrada inteira (`{id, date, drive, result, ...}`, campos desconhecidos incluídos).
+  - `scans/index.json` (durável, F3, com `.bak`): `format`, `legacy` (tamanho, data e id + SHA-256 de cada entrada de `scan-snapshots.json` já vista) e, por relatório, só `id`, `date`, `drive`, `sha256`, `bytes`, `origin` (e `resultId` quando difere do id; `conflict` quando há outro relatório com o mesmo id no arquivo antigo).
+  - `scans/removed.json` (durável, F3, com `.bak`, **independente do índice**): `clearedAt`, `lostAt` e os relatórios removidos (id, SHA-256, data, motivo `cleared` ou `retention`), até 1.000. É gravado **antes** do índice em toda limpeza e retenção.
+  - O nome do arquivo vem sempre do id, nunca do índice: dígitos, minúsculas, `_` e `-` (até 64) ficam como estão; qualquer outro id vira `h.<sha256>`. Nada no índice consegue apontar para fora da pasta.
+  - `scans/` precisa ser uma pasta comum dentro da pasta de dados (sem link, junction ou outro ponto de reparse; caminho real conferido). Arquivos de relatório que são links não são lidos.
+  - Limites antes de descompactar ou interpretar: 64 MB compactado e 128 MB de JSON por relatório (`maxOutputLength` do zlib), 4 MB para o índice, 512 MB para `scan-snapshots.json`.
+  - Uma fila única para gravar, importar, aplicar a retenção e limpar.
+- **Gravação de um relatório:** JSON → gzip → `<nome>-<uuid>.tmp` (arquivo novo, `fsync`) → `rename` (com novas tentativas, F3) → releitura, descompactação e conferência do SHA-256 → só então o índice o lista. Um relatório que não lê de volta idêntico vai para `scans/Recovery/` e não entra no índice. Um id já guardado com outro conteúdo é recusado (`scans.idConflict`), e o guardado fica.
+- **Migração de `scan-snapshots.json`:**
+  - na primeira abertura, em segundo plano, depois da janela;
+  - cada relatório é copiado e só conta como migrado depois de gravado, relido e conferido;
+  - `scan-snapshots.json` **não é alterado, renomeado nem apagado** pela migração; ele mesmo é o backup;
+  - idempotente: rodar de novo não regrava nada (identificação por id + SHA-256 da entrada);
+  - ids repetidos: vale o primeiro; o outro fica no arquivo antigo e o conflito vai para o log de auditoria;
+  - entradas que não são relatório ficam no arquivo antigo e são contadas no log;
+  - só são copiados os relatórios que a retenção manteria;
+  - os ids são preservados, e com eles as referências do histórico e da quarentena (`scanId`).
+- **Sem gravação dupla:** relatórios novos vão só para `scans/`. A 1.14.1 continua lendo e gravando `scan-snapshots.json`.
+- **Política entre os formatos** (ao abrir, quando `scan-snapshots.json` mudou desde a última vez):
+  - id novo, criado pela versão antiga: copiado uma única vez;
+  - mesmo id e mesmo conteúdo: nada a fazer;
+  - mesmo id e conteúdo diferente (entre os formatos ou dentro do arquivo antigo): fica o de `scans/` (ou o primeiro do arquivo); o outro continua em `scan-snapshots.json`, intacto, e o conflito vai para o log. O relatório guardado é marcado com `conflict`: continua abrindo na interface, mas **não é usado para verificar itens da quarentena** (mover é recusado como não verificado, `source.unverified`), porque as duas versões divergem e a 1.14.1 verificaria contra a outra;
+  - relatório removido do arquivo antigo (retenção ou limpeza feitas pela 1.14.1): não é apagado de `scans/`;
+  - relatório que a retenção já descartou ou que foi limpo: nunca é importado de novo (`removed.json`: ids removidos e `clearedAt`).
+- **Recuperação e reconstrução** (ao abrir):
+  - temporário completo de um relatório que não existe: vira o relatório; incompleto ou de outro id: `scans/Recovery/`; igual ao guardado: removido;
+  - temporários do índice: regras da F3;
+  - relatório que o índice não lista (interrupção antes de atualizar o índice): conferido e adotado;
+  - relatório que não lista e está danificado: `scans/Recovery/`, nunca apagado;
+  - índice ilegível: `.bak`; se o `.bak` também estiver ilegível, o índice é reconstruído a partir dos relatórios, com cópias em `scans/Recovery/`. Como `removed.json` é um arquivo à parte, a reconstrução continua sabendo o que foi limpo ou descartado e não reimporta nada disso;
+  - `removed.json` e seu `.bak` também ilegíveis (ou ausentes com um índice existente): um novo registro é criado com `lostAt` (o momento da perda) e só relatórios de `scan-snapshots.json` **posteriores** a `lostAt` são importados; os anteriores ficam no arquivo antigo, intactos;
+  - removido no registro mas ainda no índice (interrupção entre os dois): a remoção é concluída;
+  - relatório listado ausente ou danificado: aparece como indisponível, os outros abrem normalmente; o danificado fica no lugar e uma cópia vai para `scans/Recovery/`;
+  - índice de uma versão mais nova: lido e nunca regravado (gravar e limpar são recusados com `scans.newerFormat`);
+  - arquivos com outros nomes nunca são tocados.
+- **Retenção:** os 20 mais recentes (por data), como antes, mais o relatório da entrada mais recente do histórico, que a quarentena usa para conferir cada item. Os descartados são registrados em `removed.json`, depois sai o índice e só então os arquivos são removidos.
+- **Limpar histórico:** primeiro `scans/` (`removed.json` com `clearedAt` e os ids limpos, depois o índice, os arquivos e o `.bak` do índice), depois `history.json` e `scan-snapshots.json` (esvaziado, como a 1.14.1 faz) e os `.bak`. Uma limpeza interrompida é concluída na próxima abertura. Os backups em `Recovery/` e `scans/Recovery/` nunca são lidos como relatórios.
+- **`scan-snapshots.json`:** a 1.15 o mantém **intacto** na migração, na importação de relatórios da 1.14.1, na retenção, na reconstrução do índice e na gravação de scans novos. A única alteração é **Limpar histórico**, a pedido do usuário: ele é esvaziado (`[]`), como a 1.14.1 já fazia, e seu `.bak` é apagado.
+- **Interface:** nenhuma mudança visual. A aba Histórico mostra "Snapshot ausente" para relatórios indisponíveis, como antes. 4 códigos de erro novos (`scans.*`) nos dois idiomas.
+
+**Evidências**
+- **`npm test`:** 274/274 (eram 248). Novo `tests/scan-store.test.js` (26 testes), com arquivos reais em `tmp/`:
+  - migração dos relatórios das versões 1.10.0 a 1.14.1, com campos desconhecidos nos dois níveis, e `scan-snapshots.json` byte a byte igual depois;
+  - migração repetida 3 vezes sem regravar nada;
+  - ids repetidos, entradas inválidas e conflito de conteúdo;
+  - retenção com o relatório protegido;
+  - relatórios criados pela versão antiga copiados uma vez; conteúdo alterado pela versão antiga não sobrescreve; relatório descartado pela retenção não volta;
+  - limpeza sem reimportação (inclusive de um relatório antigo que a 1.15 nunca tinha visto) e limpeza interrompida;
+  - interrupção antes do índice, durante a compactação e durante a gravação;
+  - temporários completos, incompletos e iguais;
+  - disco cheio e falha de `rename`;
+  - relatório que não lê de volta idêntico;
+  - 12 gravações concorrentes e uma limpeza entre gravações;
+  - **8 mortes reais do processo durante a migração** de 20 relatórios de 1 MB (as 8 antes de o índice ser gravado), sempre concluída na abertura seguinte, sem temporários e com o arquivo antigo intacto;
+  - relatório corrompido, trocado e ausente, sem afetar os outros;
+  - órfão inválido preservado; índice e `.bak` corrompidos, com reconstrução;
+  - limites: relatório inflado (8 MB em poucos KB) recusado, listado ou órfão; relatório grande demais recusado; índice grande demais;
+  - ids com `..\`, `/`, unidade e maiúsculas; entrada do índice apontando para fora; `scans/` trocada por junction;
+  - índice de versão mais nova;
+  - **ajustes da aprovação:** índice e `.bak` corrompidos sem reimportar relatórios limpos ou descartados (com a retenção maior, para que voltassem sem o registro); registro também perdido (`lostAt`: só os posteriores entram); retenção interrompida entre o registro e o índice; conflito de id que abre o relatório mas recusa a verificação; e, na quarentena real, mover recusado com `source.unverified` e o arquivo no lugar.
+- **Ciclo com a 1.14.1 real** (`main.js` da tag, scans pelo fluxo real de `scan:start` com um scanner simulado):
+  1. 1.14.1 faz o scan A.
+  2. 1.15 copia A e faz o scan B, gravado só em `scans/` (`scan-snapshots.json` byte a byte igual).
+  3. 1.14.1 abre A; B aparece no histórico como "Snapshot ausente" (aceito em A4); faz o scan C.
+  4. 1.15 reconhece C; A, B e C abrem; o índice tem 3 relatórios; o arquivo antigo continua só com A e C.
+  5. Limpar histórico na 1.15: a 1.14.1 vê o histórico vazio e a 1.15 não traz nada de volta.
+- **Quarentena:** os 248 testes anteriores passaram sem mudança. Os que movem itens gravam o relatório em `scan-snapshots.json` e agora passam pela migração e pela leitura de `scans/`.
+- **Mutação:** 17/17 da F5 pegas por testes que falham (N1–N17, sem estouro de tempo, com a linha de base conferida). N2 e N3 foram reescritas para o registro novo e pegas de novo; N14–N17: registro ignorado na importação, `lostAt` ignorado, relatório em conflito verificando a quarentena, retenção não registrada antes do índice. Lista das N1–N13:
+  - relatório listado sem releitura;
+  - limpeza interrompida adotando o que foi limpo;
+  - relatórios anteriores à limpeza reimportados;
+  - órfão inválido apagado em vez de preservado;
+  - pasta sem conferência de link;
+  - nome de arquivo tirado do id;
+  - retenção descartando o relatório da quarentena;
+  - descompactação sem limite;
+  - relatório diferente do índice aceito;
+  - qualquer temporário promovido;
+  - relatórios fora do índice não adotados;
+  - limpar histórico sem limpar `scans/`;
+  - relatório novo gravado também no formato antigo.
+
+  D6 e D8 da F3 tiveram o texto atualizado (a estrutura dos arquivos gerenciados virou uma opção do `durable-store`) e foram pegas de novo. As demais não foram repetidas.
+- **Desempenho** ([`docs/benchmarks/2026-12-16-f5.md`](benchmarks/2026-12-16-f5.md)): com 20 relatórios de 2.000 candidatos, gravar caiu de 1.181 para 133 ms, abrir um relatório de 216 para 23 ms e o histórico de 241 para 6 ms. O pico de memória deixou de crescer com o número de relatórios guardados. Com relatórios pequenos, gravar e abrir ficam iguais. Compactação de 7–8× nos relatórios reais. A migração leva de 0,2 a 6,5 s, uma vez, em segundo plano.
+
+**Ajustes da aprovação (16/12/2026):** registro de remoções durável e independente do índice (`removed.json`), com a regra `lostAt` quando ele também se perde; conflitos de id marcados e recusados na verificação da quarentena; documentação de quando `scan-snapshots.json` fica intacto; migração incremental registrada como otimização futura. Só os testes e as mutações da F5 foram repetidos; os benchmarks não.
+
+**Execuções descartadas:** a primeira execução de `tests/scan-store.test.js` teve 3 falhas. Uma era real e foi corrigida: dois relatórios com o mesmo id **dentro** de `scan-snapshots.json` eram ambos candidatos à cópia (agora vale o primeiro). As outras duas eram dos próprios testes: um `.bak` do índice esperado como ausente e arrays vindos da VM comparados por protótipo. Na validação dos ajustes, uma execução completa teve 1 falha em `tests/audit-log.test.js` (F3, código do log sem mudança): sob carga, o processo filho foi encerrado antes de confirmar qualquer entrada e o teste comparava com `slice(-0)`, que devolve o log inteiro. Corrigido só o teste; passou 5 vezes isolado, a suíte completa passou (274/274) e a mutação A1 continua pega.
+
+**Diferenças visuais:** nenhuma.
+
+**Riscos e limitações:**
+- Um relatório danificado só é descoberto ao ser aberto (a lista não descompacta tudo); até lá aparece como disponível. O estado de danificado não é gravado: ao reabrir o app, ele é detectado de novo na abertura.
+- Se o índice, o `removed.json` e os dois `.bak` ficarem ilegíveis ao mesmo tempo, relatórios do arquivo antigo anteriores à perda não são importados (ficam em `scan-snapshots.json`, intactos). O registro guarda até 1.000 remoções; além disso valem `clearedAt` e a retenção.
+- Um conflito de id não é resolvido sozinho: o relatório continua sem servir para a quarentena. Como o próximo scan tem outro id, só o relatório em conflito é afetado.
+- A comparação com `clearedAt` usa a data do relatório: um relógio muito atrasado na 1.14.1 pode fazer um scan feito depois da limpeza não ser importado (ele continua em `scan-snapshots.json`).
+- Um "Limpar histórico" feito na 1.14.1 não alcança `scans/` (limitação aceita em A4, documentada no README).
+- A migração de um arquivo antigo muito grande (265 MB no teste) usa até cerca de 850 MB uma vez e atrasa a aba Histórico até terminar (aceito na aprovação). **Otimização futura:** migração incremental (ler `scan-snapshots.json` em fluxo, um relatório por vez, e liberar o histórico à medida que cada um é copiado).
+- A taxa de compactação dos sintéticos grandes é inflada; SSD e cache frio não medidos.
 
 ### 3. Decisões aprovadas (14/12/2026)
 

@@ -93,7 +93,9 @@ test("encerramento real durante as gravações: tudo o que foi confirmado está 
     const parsed = readAll(dir).map(({ line }) => { try { return JSON.parse(line); } catch { return null; } });
     const present = new Set(parsed.filter(Boolean).map((item) => `${item.n}`));
     // Every confirmed entry of this round is present (persisted means flushed).
-    const roundEntries = parsed.filter(Boolean).slice(-confirmed.length);
+    // slice(-0) would be the whole log: a child killed before its first
+    // confirmed entry (slow start under load) has none of its own.
+    const roundEntries = confirmed.length ? parsed.filter(Boolean).slice(-confirmed.length) : [];
     assert.ok(confirmed.every((n) => present.has(`${n}`)), `round ${round}`);
     assert.ok(roundEntries.length === confirmed.length);
     // At most the entry being written when killed is incomplete.

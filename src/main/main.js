@@ -18,6 +18,7 @@ const {
 } = require("./elevated-recheck");
 const { resolveBootBackground, resolveBootThemePreference } = require("./boot-theme");
 const { createDurableStore } = require("./durable-store");
+const { createScanStore } = require("./scan-store");
 const { createAuditLog } = require("./audit-log");
 const { createTaskbarBadgeController } = require("./taskbar-badge");
 const { isSupportedLanguage, resolveInitialLanguage } = require("./system-language");
@@ -190,6 +191,7 @@ const updateConfig = {
 // version, serialized per file (see durable-store.js). Created on first use,
 // after --user-data-dir has been applied.
 let durableStore = null;
+let scanStoreInstance = null;
 let auditLog = null;
 const reportedStorageEvents = new Set();
 
@@ -215,6 +217,23 @@ function storageEvent(event) {
   reportedStorageEvents.add(key);
   console.warn("DiskSnoop storage:", event);
   void appendAuditEntry("storage-recovery", event);
+}
+
+// Scan snapshots in scans/ (see scan-store.js). Retention always keeps the
+// report of the latest history entry, which the quarantine checks items
+// against.
+function scanStore() {
+  scanStoreInstance ||= createScanStore({
+    userData: app.getPath("userData"),
+    fs,
+    legacyStore: store(),
+    onEvent: storageEvent,
+    protectedIds: async () => {
+      const history = await readJson("history.json", []);
+      return history[0]?.id !== undefined ? [history[0].id] : [];
+    }
+  });
+  return scanStoreInstance;
 }
 
 async function readJson(fileName, fallback) {
@@ -453,7 +472,9 @@ async function validateQuarantineSource(item, quarantineRoot) {
   if (activeScan || !item?.scanId || String(item.scanId) !== String(history[0]?.id)) {
     throw new AppError("report.outdated");
   }
-  const snapshot = await findScanSnapshot(item.scanId);
+  // A report whose id has a different copy in scan-snapshots.json is not
+  // used to verify anything (see scan-store load({ verified })).
+  const snapshot = await findScanSnapshot(item.scanId, { verified: true });
   const source = verifiedReportItem(snapshot?.result, item.path);
   if (!source) throw new AppError("source.unverified");
   assertNotInternalPath(source.path, quarantineRoot);
@@ -823,20 +844,21 @@ function ipcError(error) {
   return ipcFailure(error, uiLanguage);
 }
 
+// New snapshots go only to scans/; scan-snapshots.json is left to older
+// versions (no report is written in both formats).
 async function saveScanSnapshot(result) {
-  return updateRecordList("scan-snapshots.json", (snapshots) => [{
-    id: result.id,
-    date: result.finishedAt,
-    drive: result.drive?.letter || "",
-    result
-  }, ...snapshots].slice(0, 20));
+  return scanStore().save(result);
 }
 
-async function findScanSnapshot(id) {
-  const snapshots = await readJson("scan-snapshots.json", []);
-  return snapshots.find((item) => String(item.id) === String(id))
-    || snapshots.find((item) => String(item.result?.id) === String(id))
-    || null;
+// null when the report cannot be opened (the quarantine then refuses the
+// move as unverified).
+async function findScanSnapshot(id, options) {
+  try {
+    return await scanStore().load(id, options);
+  } catch (error) {
+    console.error("DiskSnoop scan snapshot unavailable:", error);
+    return null;
+  }
 }
 
 async function updateLatestHistory(patch) {
@@ -1600,7 +1622,11 @@ if (!hasInstanceLock) {
 } else {
   app.whenReady().then(async () => {
     await sweepTemporaryFiles();
-    return createWindow();
+    const window = createWindow();
+    // Snapshot store: interrupted writes, index and the one-time copy of
+    // scan-snapshots.json, without delaying the window.
+    scanStore().ready().catch((error) => console.error("DiskSnoop scan store check failed:", error));
+    return window;
   });
 }
 
@@ -1620,10 +1646,10 @@ async function sweepTemporaryFiles() {
 // quits normally.
 let flushedBeforeQuit = false;
 app.on("before-quit", (event) => {
-  if (flushedBeforeQuit || (!durableStore && !auditLog)) return;
+  if (flushedBeforeQuit || (!durableStore && !auditLog && !scanStoreInstance)) return;
   flushedBeforeQuit = true;
   event.preventDefault();
-  const pending = Promise.all([durableStore?.flush(), auditLog?.flush()]).catch(() => {});
+  const pending = Promise.all([scanStoreInstance?.flush(), durableStore?.flush(), auditLog?.flush()]).catch(() => {});
   Promise.race([pending, new Promise((resolve) => setTimeout(resolve, 3000))]).finally(() => app.quit());
 });
 
@@ -1708,9 +1734,12 @@ ipcMain.handle("settings:reset", () => queueSettingsSave(async () => {
 ipcMain.handle("history:list", async () => {
   const [history, snapshots] = await Promise.all([
     readJson("history.json", []),
-    readJson("scan-snapshots.json", [])
+    scanStore().list().catch((error) => {
+      console.error("DiskSnoop scan store unavailable:", error);
+      return [];
+    })
   ]);
-  const snapshotIds = new Set(snapshots.flatMap((item) => [String(item.id), String(item.result?.id)].filter(Boolean)));
+  const snapshotIds = new Set(snapshots.filter((item) => item.available).flatMap((item) => [String(item.id), item.resultId === undefined ? "" : String(item.resultId)].filter(Boolean)));
   return history.map((item) => ({
     ...item,
     snapshotAvailable: snapshotIds.has(String(item.id))
@@ -1720,6 +1749,10 @@ ipcMain.handle("history:clear", () => queueQuarantineAction(async () => {
   if (activeScan) throw new AppError("history.scanRunning");
   protectedActionCount += 1;
   try {
+    // scans/ first (if its folder or index cannot be changed, nothing is):
+    // its index records the cleared ids, so nothing cleared is imported again
+    // from scan-snapshots.json, which is then emptied as 1.14.1 does.
+    await scanStore().clear();
     await writeJsonAtomically("history.json", []);
     await writeJsonAtomically("scan-snapshots.json", []);
     // The backups hold the cleared entries: remove them so a later recovery

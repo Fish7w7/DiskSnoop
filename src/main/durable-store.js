@@ -59,9 +59,9 @@ const STRUCTURE = {
 };
 const RENAME_DELAYS_MS = [20, 40, 80, 160, 320, 640, 1000, 1000];
 const RECOVERY_DIR = "Recovery";
-// Files this store manages, and the temporary names it gives them. The same
-// pattern was used by 1.14.x, so its leftovers are recognized too.
-const MANAGED_FILES = ["settings.json", "quarantine.json", "history.json", "scan-snapshots.json", "update-state.json", "window-state.json"];
+// Temporary names this store gives the files it manages (the keys of
+// STRUCTURE by default). The same pattern was used by 1.14.x, so its
+// leftovers are recognized too.
 const TEMP_PATTERN = /^(.+\.json)-([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.tmp$/i;
 const HANDOFF_PATTERN = /^recheck-(?:request|result)-[0-9a-f-]+\.json$/i;
 const HANDOFF_MAX_AGE_MS = 10 * 60 * 1000;
@@ -82,8 +82,11 @@ function stableText(value) {
   return JSON.stringify(value, null, 2);
 }
 
-function createDurableStore({ dir, fs = fsPromises, syncFs = fsSync, hooks = {}, onEvent = () => {}, renameDelays = RENAME_DELAYS_MS, now = () => new Date() } = {}) {
+// structure: the files this store manages and the shape each must have to be
+// promoted from a temporary (default: the files of the data folder).
+function createDurableStore({ dir, fs = fsPromises, syncFs = fsSync, hooks = {}, onEvent = () => {}, renameDelays = RENAME_DELAYS_MS, now = () => new Date(), structure = STRUCTURE } = {}) {
   if (!dir) throw new Error("dir is required");
+  const managedFiles = new Set(Object.keys(structure));
   const queues = new Map();
   const syncGenerations = new Map();
   // Temporary files of writes in progress in this process: never swept.
@@ -320,7 +323,7 @@ function createDurableStore({ dir, fs = fsPromises, syncFs = fsSync, hooks = {},
     for (const entry of entries) {
       if (!entry.isFile()) continue;
       const match = entry.name.match(TEMP_PATTERN);
-      if (match && MANAGED_FILES.includes(match[1].toLowerCase()) && !inFlight.has(entry.name.toLowerCase())) {
+      if (match && managedFiles.has(match[1].toLowerCase()) && !inFlight.has(entry.name.toLowerCase())) {
         report.push({ file: entry.name, ...(await classifyTemporary(entry.name, match[1], examined)) });
         continue;
       }
@@ -374,7 +377,7 @@ function createDurableStore({ dir, fs = fsPromises, syncFs = fsSync, hooks = {},
       const key = target.toLowerCase();
       const newest = !examined.has(key);
       examined.add(key);
-      const structured = (STRUCTURE[key] || (() => false))(temporary.value);
+      const structured = (structure[key] || (() => false))(temporary.value);
       if (!newest || !structured) {
         return { action: await moveToRecovery(name, newest ? "complete write of a missing file, but its structure is not valid" : "an older write of a missing file; a newer one was examined first"), reason: "ambiguous" };
       }
@@ -440,4 +443,4 @@ function createDurableStore({ dir, fs = fsPromises, syncFs = fsSync, hooks = {},
   return { read, readJson, writeJson, writeJsonSync, update, flush, sweepTemporaryFiles, preserveCopy, filePath, RECOVERY_DIR };
 }
 
-module.exports = { createDurableStore };
+module.exports = { createDurableStore, RENAME_DELAYS_MS, RETRYABLE_RENAME };
