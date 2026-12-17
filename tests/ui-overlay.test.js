@@ -311,7 +311,7 @@ test("Grafite recebe a camada de profundidade escura sem afetar Papel", () => {
 test("transição de aba só dispara quando a aba realmente muda", () => {
   assert.match(renderer, /const tabChanged = lastRenderedTab !== state\.tab;/);
   assert.match(renderer, /if \(tabChanged && lastRenderedTab !== null\) \{[\s\S]*?classList\.add\("tab-enter"\);/);
-  assert.match(renderer, /lastRenderedTab = state\.tab;\n\}/);
+  assert.match(renderer, /lastRenderedTab = state\.tab;\r?\n\}/);
   assert.match(renderer, /if \(state\.screen !== "app"\) \{[\s\S]*?lastRenderedTab = null;/);
   assert.match(css, /\.tab-enter\s*\{\s*animation:\s*tab-fade-in 180ms ease-out;/);
 });
