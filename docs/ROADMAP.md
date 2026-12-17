@@ -48,7 +48,7 @@ Estas regras valem para todas as versões e só mudam com aprovação explícita
 | Versão | Tema | Status | Depende de |
 |---|---|---|---|
 | 1.14.1 | Security & Stability | 🚀 Publicado (validações manuais pendentes, ver a seção da versão) | — |
-| 1.15.0 | Foundation Update | 🔵 Implementado (F0 a F8 validadas; F9 aguardando aprovação; versão oficial, validações manuais e publicação pendentes) | 1.14.1 |
+| 1.15.0 | Foundation Update | 🔵 Implementado: F0 a F9 validadas, versão 1.15.0 definida e builds oficiais gerados em 17/12/2026. Validações manuais, CI no GitHub e publicação pendentes | 1.14.1 |
 | 1.16.0 | Performance Update (+ decisão sobre o motor nativo) | ⚪ Planejado | 1.15.0 |
 | 1.17.0 | Intelligent Cleanup | ⚪ Planejado | 1.15.0, 1.16.0 |
 | 1.18.0 | Native Engine (se aprovado na 1.16) | ⚪ Planejado | 1.16.0, assinatura digital |
@@ -166,12 +166,12 @@ Unitários dos módulos novos. Integração com o `main.js` numa VM, o scanner r
 
 ---
 
-## 1.15.0 — Foundation Update · 🔵 Implementado (aguardando aprovação da F9 e publicação)
+## 1.15.0 — Foundation Update · 🔵 Implementado (builds oficiais gerados; validações manuais e publicação pendentes)
 
 Branch `release/1.15.0`, criada a partir de `v1.14.1` (`2264b1f`). Planejamento aprovado em 14/12/2026, com a divisão nas fases F0 a F9. Cada fase é validada e só recebe commit com autorização. Push, merge, tag e publicação também dependem de autorização.
 
 ### 1. Objetivos
-Tornar dados e código evolutivos **sem mudança visível**, com uma linha de base formal de medição. Nenhuma funcionalidade da 1.16 ou posterior, nenhum motor Rust, nenhum redesign e a versão oficial (`package.json`) continua em 1.14.1 durante o desenvolvimento.
+Tornar dados e código evolutivos **sem mudança visível**, com uma linha de base formal de medição. Nenhuma funcionalidade da 1.16 ou posterior, nenhum motor Rust, nenhum redesign e a versão oficial (`package.json`) ficou em 1.14.1 durante o desenvolvimento (trocada para 1.15.0 na finalização, em 17/12/2026).
 
 ### 2. Fases
 
@@ -186,7 +186,7 @@ Tornar dados e código evolutivos **sem mudança visível**, com uma linha de ba
 | F6 | Hard links e `measurementVersion: 2` | 🟢 Validado (aprovado em 16/12/2026, com os ajustes finais). Precisão mantida; o aumento de memória em `C:\Windows` (meta de 5% não atingida) foi aceito. Detalhes abaixo. |
 | F7 | Tradução restrita aos textos da interface | 🟢 Validado (aprovado em 17/12/2026, com os ajustes finais). Diferenças visuais e limitações documentadas aceitas. Detalhes abaixo. |
 | F8 | Modularização inicial e lit-html em Configurações, Histórico e Atualização | 🟢 Validado (aprovado em 17/12/2026, com o Portable real e o knip concluídos). Detalhes abaixo. |
-| F9 | Consolidação: benchmarks comparativos, matriz de compatibilidade, build e documentação da assinatura digital | 🔵 Implementado em 17/12/2026, aguardando aprovação. Detalhes abaixo. |
+| F9 | Consolidação: benchmarks comparativos, matriz de compatibilidade, build e documentação da assinatura digital | 🟢 Validado (aprovado em 17/12/2026). Detalhes abaixo. |
 
 #### F2 — Build e qualidade (🟢 Validado em 14/12/2026)
 
@@ -634,7 +634,7 @@ Problema confirmado no estudo exploratório: o tradutor de texto renderizado (di
 - As palavras de confirmação "EXCLUIR"/"APAGAR" continuam em português em inglês. Não são dados, mas mudá-las altera um fluxo de segurança e está fora do escopo da F7.
 - O Playwright verifica a área visível e os painéis abertos pelo teste. Conteúdo abaixo da dobra e a correspondência com apps instalados ("O nome lembra …", depende dos apps da máquina) foram verificados por teste unitário e revisão, não pela execução real.
 
-#### F9 — Consolidação (🔵 Implementado em 17/12/2026, aguardando aprovação)
+#### F9 — Consolidação (🟢 Validado em 17/12/2026)
 
 Sem funcionalidades novas. Relatório consolidado: [`RELATORIO-1.15.0.md`](RELATORIO-1.15.0.md). Benchmarks: [`benchmarks/2026-12-17-f9.md`](benchmarks/2026-12-17-f9.md). Arquitetura: [`ARQUITETURA.md`](ARQUITETURA.md). Assinatura digital (A1, só documentação): [`ASSINATURA-DIGITAL.md`](ASSINATURA-DIGITAL.md). Notas da versão (pt e en): [`release-notes/GitHub-Release-v1.15.0.md`](release-notes/GitHub-Release-v1.15.0.md).
 
@@ -652,7 +652,14 @@ Sem funcionalidades novas. Relatório consolidado: [`RELATORIO-1.15.0.md`](RELAT
   - o check de modo do `portable-check` lia o texto das notas; passou a ler a linha Modo do app;
   - o reinício do `portable-check` fecha a janela como um usuário, em vez de matar o processo;
   - entrada 1.15.0 do `local-changelog.js` (exigida por teste quando a versão mudar).
-- **Pendente do mantenedor** (nada marcado como feito): instalação do Setup 1.15.0 em máquina limpa ou VM; atualização real pelo instalador depois da publicação; rechecagem elevada com UAC; conferência visual manual; primeira execução do CI ampliado no GitHub; troca da versão oficial, tag e publicação.
+- **Finalização (17/12/2026):**
+  - versão 1.15.0 em `package.json` e `package-lock.json`. Executável, Setup e Portable com versão de arquivo e de produto 1.15.0; `app.asar`, interface e changelog embutido também em 1.15.0;
+  - artefatos oficiais da 1.14.1 movidos, com hashes conferidos, para `release/archive-v1.14.1/`;
+  - builds oficiais em `release/`: Setup 5ce2ed8974796abf861aad2906fbc5a14b5346e4b8b18cd1318788900f4450f4; Portable 580fb56dfe356a74517d2f87b4508392bd27b36a147a41f9e45d2df60cf4fda1 (SHA-256);
+  - `release-checksums verify` e `verify-package` OK; lint 0 novos; knip e `check` OK; Playwright 10/10 em desenvolvimento e 10/10 no `win-unpacked` oficial; `portable-check` 16/16 no Portable oficial;
+  - `npm test`: 307 + 1 pulado, 0 falhas. Numa rodada anterior, com o `TEMP` no HD, o teste do ciclo F5 com o código da tag falhou uma vez depois de 96 s. Não se repetiu em 3 rodadas seguintes (suíte completa e o arquivo duas vezes com o `TEMP` no HD) e fica registrado como intermitente;
+  - durante o build, o C: perdeu cerca de 1,7 MB no pico, com `TEMP`/`TMP` em D: só para esses processos.
+- **Pendente do mantenedor** (nada marcado como feito): instalação do Setup 1.15.0 em máquina limpa ou VM; atualização real pelo instalador depois da publicação; rechecagem elevada com UAC; conferência visual manual; primeira execução do CI ampliado no GitHub; push, merge, tag e publicação.
 
 ### 3. Decisões aprovadas (14/12/2026)
 

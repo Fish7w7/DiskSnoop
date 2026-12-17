@@ -1,6 +1,6 @@
 {
   "name": "disksnoop",
-  "version": "1.14.1",
+  "version": "1.15.0",
   "description": "Investigador visual de armazenamento para Windows.",
   "main": "src/main/main.js",
   "author": "DiskSnoop contributors",

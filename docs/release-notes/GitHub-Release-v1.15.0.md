@@ -38,6 +38,15 @@ A 1.15.0 (Foundation Update) reforça como o DiskSnoop guarda e mede os dados. N
 - **Portable:** o download pelo aplicativo é conferido com o `SHA256SUMS.txt` da release antes de ser salvo e antes de ser aberto. Feche a versão antiga e abra o novo executável.
 - Os executáveis continuam sem assinatura de código. Compare o SHA-256 com o `SHA256SUMS.txt` da release.
 
+### Arquivos e SHA-256
+
+| Arquivo | Bytes | SHA-256 |
+|---|---:|---|
+| `DiskSnoop-Portable-1.15.0-x64.exe` | 91.833.280 | `580fb56dfe356a74517d2f87b4508392bd27b36a147a41f9e45d2df60cf4fda1` |
+| `DiskSnoop-Setup-1.15.0-x64.exe` | 92.114.721 | `5ce2ed8974796abf861aad2906fbc5a14b5346e4b8b18cd1318788900f4450f4` |
+
+A lista completa, com o blockmap, está no `SHA256SUMS.txt` da release. No PowerShell: `Get-FileHash .\DiskSnoop-Setup-1.15.0-x64.exe -Algorithm SHA256`.
+
 ## English
 
 1.15.0 (Foundation Update) strengthens how DiskSnoop stores and measures your data. It adds no new cleanup features and doesn't change the look. What changes is safer data, more accurate measurements, and a codebase ready for the next releases.
@@ -77,3 +86,12 @@ A 1.15.0 (Foundation Update) reforça como o DiskSnoop guarda e mede os dados. N
 - **Setup:** use **Updates → Check now** in the installed app, or download the x64 Setup.
 - **Portable:** the in-app download is checked against the release's `SHA256SUMS.txt` before it's saved and again before it's opened. Close the old version and open the new executable.
 - The executables are still not code-signed. Compare the SHA-256 with the release's `SHA256SUMS.txt`.
+
+### Files and SHA-256
+
+| File | Bytes | SHA-256 |
+|---|---:|---|
+| `DiskSnoop-Portable-1.15.0-x64.exe` | 91,833,280 | `580fb56dfe356a74517d2f87b4508392bd27b36a147a41f9e45d2df60cf4fda1` |
+| `DiskSnoop-Setup-1.15.0-x64.exe` | 92,114,721 | `5ce2ed8974796abf861aad2906fbc5a14b5346e4b8b18cd1318788900f4450f4` |
+
+The full list, including the blockmap, is in the release's `SHA256SUMS.txt`. In PowerShell: `Get-FileHash .\DiskSnoop-Setup-1.15.0-x64.exe -Algorithm SHA256`.
