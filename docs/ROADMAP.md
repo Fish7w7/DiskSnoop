@@ -184,7 +184,7 @@ Tornar dados e código evolutivos **sem mudança visível**, com uma linha de ba
 | F4 | Códigos canônicos, erros IPC `{code, params}`, migração da quarentena | 🟢 Validado (aprovado em 16/12/2026). Detalhes abaixo. |
 | F5 | Snapshots em `scans/<id>.json.gz` + `scans/index.json` | 🟢 Validado (aprovado em 16/12/2026, com os ajustes finais). Detalhes abaixo. |
 | F6 | Hard links e `measurementVersion: 2` | 🟢 Validado (aprovado em 16/12/2026, com os ajustes finais). Precisão mantida; o aumento de memória em `C:\Windows` (meta de 5% não atingida) foi aceito. Detalhes abaixo. |
-| F7 | Tradução restrita aos textos da interface | ⚪ Planejado |
+| F7 | Tradução restrita aos textos da interface | 🟢 Validado (aprovado em 17/12/2026, com os ajustes finais). Diferenças visuais e limitações documentadas aceitas. Detalhes abaixo. |
 | F8 | Modularização inicial e lit-html em Configurações, Histórico e Atualização | ⚪ Planejado |
 | F9 | Consolidação: benchmarks comparativos, matriz de compatibilidade, build e documentação da assinatura digital | ⚪ Planejado |
 
@@ -514,6 +514,111 @@ Tornar dados e código evolutivos **sem mudança visível**, com uma linha de ba
 - O tipo de volume vem da lista de unidades que o renderer envia (validada pelo `ipc-guard`). Um valor errado afeta só a medição, nunca proteções.
 - Cache frio e SSD não medidos.
 
+#### F7 — Tradução restrita aos textos da interface (🟢 Validado em 17/12/2026)
+
+Problema confirmado no estudo exploratório: o tradutor de texto renderizado (dicionário pt → en aplicado ao DOM em en-US) também traduzia dados. Uma sondagem com o app real, antes da mudança, encontrou **33 textos de dados alterados** nas dez abas em en-US. Por exemplo:
+- uma pasta "Histórico" virava "History", e um arquivo "Quarentena" virava "Quarantine";
+- "Backup quarentena" virava "Backup quarantine", e "Disco antigo" virava "Drive antigo";
+- caminhos inteiros terminados nesses nomes eram alterados.
+
+- **Estratégia de separação:**
+  - **Textos da interface:** os escritos nos templates continuam passando pelo tradutor, com o mesmo dicionário e as mesmas regras; nenhuma frase da interface deixou de ser traduzida.
+  - **Dados:** nomes de arquivos e pastas, caminhos, rótulos de unidades, nomes de aplicativos, registros da quarentena, pastas incluídas e ignoradas, mensagens de erro do sistema e mensagens já localizadas são marcados com o atributo HTML padrão `translate="no"`. O tradutor pula o elemento marcado, seus descendentes e os atributos deles. Nenhum dado é traduzido automaticamente, em nenhum idioma.
+  - **Frases que misturam texto e dado** ("Origem: <caminho>", "Quarentena criada em <pasta>.", "O nome lembra <app>…", a linha de cada scan no Histórico, notificações e diálogos com caminhos ou erros) passaram a ser **chaves de mensagem** (19 novas, nos dois idiomas, com o mesmo texto em inglês que o dicionário produzia). O dado entra como parâmetro protegido.
+- **Helpers** (`src/renderer/i18n.js`, sem dependências):
+  - `dataHtml(valor)`: `<bdi translate="no">` com escape. O `<bdi>` também isola nomes da direita para a esquerda.
+  - `formatHtml(idioma, chave, params)`: escapa o texto da mensagem e insere cada parâmetro com `dataHtml`.
+  - `translateTree(idioma, raiz)`: o tradutor, com percurso e seletores nativos.
+  - No renderer:
+    - `KEEP` (`translate="no"`) marca elementos cujo conteúdo é dado;
+    - `tHtml(chave, params)` monta mensagens com dados protegidos;
+    - `localizedToast` e a opção `localized` dos diálogos marcam mensagens já montadas com `t()`, que podem conter caminhos ou erros do sistema.
+  - Tudo continua passando por `escapeHtml`: nenhum dado é inserido sem escape, e os testes cobrem marcação HTML no nome e no texto da mensagem.
+- **Códigos canônicos (F4):** os erros estruturados chegam já localizados pelo processo principal (`error.<código>`) e são exibidos como mensagem localizada, sem passar pelo dicionário. Nenhum código, estado interno ou chave de mensagem aparece na tela; os testes verificam isso nas dez abas, nos dois idiomas.
+- **Cobertura:**
+  - **Visão geral:** achados importantes e lista de inacessíveis.
+  - **Pastas:** árvore, com rótulos e dicas de nome; detalhe da pasta e seus filhos.
+  - **Arquivos:** lista e detalhe.
+  - **Candidatos:** lista, detalhe, simulação e rótulo de seleção.
+  - **Duplicados:** grupos e cópias.
+  - **Sobras:** lista, detalhe e nome de app parecido.
+  - **Quarentena:** lista, origem, local na quarentena e histórico de ações.
+  - **Histórico:** linha de cada scan.
+  - **Atualização:** pasta de dados.
+  - **Configurações:** local da quarentena, pastas incluídas e ignoradas, dados do app, log de auditoria e lista de ignorados.
+  - **Fora das abas:**
+    - tela de discos (rótulo da unidade) e progresso do scan (caminho atual);
+    - navegador de conteúdo (caminho, migalhas, nomes e erros de medição);
+    - notificações e diálogos de falha ao mover.
+  - Inicialização, atualização, avisos de segurança e estados vazios não exibem dados do usuário e continuam traduzidos como antes.
+- **Testes:**
+  - **Playwright** (`tests/e2e/i18n-data.spec.js`, 2 testes): scan real de uma fixture isolada com 22 nomes:
+    - "Histórico", "Quarentena", "Configurações", "Duplicados", "Arquivos", "Atualização";
+    - entradas e padrões do dicionário;
+    - "Settings", "History", "Files";
+    - Unicode, `& ' # ( ) [ ] { } %20` e um "Tom &amp;amp; Jerry" literal.
+
+    Os arquivos grandes são esparsos (tamanho lógico sem ocupar o disco). Os nomes aparecem como pasta grande, arquivo grande, candidato, duplicado, sobra (`AppData\Local`), item na quarentena e pasta incluída ou ignorada. O teste percorre as dez abas (com o painel de detalhe aberto e as seções de Configurações) em pt-BR, troca o idioma pela interface e percorre de novo em en-US. Verificações:
+    - os dados exibidos são idênticos, caractere a caractere, nos dois idiomas;
+    - cada nome aparece intacto onde é listado;
+    - o relatório salvo e `quarantine.json` não mudam com a troca de idioma;
+    - o texto da interface (sem os dados) em en-US não tem mais "Histórico", "Quarentena", "Duplicados" nem "Arquivos";
+    - a busca encontra pelos valores originais ("Configurações", "History", "Arquivos", "Files");
+    - "Copiar caminho" copia o caminho original (a área de transferência é interceptada no processo principal, sem tocar a do usuário);
+    - o navegador de conteúdo e o diálogo de ignorados mostram os caminhos originais;
+    - nenhum código ou chave aparece.
+
+    O segundo teste cobre o `translateTree` no DOM real, incluindo uma tentativa de injeção no parâmetro.
+  - **Unitários** (`tests/i18n-data.test.js`, 7 testes):
+    - paridade de chaves e de parâmetros entre pt-BR e en-US;
+    - toda chave literal usada pelo renderer existe nos dois idiomas;
+    - escape no `formatHtml` e no `dataHtml`;
+    - texto em inglês igual ao do dicionário nas frases convertidas;
+    - regra estática que exige `KEEP` em todo elemento que mostra nome ou caminho;
+    - `translateTree` num DOM mínimo.
+  - **Mutações:** I1–I8, 8/8 detectadas.
+- **Visual e desempenho** ([`benchmarks/2026-12-17-f7.md`](benchmarks/2026-12-17-f7.md)), medidos contra a F6 na mesma sessão:
+  - **Capturas:** 80 de 100 idênticas. As 20 diferentes (Quarentena e Histórico) têm três causas:
+    - dados da execução, como na F2;
+    - a correção intencional de "livre" para "free" na linha do Histórico em inglês;
+    - antialiasing de subpixel nas linhas com `<bdi>`, sem deslocamento de layout.
+  - **Tradução:** de 0,3 a 1,6 ms por aba, igual à da F6 dentro da resolução de 0,1 ms.
+  - **Render:** sem mudança além do ruído (soma das abas: 79,4 → 79,8 ms em pt-BR e 107,8 → 102,4 ms em en-US).
+- **Diferenças intencionais:**
+  - "Drive D: · 2s · **free** …" no Histórico em inglês (antes "livre");
+  - registros sem origem mostram "Origin: Not recorded" / "Origem: Não registrada" (antes "Origin: Origem não registrada" em inglês e "Origem: Origem não registrada" em português).
+- **Impacto na migração para lit-html (F8):**
+  - Os pontos de dados ficam explícitos nos templates (`KEEP`, `dataHtml`, `tHtml`) e viram, um a um:
+    - `<span translate="no">${item.name}</span>`, com o escape automático do lit-html;
+    - uma função de template para mensagens com dados, reusando a divisão de `formatHtml`. Na F8, `tHtml` não deve virar `unsafeHTML`.
+  - As abas migradas devem usar só `t()`. O tradutor de texto renderizado não deve rodar dentro de regiões do lit-html: ele altera nós que o lit-html controla. A F8 deve excluir esses contêineres do `translateTree` com um marcador próprio, e não com `translate="no"`, que significa "dado".
+  - A remoção do dicionário continua na 2.0.
+- **Arquivos:**
+  - `src/renderer/i18n.js`, `src/renderer/renderer.js`, `src/renderer/i18n/pt-BR.json`, `src/renderer/i18n/en-US.json`;
+  - `tests/i18n-data.test.js`, `tests/e2e/i18n-data.spec.js`;
+  - `scripts/mutation-check.js`, `bench/app-bench.js` (`--ui-only`, `--translation`);
+  - `bench/README.md`, `README.md`, `README.en.md`;
+  - `docs/benchmarks/2026-12-17-f7.md` e `docs/benchmarks/data/f7-1.15.0.json`.
+- **Nenhuma mudança** em formatos de persistência, regras de classificação ou de segurança, versão oficial ou dependências.
+**Ajustes da aprovação (17/12/2026):** "Origem não registrada" sem repetição; verificação do texto de "Tirar dúvida" (sem dado traduzido; teste Playwright acrescentado); EXCLUIR e APAGAR mantidos. Só os testes de i18n e o Playwright da F7 foram repetidos.
+
+- **Validação:**
+  - `npm test`: 297 testes, 296 passam, 1 pulado (o mesmo da F6);
+  - Playwright: 7/7, os 5 testes existentes e os 2 novos;
+  - lint sem problemas novos, knip limpo, mutações I1–I8 8/8;
+  - hashes do `release/` da v1.14.1 conferidos (5 OK).
+- **Execuções descartadas:**
+  - A primeira versão do `translateTree` traduzia também `aria-label` e usava um filtro em JavaScript, com custo de até 0,8 ms a mais por aba; foi substituída e medida de novo.
+  - A primeira execução completa do `npm test` falhou em `tests/system-language.test.js`: o renderer roda ali numa VM com um `document` simulado, e a raiz não tem `ownerDocument`. O `translateTree` passou a usar o `document` da página nesse caso, como o percurso da 1.14.1.
+
+**Riscos e limitações:**
+- Textos da interface que ainda estão em português nos templates continuam dependendo do dicionário: 511 frases exatas e 111 padrões, com o custo de `new RegExp` por texto. A otimização geral fica para a 1.16.0, e a remoção do dicionário para a 2.0.
+- A proteção depende de cada template marcar seus dados. A regra estática cobre os elementos que mostram `name`, `path`, `originalPath`, `quarantinePath` e `label`. Um dado novo com outro nome de campo precisa ser marcado à mão, e a revisão da F8 deve conferir isso.
+- O texto copiado em "Tirar dúvida" foi verificado na finalização. Os caminhos entram sem tradução, e os campos que passam pelo dicionário (categoria, motivo, segurança, orientação e confiança) são textos fixos da interface. O único com dado, "O nome lembra {app}", já chega localizado pelo `t()` e não casa com nenhum padrão. O Playwright copia o texto em en-US para um candidato, uma pasta, um duplicado e uma sobra com nomes da fixture e confere os caminhos originais. Nenhuma correção de código foi necessária.
+- `aria-label` com texto fixo em português continua sem tradução, como na 1.14.1. Traduzi-los pelo dicionário custava até 0,8 ms por aba e ficou para a migração para `t()`.
+- As palavras de confirmação "EXCLUIR"/"APAGAR" continuam em português em inglês. Não são dados, mas mudá-las altera um fluxo de segurança e está fora do escopo da F7.
+- O Playwright verifica a área visível e os painéis abertos pelo teste. Conteúdo abaixo da dobra e a correspondência com apps instalados ("O nome lembra …", depende dos apps da máquina) foram verificados por teste unitário e revisão, não pela execução real.
+
 ### 3. Decisões aprovadas (14/12/2026)
 
 | # | Decisão |
@@ -585,7 +690,7 @@ Relatório e metodologia em [`benchmarks/2026-12-14-baseline-1.14.1.md`](benchma
 2. **Problemas corrigidos:**
    - Progresso inventado e estimativa de tempo errada em scans parciais.
    - Piscar na busca.
-   - `new RegExp` a cada texto traduzido.
+   - `new RegExp` a cada texto traduzido (o tradutor percorre só o que não é dado desde a F7; o custo por texto da interface continua). Otimização geral do tradutor de texto renderizado: padrões compilados uma vez e menos textos ausentes do dicionário consultados, medindo contra [`benchmarks/2026-12-17-f7.md`](benchmarks/2026-12-17-f7.md).
    - Duplicados que só batem por nome.
    - IDs de pastas grandes que dependem da ordem da varredura.
    - **Memória da contabilização de hard links (F6):** cerca de 215 B retidos por arquivo com hard links e pico de memória cerca de 30 MB maior em `C:\Windows` (35 mil identidades; meta de 5% não atingida e aceita na F6). Otimizar sem perder precisão nem a contabilização por pasta: por exemplo, identidades e débitos em estruturas compactas (arrays tipados e índices de pasta em vez de strings), liberar a identidade quando todos os links já foram vistos e, no contrato de motor, deixar a agregação fora do processo de listagem. Medir contra os números de [`benchmarks/2026-12-16-f6.md`](benchmarks/2026-12-16-f6.md).

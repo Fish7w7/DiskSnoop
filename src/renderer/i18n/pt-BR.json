@@ -502,6 +502,25 @@
     "error.source.typeChanged": "O tipo ou destino do caminho mudou. Faça um novo scan.",
     "error.source.unverified": "Item protegido, de alto risco ou sem verificação atual. Revise o local ou faça um novo scan.",
     "error.unexpected": "Erro inesperado.",
-    "error.volume.invalid": "Volume inválido."
+    "error.volume.invalid": "Volume inválido.",
+    "quarantine.originLine": "Origem: {path}",
+    "quarantine.originUnknown": "Não registrada",
+    "quarantine.pathLine": "Quarentena: {path}",
+    "quarantine.historyLine": "{date}: {count} candidatos encontrados em {drive}",
+    "history.scanLine": "Disco {drive} · {duration} · livre {before} → {after}",
+    "settings.quarantineLocationLine": "Local atual: {path}",
+    "settings.appDataLine": "Dados do app: {path}",
+    "settings.auditLogLine": "Log de auditoria: {path}",
+    "settings.ignoredListMessage": "Pastas ignoradas neste perfil: {paths}",
+    "leftovers.appNameHint": "O nome lembra {app}. Isso geralmente indica que a pasta ainda pertence a um app instalado ou usado recentemente.",
+    "scan.startFailedToast": "Não foi possível iniciar o scan: {error}",
+    "common.openFailedToast": "Não foi possível abrir: {error}",
+    "common.showInFolderFailedToast": "Não foi possível abrir no Explorer: {error}",
+    "common.ignoreFailedToast": "Não foi possível ignorar: {error}",
+    "settings.saveFailedToast": "Não foi possível salvar: {error}",
+    "quarantine.undoPartialToast": "{count} item(ns) restaurado(s). Não foi possível desfazer o restante: {error}",
+    "settings.quarantineCreatedToast": "Quarentena criada em {path}.",
+    "history.reportLoadedToast": "Relatório de {date} carregado.",
+    "history.reportLoadFailedToast": "Não foi possível carregar o relatório: {error}"
   }
 }

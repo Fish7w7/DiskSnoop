@@ -11,6 +11,12 @@
 //
 //   node bench/app-bench.js [--app <dir>] [--label baseline-1.14.1]
 //                           [--boots 5] [--rounds 5] [--skip-screens]
+//                           [--ui-only] [--translation]
+//
+// --ui-only: only the interface (scan in the app, render per tab, screenshots),
+// without boot runs and memory sampling. --translation (F7 of 1.15): cost of
+// the rendered-text translator on the DOM of each tab, the walker of 1.14.1
+// against translateTree, on clones of the same DOM (needs translateTree).
 //
 // Requires the corpus from `node bench/scanner-bench.js --regenerate`.
 
@@ -25,6 +31,7 @@ const args = common.parseArgs(process.argv.slice(2), { label: "baseline-1.14.1",
 // --boot-only: boot runs (welcome and restored report) and the scan they
 // need, without metrics sampling, render timing or screenshots.
 const bootOnly = Boolean(args["boot-only"]);
+const uiOnly = Boolean(args["ui-only"]);
 const appDir = path.resolve(args.app || common.REPO_ROOT);
 const corpusDir = path.join(common.BENCH_ROOT, "corpus-s115-x1");
 const workDir = path.join(common.BENCH_ROOT, `app-${args.label}`);
@@ -182,6 +189,65 @@ async function measureNoopRender(page) {
   });
 }
 
+// The DOM of each tab in pt-BR (untranslated), cloned and translated to
+// en-US twice per round: by the walker of 1.14.1 (every text node, then every
+// placeholder and title) and by translateTree (F7: skips translate="no").
+async function translationCost(page, rounds) {
+  const perTab = {};
+  for (const tab of TABS) {
+    await measureTab(page, tab);
+    perTab[tab] = await page.evaluate((count) => {
+      const i18n = window.diskSnoopI18n;
+      const source = document.querySelector("#app");
+      function legacy(root) {
+        const counts = { texts: 0, translated: 0 };
+        const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+        const nodes = [];
+        while (walker.nextNode()) nodes.push(walker.currentNode);
+        for (const node of nodes) {
+          const original = node.nodeValue || "";
+          const trimmed = original.trim();
+          if (!trimmed) continue;
+          counts.texts += 1;
+          const translated = i18n.translateRenderedText("en-US", trimmed);
+          if (!translated) continue;
+          counts.translated += 1;
+          const leading = original.match(/^\s*/)?.[0] || "";
+          const trailing = original.match(/\s*$/)?.[0] || "";
+          node.nodeValue = `${leading}${translated}${trailing}`;
+        }
+        root.querySelectorAll("input[placeholder], textarea[placeholder]").forEach((field) => {
+          const translated = i18n.translatePlaceholder("en-US", field.getAttribute("placeholder"));
+          if (translated) field.setAttribute("placeholder", translated);
+        });
+        root.querySelectorAll("[title]").forEach((element) => {
+          const translated = i18n.translateRenderedText("en-US", element.getAttribute("title"));
+          if (translated) element.setAttribute("title", translated);
+        });
+        return counts;
+      }
+      const result = { legacyMs: [], treeMs: [], legacy: null, tree: null, markedElements: source.querySelectorAll('[translate="no"]').length };
+      for (let round = 0; round < count + 1; round += 1) {
+        const a = source.cloneNode(true);
+        let started = performance.now();
+        const legacyCounts = legacy(a);
+        const legacyMs = performance.now() - started;
+        const b = source.cloneNode(true);
+        started = performance.now();
+        const treeCounts = i18n.translateTree("en-US", b);
+        const treeMs = performance.now() - started;
+        if (round === 0) continue;
+        result.legacyMs.push(legacyMs);
+        result.treeMs.push(treeMs);
+        result.legacy = legacyCounts;
+        result.tree = treeCounts;
+      }
+      return result;
+    }, rounds);
+  }
+  return { method: "pt-BR DOM of each tab, cloned; 1 warm-up and N rounds; median", perTab: Object.fromEntries(Object.entries(perTab).map(([tab, item]) => [tab, { ...item, legacyMedianMs: common.median(item.legacyMs), treeMedianMs: common.median(item.treeMs) }])) };
+}
+
 async function renderTiming(page, rounds) {
   const perTab = Object.fromEntries(TABS.map((tab) => [tab, { renderMs: [], paintMs: [], domElements: 0, noopRenderMs: [], elementsRecreated: 0 }]));
   // Warm-up round, not recorded.
@@ -276,16 +342,18 @@ async function main() {
   const report = { kind: "app", label: args.label, cache: "warm", environment: common.environment(), code: common.codeIdentity(appDir), windowContentSize: harness.WINDOW_SIZE };
 
   // 1a. Boot to the welcome screen (no report yet).
-  report.bootWelcome = await bootRuns(Number(args.boots), settingsFor("light", "pt-BR"), userData);
-  console.log(`boot (welcome): median ${Math.round(report.bootWelcome.wallMs.median)} ms`);
+  if (!uiOnly) {
+    report.bootWelcome = await bootRuns(Number(args.boots), settingsFor("light", "pt-BR"), userData);
+    console.log(`boot (welcome): median ${Math.round(report.bootWelcome.wallMs.median)} ms`);
+  }
 
   // 2. Idle, scan and after-scan metrics, then render timing in pt-BR.
   harness.seedFiles(userData, { "settings.json": settingsFor("light", "pt-BR"), "quarantine.json": seedQuarantine(userData) });
   {
     const { app, page } = await harness.launch({ appDir, appDataRoot });
     await harness.waitReady(page);
-    if (!bootOnly) await sleep(3000);
-    const idle = bootOnly ? [] : await sampleMetrics(app, 10, 500);
+    if (!bootOnly && !uiOnly) await sleep(3000);
+    const idle = bootOnly || uiOnly ? [] : await sampleMetrics(app, 10, 500);
     const before = await harness.appMetrics(app);
     const scanStarted = Date.now();
     const driveLetter = path.parse(corpusDir).root.slice(0, 2).toUpperCase();
@@ -300,8 +368,8 @@ async function main() {
     }
     const scanWallMs = Date.now() - scanStarted;
     const afterScanMetrics = await harness.appMetrics(app);
-    if (!bootOnly) await sleep(3000);
-    const after = bootOnly ? [] : await sampleMetrics(app, 10, 500);
+    if (!bootOnly && !uiOnly) await sleep(3000);
+    const after = bootOnly || uiOnly ? [] : await sampleMetrics(app, 10, 500);
     const scanSummary = await page.evaluate(() => {
       const cached = JSON.parse(localStorage.getItem("disksnoop:lastScan") || "null");
       return cached && { files: cached.files, directories: cached.directories, mappedBytes: cached.mappedBytes, candidates: cached.candidates.length, largeFolders: cached.largeFolders.length, duplicateGroups: cached.duplicateGroups.length, durationMs: Date.parse(cached.finishedAt) - Date.parse(cached.startedAt) };
@@ -317,12 +385,15 @@ async function main() {
     report.scanInApp = { wallMs: scanWallMs, scannerReportedMs: scanSummary?.durationMs, result: scanSummary };
     console.log(`scan in app: ${scanWallMs} ms (scanner ${scanSummary?.durationMs} ms)`);
     if (!bootOnly) report.renderPtBR = await renderTiming(page, Number(args.rounds));
+    if (args.translation) report.translation = await translationCost(page, Number(args.rounds));
     await app.close();
   }
 
   // 1b. Boot with the restored report (returning user).
-  report.bootRestored = await bootRuns(Number(args.boots), settingsFor("light", "pt-BR"), userData);
-  console.log(`boot (restored): median ${Math.round(report.bootRestored.wallMs.median)} ms`);
+  if (!uiOnly) {
+    report.bootRestored = await bootRuns(Number(args.boots), settingsFor("light", "pt-BR"), userData);
+    console.log(`boot (restored): median ${Math.round(report.bootRestored.wallMs.median)} ms`);
+  }
 
   // 3. Render timing in en-US.
   if (!bootOnly) {
@@ -365,6 +436,7 @@ async function main() {
   }
 
   if (bootOnly) report.bootOnly = true;
+  if (uiOnly) report.uiOnly = true;
   const outFile = path.join(common.OUT_ROOT, `app-${args.label}.json`);
   common.writeJson(outFile, report);
   console.log(`Saved ${outFile}`);

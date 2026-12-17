@@ -32,6 +32,54 @@
 
   const locales = Object.fromEntries(supportedLocales.map((locale) => [locale, loadLocaleJson(locale)]));
 
+  // ---- User data is never translated (F7 of 1.15) ---------------------------
+  // The interface is translated; names, paths, drive labels, app names and
+  // any other value that comes from the disk, the user or a report are not.
+  // Data is marked with the standard HTML attribute translate="no": the
+  // rendered-text translator skips the marked element, its descendants and
+  // their attributes. Inline data inside a sentence goes in <bdi>, which also
+  // isolates right-to-left names. Plain element or attribute data only needs
+  // the attribute on the element that holds it.
+  const NO_TRANSLATE = 'translate="no"';
+
+  function escapeHtml(value) {
+    return String(value ?? "")
+      .replaceAll("&", "&amp;")
+      .replaceAll("<", "&lt;")
+      .replaceAll(">", "&gt;")
+      .replaceAll('"', "&quot;")
+      .replaceAll("'", "&#039;");
+  }
+
+  function dataHtml(value) {
+    return `<bdi ${NO_TRANSLATE}>${escapeHtml(value)}</bdi>`;
+  }
+
+  function messageTemplate(locale, key) {
+    return locales?.[locale]?.messages?.[key] || locales?.[fallbackLocale]?.messages?.[key] || key;
+  }
+
+  // A message as HTML: the text of the template is escaped and each {param}
+  // is inserted as protected data. Unknown params become "", as in translate.
+  function formatHtml(locale, key, params = {}) {
+    const template = String(messageTemplate(locale, key));
+    let html = "";
+    let last = 0;
+    for (const match of template.matchAll(/\{(\w+)\}/g)) {
+      html += escapeHtml(template.slice(last, match.index));
+      const value = Object.hasOwn(params, match[1]) ? params[match[1]] : null;
+      if (value != null && value !== "") html += dataHtml(value);
+      last = match.index + match[0].length;
+    }
+    return html + escapeHtml(template.slice(last));
+  }
+
+  function isProtected(element) {
+    return element.getAttribute?.("translate") === "no";
+  }
+
+  const PROTECTED_SELECTOR = '[translate="no"]';
+
   window.diskSnoopI18n = {
     locales,
     renderedText: {
@@ -1028,6 +1076,55 @@
     translatePlaceholder(locale, value) {
       const pack = this.renderedText?.[locale];
       return pack?.placeholders?.[String(value || "").trim()] || null;
+    },
+    NO_TRANSLATE,
+    escapeHtml,
+    dataHtml,
+    formatHtml,
+    isProtected,
+    // Translates the Portuguese text left in a rendered tree: text nodes,
+    // title and placeholder (the same places as in 1.14.1). Everything inside
+    // an element marked translate="no" is skipped, with its attributes. The
+    // walk and the attribute lookup are native; only the texts outside marked
+    // subtrees reach the dictionary. Returns counts, for tests and benchmarks.
+    translateTree(locale, root) {
+      const counts = { texts: 0, translated: 0, protectedSubtrees: 0 };
+      if (!root || !this.renderedText?.[locale]) return counts;
+      if (root.nodeType === 1 && isProtected(root)) return counts;
+      // The page document when the root does not name one (a detached test
+      // root): the same document the walker of 1.14.1 used.
+      const doc = root.ownerDocument || (typeof document !== "undefined" ? document : root);
+      const view = doc.defaultView || globalThis;
+      counts.protectedSubtrees = root.querySelectorAll ? root.querySelectorAll(PROTECTED_SELECTOR).length : 0;
+      const outside = (element) => !counts.protectedSubtrees || !element?.closest?.(PROTECTED_SELECTOR);
+      const walker = doc.createTreeWalker(root, view.NodeFilter.SHOW_TEXT);
+      const texts = [];
+      while (walker.nextNode()) {
+        const node = walker.currentNode;
+        if (outside(node.parentElement)) texts.push(node);
+      }
+      for (const node of texts) {
+        const original = node.nodeValue || "";
+        const trimmed = original.trim();
+        if (!trimmed) continue;
+        counts.texts += 1;
+        const translated = this.translateRenderedText(locale, trimmed);
+        if (!translated) continue;
+        counts.translated += 1;
+        const leading = original.match(/^\s*/)?.[0] || "";
+        const trailing = original.match(/\s*$/)?.[0] || "";
+        node.nodeValue = `${leading}${translated}${trailing}`;
+      }
+      for (const element of root.querySelectorAll?.("[title], input[placeholder], textarea[placeholder]") || []) {
+        if (!outside(element)) continue;
+        const title = element.getAttribute("title");
+        const translatedTitle = title && this.translateRenderedText(locale, title);
+        if (translatedTitle) element.setAttribute("title", translatedTitle);
+        const placeholder = element.getAttribute("placeholder");
+        const translatedPlaceholder = placeholder && this.translatePlaceholder(locale, placeholder);
+        if (translatedPlaceholder) element.setAttribute("placeholder", translatedPlaceholder);
+      }
+      return counts;
     }
   };
 })();

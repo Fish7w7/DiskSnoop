@@ -160,7 +160,7 @@ Executáveis e bibliotecas compatíveis também podem ter a assinatura digital v
 
 ### 🌐 Idiomas
 
-A interface está disponível em português do Brasil e inglês. Sem uma preferência salva, o DiskSnoop usa o idioma principal do sistema quando compatível e recorre ao inglês nos demais casos. A troca pode ser feita pelo seletor na tela de boas-vindas ou em **Configurações → Aparência → Idioma da interface**. A nova escolha é aplicada na hora e salva para as próximas sessões.
+A interface está disponível em português do Brasil e inglês. Sem uma preferência salva, o DiskSnoop usa o idioma principal do sistema quando compatível e recorre ao inglês nos demais casos. A troca pode ser feita pelo seletor na tela de boas-vindas ou em **Configurações → Aparência → Idioma da interface**. A nova escolha é aplicada na hora e salva para as próximas sessões. Só a interface é traduzida: nomes de arquivos e pastas, caminhos, rótulos de unidades, nomes de aplicativos e mensagens do sistema aparecem exatamente como estão no disco, mesmo quando coincidem com textos da interface (por exemplo, uma pasta chamada "Histórico" continua "Histórico" em inglês).
 
 ## Atalhos de teclado
 

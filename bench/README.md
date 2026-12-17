@@ -16,7 +16,7 @@ Ferramentas da linha de base de desempenho e compatibilidade criada na 1.15.0 (f
 |---|---|---|
 | `node bench/scanner-bench.js --regenerate` | Gera o corpus sintético (`tmp/bench/corpus-s115-x1`, cerca de 2 GB) e mede o scanner: 1 aquecimento e 5 execuções | 2–3 min |
 | `node bench/scanner-bench.js --target "C:\Windows" --label windows` | Mede o scanner numa pasta real, só leitura | 6 min |
-| `node bench/app-bench.js` | Boot, memória e CPU por processo, render por aba e capturas | 6–10 min |
+| `node bench/app-bench.js` | Boot, memória e CPU por processo, render por aba e capturas. `--ui-only`: só scan no app, render e capturas. `--translation`: custo do tradutor por aba (percurso da 1.14.1 contra `translateTree`) | 6–10 min |
 | `node bench/legacy-fixtures.js generate` | Roda o scanner real de cada versão (v1.10.0 a v1.14.1) sobre o corpus e grava os snapshots em `tests/fixtures/legacy/scans/` | 1 min |
 | `node bench/legacy-fixtures.js golden` | Abre o app com as fixtures antigas e registra o que ele lê (`tests/fixtures/legacy/golden-<versão>.json`) | 15 s |
 | `node bench/write-cost.js` | Custo das gravações duráveis (F3) contra o método da 1.14.1, por arquivo | 1 min |

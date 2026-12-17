@@ -309,31 +309,30 @@ function t(key, values = {}) {
   return i18n.translate(currentLanguage(), key, values);
 }
 
+// Translates the Portuguese text still written in the templates (see
+// i18n.js translateTree). Elements marked with KEEP (translate="no") hold user
+// data and are skipped with everything inside them.
 function applyRenderedTranslations(root) {
   const i18n = window.diskSnoopI18n;
   const language = currentLanguage();
-  if (language === "pt-BR" || !i18n?.translateRenderedText || !root) return;
-  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-  const nodes = [];
-  while (walker.nextNode()) nodes.push(walker.currentNode);
-  for (const node of nodes) {
-    const original = node.nodeValue || "";
-    const trimmed = original.trim();
-    if (!trimmed) continue;
-    const translated = i18n.translateRenderedText(language, trimmed);
-    if (!translated) continue;
-    const leading = original.match(/^\s*/)?.[0] || "";
-    const trailing = original.match(/\s*$/)?.[0] || "";
-    node.nodeValue = `${leading}${translated}${trailing}`;
-  }
-  root.querySelectorAll?.("input[placeholder], textarea[placeholder]").forEach((field) => {
-    const translated = i18n.translatePlaceholder?.(language, field.getAttribute("placeholder"));
-    if (translated) field.setAttribute("placeholder", translated);
-  });
-  root.querySelectorAll?.("[title]").forEach((element) => {
-    const translated = i18n.translateRenderedText?.(language, element.getAttribute("title"));
-    if (translated) element.setAttribute("title", translated);
-  });
+  if (language === "pt-BR" || !i18n?.translateTree || !root) return;
+  i18n.translateTree(language, root);
+}
+
+// Marking of user data in the templates (F7). KEEP goes on an element whose
+// content (and title) is data: `<span ${KEEP}>${escapeHtml(item.name)}</span>`.
+// dataHtml(value) is escaped data for the middle of a sentence. tHtml(key,
+// params) is a message whose params are inserted as protected data.
+const KEEP = 'translate="no"';
+
+function dataHtml(value) {
+  return window.diskSnoopI18n?.dataHtml ? window.diskSnoopI18n.dataHtml(value) : escapeHtml(value);
+}
+
+function tHtml(key, params = {}) {
+  const i18n = window.diskSnoopI18n;
+  if (!i18n?.formatHtml) return escapeHtml(t(key, params));
+  return i18n.formatHtml(currentLanguage(), key, params);
 }
 
 function formatCount(value) {
@@ -620,6 +619,13 @@ function applyCustomAccent(hex) {
   root.style.setProperty("--accentSoft", rgbToCss(soft));
 }
 
+// A toast or modal built with t() is already in the user's language and may
+// carry data (a path, an error from the system): { localized: true } keeps
+// the rendered-text translator away from it.
+function localizedToast(key, params = {}) {
+  setToast({ message: t(key, params), localized: true });
+}
+
 function setToast(messageOrOptions) {
   const toast = typeof messageOrOptions === "string"
     ? { message: messageOrOptions }
@@ -667,7 +673,8 @@ function friendlyMoveError(error, item) {
       message: t("quarantine.moveInUseMessage", { name }),
       reason: t("quarantine.moveInUseReason"),
       confirmText: t("common.understood"),
-      icon: "clock"
+      icon: "clock",
+      localized: true
     };
   }
   if (kind === "access-denied") {
@@ -676,7 +683,8 @@ function friendlyMoveError(error, item) {
       message: t("quarantine.moveAccessDeniedMessage", { name }),
       reason: t("quarantine.moveAccessDeniedReason"),
       confirmText: t("common.understood"),
-      icon: "shield"
+      icon: "shield",
+      localized: true
     };
   }
   if (kind === "protected") {
@@ -685,7 +693,8 @@ function friendlyMoveError(error, item) {
       message: t("quarantine.moveProtectedMessage", { name }),
       reason: t("quarantine.moveProtectedReason"),
       confirmText: t("common.understood"),
-      icon: "shield"
+      icon: "shield",
+      localized: true
     };
   }
   if (kind === "sync-unavailable") {
@@ -696,7 +705,8 @@ function friendlyMoveError(error, item) {
       confirmText: t("sync.retry"),
       cancelText: t("common.understood"),
       retrySync: true,
-      icon: "shield"
+      icon: "shield",
+      localized: true
     };
   }
   if (kind === "sync-protected") {
@@ -705,7 +715,8 @@ function friendlyMoveError(error, item) {
       message: t("quarantine.moveSyncProtectedMessage", { name }),
       reason: t("quarantine.moveSyncProtectedReason"),
       confirmText: t("common.understood"),
-      icon: "shield"
+      icon: "shield",
+      localized: true
     };
   }
   const reason = kind === "stale" ? t("cleanup.rescanToMove") : message;
@@ -714,7 +725,8 @@ function friendlyMoveError(error, item) {
     message: t("quarantine.moveFailedMessage", { name, reason }),
     reason,
     confirmText: t("common.understood"),
-    icon: "shield"
+    icon: "shield",
+    localized: true
   };
 }
 
@@ -1063,7 +1075,7 @@ function disksScreen() {
                   <span class="drive-top-icon">${icon("disk")}</span>
                   <div class="drive-top-info">
                     <h2>${escapeHtml(normalizeMediaType(drive.type))} ${escapeHtml(drive.letter)}</h2>
-                    <p>${escapeHtml(drive.name || t("disks.localDisk"))}</p>
+                    <p${drive.name ? ` ${KEEP}` : ""}>${escapeHtml(drive.name || t("disks.localDisk"))}</p>
                     ${isPriority ? `<p class="priority-copy">${escapeHtml(t("disks.highPriority"))}</p>` : ""}
                   </div>
                   ${badge(status.label, status.className)}
@@ -1100,7 +1112,7 @@ function scanningScreen() {
       <main class="scan-page">
         <section class="scan-card">
           <h1>${escapeHtml(t("scan.title", { drive: state.selectedDrive?.letter || "" }))}</h1>
-          <p>${escapeHtml(progress.currentPath || t("scan.preparing"))}</p>
+          <p${progress.currentPath ? ` ${KEEP}` : ""}>${escapeHtml(progress.currentPath || t("scan.preparing"))}</p>
           ${progressBar(progress.progress || 0)}
           ${remainingText ? `<p class="scan-time-remaining" aria-live="polite">${escapeHtml(remainingText)}</p>` : ""}
           <div class="scan-grid">
@@ -1124,7 +1136,7 @@ function toastOverlay() {
   if (!toast?.message) return "";
   return `
     <div class="toast ${escapeHtml(toast.tone || "")}" role="status" aria-live="polite">
-      <span>${escapeHtml(toast.message)}</span>
+      <span${toast.localized ? ` ${KEEP}` : ""}>${escapeHtml(toast.message)}</span>
       ${toast.action ? `<button data-action="${escapeHtml(toast.action)}">${escapeHtml(toast.actionLabel || "Desfazer")}</button>` : ""}
     </div>
   `;
@@ -1156,7 +1168,7 @@ function modalOverlay() {
           <span class="modal-icon ${modal.variant === "danger" ? "danger" : ""}">${icon(modal.icon || "shield")}</span>
           <div>
             <h2 id="app-modal-title">${escapeHtml(modal.title)}</h2>
-            <p id="app-modal-message">${escapeHtml(modal.message)}</p>
+            <p id="app-modal-message"${modal.localized ? ` ${KEEP}` : ""}>${escapeHtml(modal.message)}</p>
             ${modal.details?.length ? `
               <ul class="modal-points">
                 ${modal.details.map((detail) => `<li>${escapeHtml(detail)}</li>`).join("")}
@@ -1202,7 +1214,7 @@ function contentPreviewOverlay() {
         <header>
           <div>
             <h2 id="content-preview-title">${escapeHtml(t("content.title"))}</h2>
-            <p title="${escapeHtml(navigation.currentPath)}">${escapeHtml(navigation.currentPath)}</p>
+            <p ${KEEP} title="${escapeHtml(navigation.currentPath)}">${escapeHtml(navigation.currentPath)}</p>
           </div>
           <button class="secondary" data-action="close-content-preview">${escapeHtml(t("content.close"))}</button>
         </header>
@@ -1212,8 +1224,8 @@ function contentPreviewOverlay() {
             ${breadcrumbs.map((crumb, index) => `
               ${index ? `<span aria-hidden="true">›</span>` : ""}
               ${crumb.isEllipsis
-                ? `<span class="content-breadcrumb-ellipsis" title="${escapeHtml(crumb.hiddenLabels.join(" › "))}">…</span>`
-                : `<button data-action="content-breadcrumb" data-path="${escapeHtml(crumb.path)}" title="${escapeHtml(crumb.path)}" ${index === breadcrumbs.length - 1 ? "disabled" : ""}>${escapeHtml(crumb.label)}</button>`}
+                ? `<span class="content-breadcrumb-ellipsis" ${KEEP} title="${escapeHtml(crumb.hiddenLabels.join(" › "))}">…</span>`
+                : `<button data-action="content-breadcrumb" data-path="${escapeHtml(crumb.path)}" ${KEEP} title="${escapeHtml(crumb.path)}" ${index === breadcrumbs.length - 1 ? "disabled" : ""}>${escapeHtml(crumb.label)}</button>`}
             `).join("")}
           </nav>
           <div class="content-browser-toolbar-actions">
@@ -1238,7 +1250,7 @@ function contentPreviewOverlay() {
             ${escapeHtml(t("content.calculateAllSummary", { success: bulkCalculation.success, failed: bulkCalculation.failed }))}
           </div>
         ` : ""}
-        ${preview.error ? `<div class="content-browser-error" role="alert">${icon("warning")}<span>${escapeHtml(preview.error)}</span></div>` : ""}
+        ${preview.error ? `<div class="content-browser-error" role="alert">${icon("warning")}<span ${KEEP}>${escapeHtml(preview.error)}</span></div>` : ""}
         <div class="preview-table">
           <table>
             <thead><tr>
@@ -1261,11 +1273,11 @@ function contentPreviewOverlay() {
                         data-path="${escapeHtml(item.path)}"
                         aria-selected="${contentBrowser.normalizeBrowserPath(preview.selectedPath) === itemKey}"
                         ${isFolder ? 'data-content-directory="true"' : ""}>
-                      <td class="name-cell" title="${escapeHtml(item.path)}"><span class="folder-icon">${icon(isFolder ? "folder" : "file")}</span><span>${escapeHtml(item.name)}</span></td>
+                      <td class="name-cell" ${KEEP} title="${escapeHtml(item.path)}"><span class="folder-icon">${icon(isFolder ? "folder" : "file")}</span><span ${KEEP}>${escapeHtml(item.name)}</span></td>
                       <td>${escapeHtml(t(isFolder ? "content.folder" : "content.file"))}</td>
                       <td>${item.sizeKnown
                         ? compactBytes(item.displaySize)
-                        : `<span class="content-size-unknown">— ${measurementError ? `<span class="content-size-error" title="${escapeHtml(measurementError)}">${escapeHtml(t("content.measureFailedShort"))}</span>` : ""}<button class="table-action" data-action="calculate-content-size" data-path="${escapeHtml(item.path)}" ${calculating || bulkCalculation.running ? "disabled" : ""}>${escapeHtml(t(calculating ? "content.calculating" : "content.calculateSize"))}</button></span>`}
+                        : `<span class="content-size-unknown">— ${measurementError ? `<span class="content-size-error" ${KEEP} title="${escapeHtml(measurementError)}">${escapeHtml(t("content.measureFailedShort"))}</span>` : ""}<button class="table-action" data-action="calculate-content-size" data-path="${escapeHtml(item.path)}" ${calculating || bulkCalculation.running ? "disabled" : ""}>${escapeHtml(t(calculating ? "content.calculating" : "content.calculateSize"))}</button></span>`}
                       </td>
                       <td>${relativeDate(item.modifiedAt)}</td>
                     </tr>
@@ -1730,8 +1742,8 @@ function inaccessibleItemsPanel() {
       <div class="inaccessible-list">
         ${items.map((item) => `
           <div class="inaccessible-row">
-            <code title="${escapeHtml(item.path)}">${escapeHtml(item.path)}</code>
-            <span>${escapeHtml(item.reason || "UNKNOWN")}</span>
+            <code ${KEEP} title="${escapeHtml(item.path)}">${escapeHtml(item.path)}</code>
+            <span ${KEEP}>${escapeHtml(item.reason || "UNKNOWN")}</span>
           </div>
         `).join("")}
       </div>
@@ -1832,7 +1844,7 @@ function overviewTab() {
         ${visibleCandidates().slice(0, 4).map((item) => `
           <button class="finding-row" data-action="select-overview-candidate" data-id="${escapeHtml(item.id)}">
             <span class="mini-icon">${icon(iconForCandidate(item))}</span>
-            <span>${escapeHtml(summaryName(item))}</span>
+            <span${summaryName(item) === item.name ? ` ${KEEP}` : ""}>${escapeHtml(summaryName(item))}</span>
             <strong>${compactBytes(item.size)}</strong>
           </button>
         `).join("") || `<div class="empty-soft">Nenhum achado importante por enquanto.</div>`}
@@ -2058,10 +2070,10 @@ function foldersTab() {
                       <td class="name-cell">
                         <div class="name-cell-layout folder-tree-row" style="--folder-tree-depth:${row.depth}">
                           ${row.hasChildren
-                            ? `<button type="button" class="folder-tree-toggle" data-action="toggle-folder-tree" data-id="${escapeHtml(row.key)}" aria-expanded="${row.expanded}" aria-label="${escapeHtml(`${t(row.expanded ? "folders.collapse" : "folders.expand")} ${row.label}`)}">${row.expanded ? "▾" : "▸"}</button>`
+                            ? `<button type="button" class="folder-tree-toggle" data-action="toggle-folder-tree" data-id="${escapeHtml(row.key)}" aria-expanded="${row.expanded}" ${KEEP} aria-label="${escapeHtml(`${t(row.expanded ? "folders.collapse" : "folders.expand")} ${row.label}`)}">${row.expanded ? "▾" : "▸"}</button>`
                             : `<span class="folder-tree-spacer" aria-hidden="true"></span>`}
                           <span class="folder-icon">${icon("folder")}</span>
-                          <span class="name-cell-copy" data-overflow-tooltip="${escapeHtml(`${row.label}\n\n${item.path}`)}">${escapeHtml(row.label)}</span>
+                          <span class="name-cell-copy" ${KEEP} data-overflow-tooltip="${escapeHtml(`${row.label}\n\n${item.path}`)}">${escapeHtml(row.label)}</span>
                           ${protection.protected ? `<span class="protection-marker" title="${escapeHtml(`Protegido: ${protection.reason}`)}" aria-label="Componente protegido">${icon("lock")}</span>` : ""}
                         </div>
                       </td>
@@ -2089,7 +2101,7 @@ function folderDetails(item) {
       <span class="detail-icon">${icon("folder")}</span>
       <div class="detail-copy">
         <div class="detail-path-heading">
-          <h3>${escapeHtml(item.path)}</h3>
+          <h3 ${KEEP}>${escapeHtml(item.path)}</h3>
           ${copyPathButton(item)}
         </div>
         ${isProtectedUiPath(item.path) ? reviewCallout("Componente protegido", protectedPathInfo(item.path).reason, "shield", "warning") : ""}
@@ -2152,14 +2164,15 @@ function folderReviewGuidance(item) {
   };
 }
 
-function reviewCallout(title, text, iconName = "shield", tone = "info") {
+// textHtml, when given, is the same text built with tHtml (protected data).
+function reviewCallout(title, text, iconName = "shield", tone = "info", textHtml = "") {
   if (!text) return "";
   return `
     <div class="detail-review-note ${tone === "warning" ? "warning" : ""}">
       <span>${icon(iconName)}</span>
       <div>
         <strong>${escapeHtml(title)}</strong>
-        <p>${escapeHtml(text)}</p>
+        <p>${textHtml || escapeHtml(text)}</p>
       </div>
     </div>
   `;
@@ -2173,7 +2186,7 @@ function childrenSummary(item) {
       <h4>Conteúdo principal</h4>
       ${children.map((child) => `
         <div class="content-summary-row">
-          <span>${icon(codes.isDirectory(child) ? "folder" : "file")}${escapeHtml(child.name)}</span>
+          <span>${icon(codes.isDirectory(child) ? "folder" : "file")}${dataHtml(child.name)}</span>
           <strong>${compactBytes(child.size)}</strong>
         </div>
       `).join("")}
@@ -2243,8 +2256,8 @@ function largeFilesTab() {
               <tbody>
                 ${items.slice(0, 120).map((item) => `
                   <tr class="${state.selectedItem?.id === item.id ? "selected" : ""}" data-action="select-file" data-id="${escapeHtml(item.id)}">
-                    <td class="name-cell"><span class="folder-icon">${icon("file")}</span><span>${escapeHtml(item.name)}</span></td>
-                    <td class="path-cell">${escapeHtml(item.path)}</td>
+                    <td class="name-cell"><span class="folder-icon">${icon("file")}</span><span ${KEEP}>${escapeHtml(item.name)}</span></td>
+                    <td class="path-cell" ${KEEP}>${escapeHtml(item.path)}</td>
                     <td>${compactBytes(item.size)}</td>
                     <td>${relativeDate(item.modifiedAt)}</td>
                     <td>${item.reasonCode ? candidatePrimaryStatus(item) : safetyBadge(item.security)}</td>
@@ -2270,8 +2283,8 @@ function fileDetails(item) {
       <div class="candidate-detail-grid">
         <div class="detail-path-heading">
           <div>
-          <h3>${escapeHtml(item.name)}</h3>
-          <small>${escapeHtml(item.path)}</small>
+          <h3 ${KEEP}>${escapeHtml(item.name)}</h3>
+          <small ${KEEP}>${escapeHtml(item.path)}</small>
           </div>
           ${copyPathButton(item)}
         </div>
@@ -2618,7 +2631,7 @@ function selectionSimulationPanel(selectedItems, visibleItems) {
       ${state.candidateAiSummary ? `<p class="ai-analysis-summary">${escapeHtml(candidateAiSummaryText())}</p>` : ""}
       <div class="simulation-preview">
         ${previewItems.slice(0, 4).map((item) => `
-          <span>${escapeHtml(item.name)} <strong>${compactBytes(item.size)}</strong></span>
+          <span>${dataHtml(item.name)} <strong>${compactBytes(item.size)}</strong></span>
         `).join("") || "<span>Nada selecionado para simular.</span>"}
       </div>
     </section>
@@ -2675,13 +2688,13 @@ function candidatesTab() {
                   const canSelect = canMoveToQuarantine(item);
                   return `
                   <tr class="${state.selectedItem?.id === item.id ? "selected" : ""}" data-action="select-candidate" data-id="${escapeHtml(item.id)}">
-                    <td><input type="checkbox" aria-label="${escapeHtml(t("cleanup.selectItem", { name: item.name }))}" data-action="toggle-select" data-id="${escapeHtml(item.id)}" ${state.selectedIds.has(item.id) && canSelect ? "checked" : ""} ${canSelect ? "" : "disabled"}></td>
+                    <td><input type="checkbox" ${KEEP} aria-label="${escapeHtml(t("cleanup.selectItem", { name: item.name }))}" data-action="toggle-select" data-id="${escapeHtml(item.id)}" ${state.selectedIds.has(item.id) && canSelect ? "checked" : ""} ${canSelect ? "" : "disabled"}></td>
                     <td class="candidate-item-cell">
                       <div class="candidate-main">
                         <span class="candidate-icon">${icon(item.type === "Instaladores antigos" ? "download" : item.kind === "file" || item.type === "Arquivos grandes" ? "file" : "folder")}</span>
                         <span class="candidate-copy">
-                          <strong>${escapeHtml(item.name)}</strong>
-                          <small>${escapeHtml(item.path)}</small>
+                          <strong ${KEEP}>${escapeHtml(item.name)}</strong>
+                          <small ${KEEP}>${escapeHtml(item.path)}</small>
                         </span>
                       </div>
                     </td>
@@ -2727,8 +2740,8 @@ function candidateDetails(item) {
       <div class="candidate-detail-grid">
         <div class="detail-path-heading">
           <div>
-          <h3>${escapeHtml(item.name)}</h3>
-          <small>${escapeHtml(item.path)}</small>
+          <h3 ${KEEP}>${escapeHtml(item.name)}</h3>
+          <small ${KEEP}>${escapeHtml(item.path)}</small>
           </div>
           ${copyPathButton(item)}
         </div>
@@ -3106,7 +3119,7 @@ function duplicatesTab() {
               <tbody>
                 ${groups.map((group) => `
                   <tr class="${selected?.id === group.id ? "selected" : ""}" data-action="select-duplicate" data-id="${escapeHtml(group.id)}">
-                    <td class="name-cell"><span class="folder-icon">${icon("copy")}</span><span>${escapeHtml(group.name)}</span></td>
+                    <td class="name-cell"><span class="folder-icon">${icon("copy")}</span><span ${KEEP}>${escapeHtml(group.name)}</span></td>
                     <td>${formatCount(group.copies || group.items?.length || 0)}</td>
                     <td>${compactBytes(group.size)}</td>
                     <td>${compactBytes(group.reviewableBytes)}</td>
@@ -3133,7 +3146,7 @@ function duplicateDetails(group) {
     <section class="panel explanation candidate-detail-panel">
       <div class="candidate-detail-grid">
         <div>
-          <h3>${escapeHtml(group.name)}</h3>
+          <h3 ${KEEP}>${escapeHtml(group.name)}</h3>
           <small>${escapeHtml(group.reason || "Possíveis duplicados por nome e tamanho.")}</small>
         </div>
         <div class="candidate-detail-meta">
@@ -3150,7 +3163,7 @@ function duplicateDetails(group) {
         ${items.map((item, index) => `
           <div class="duplicate-copy-row ${index === 0 ? "reference" : "suspect"}">
             <span>${icon("file")}<strong>${index === 0 ? "Referência mais recente" : `Cópia suspeita ${index}`}</strong></span>
-            <code title="${escapeHtml(item.path)}">${escapeHtml(item.path)}</code>
+            <code ${KEEP} title="${escapeHtml(item.path)}">${escapeHtml(item.path)}</code>
             <small>${relativeDate(item.modifiedAt)}</small>
             ${copyPathButton(item)}
             <button class="table-action" data-action="open-path" data-path="${escapeHtml(item.path)}">Abrir</button>
@@ -3380,8 +3393,8 @@ function leftoversTab() {
                   const [label, kind] = leftoverStatus(item);
                   return `
                     <tr class="${state.selectedItem?.id === item.id ? "selected" : ""}" data-action="select-leftover" data-id="${escapeHtml(item.id)}">
-                      <td class="name-cell"><span class="folder-icon">${icon("folder")}</span><span>${escapeHtml(item.name)}</span></td>
-                      <td title="${escapeHtml(item.path)}">${escapeHtml(shortPath(item.path))}</td>
+                      <td class="name-cell"><span class="folder-icon">${icon("folder")}</span><span ${KEEP}>${escapeHtml(item.name)}</span></td>
+                      <td ${KEEP} title="${escapeHtml(item.path)}">${escapeHtml(shortPath(item.path))}</td>
                       <td>${compactBytes(item.size)}</td>
                       <td>${badge(label, kind)}</td>
                     </tr>
@@ -3416,8 +3429,8 @@ function leftoverDetails(item) {
       <div class="candidate-detail-grid">
         <div class="detail-path-heading">
           <div>
-          <h3>${escapeHtml(item.name)}</h3>
-          <small>${escapeHtml(item.path)}</small>
+          <h3 ${KEEP}>${escapeHtml(item.name)}</h3>
+          <small ${KEEP}>${escapeHtml(item.path)}</small>
           </div>
           ${copyPathButton(item)}
         </div>
@@ -3429,7 +3442,7 @@ function leftoverDetails(item) {
           <span>Confiança ${confidenceBadgeFor(item, "leftover")}</span>
         </div>
       </div>
-      ${reviewCallout(summary.title, summary.text, summary.icon, summary.tone)}
+      ${reviewCallout(summary.title, summary.text, summary.icon, summary.tone, summary.textHtml)}
       ${reviewCallout(summary.reviewTitle, summary.reviewText, "list", summary.reviewTone)}
       ${childrenSummary(item)}
       <div class="detail-actions">
@@ -3471,7 +3484,8 @@ function leftoverReviewSummary(status, match) {
   if (match) {
     return {
       title: "App instalado encontrado",
-      text: `O nome lembra ${match.name}. Isso geralmente indica que a pasta ainda pertence a um app instalado ou usado recentemente.`,
+      text: t("leftovers.appNameHint", { app: match.name }),
+      textHtml: tHtml("leftovers.appNameHint", { app: match.name }),
       icon: "shield",
       tone: "warning",
       reviewTitle: "Como revisar",
@@ -3542,8 +3556,8 @@ function quarantineTab() {
             ${visibleItems.map((item) => `
               <tr class="${selected?.id === item.id ? "selected" : ""}" data-action="select-quarantine" data-id="${escapeHtml(item.id)}">
                 <td><span class="row-selector ${selected?.id === item.id ? "active" : ""}"></span></td>
-                <td class="name-cell"><span class="folder-icon">${icon(quarantineItemIcon(item))}</span><span>${escapeHtml(item.name)}</span></td>
-                <td>${escapeHtml(shortOrigin(item.originalPath))}</td>
+                <td class="name-cell"><span class="folder-icon">${icon(quarantineItemIcon(item))}</span><span ${KEEP}>${escapeHtml(item.name)}</span></td>
+                <td ${KEEP}>${escapeHtml(shortOrigin(item.originalPath))}</td>
                 <td>${compactBytes(item.size)}</td>
                 <td>${relativeDate(item.movedAt)}</td>
                 <td>${quarantineStatusBadge(item)}</td>
@@ -3555,9 +3569,9 @@ function quarantineTab() {
       <h2>Ações</h2>
       <section class="panel action-panel">
         ${selected ? `
-          <p>Item selecionado: <strong>${escapeHtml(selected.name)}</strong></p>
-          <p>Origem: ${escapeHtml(selected.originalPath || "Origem não registrada")}</p>
-          <p>Quarentena: ${escapeHtml(selected.quarantinePath || "-")}</p>
+          <p>Item selecionado: <strong ${KEEP}>${escapeHtml(selected.name)}</strong></p>
+          <p>${selected.originalPath ? tHtml("quarantine.originLine", { path: selected.originalPath }) : escapeHtml(t("quarantine.originLine", { path: t("quarantine.originUnknown") }))}</p>
+          <p>${tHtml("quarantine.pathLine", { path: selected.quarantinePath || "-" })}</p>
           <p>Status: ${escapeHtml(quarantineStateLabel(selected))}</p>
           ${protectedOriginal ? reviewCallout("Origem protegida", "Este item veio de dados ativos do Windows ou de um aplicativo instalado. A exclusão permanente foi bloqueada; restaure o item ou abra a quarentena para revisão manual.", "shield", "warning") : ""}
           ${selected.recovered ? reviewCallout("Origem não registrada", t("cleanup.unverifiedOrigin"), "shield", "warning") : ""}
@@ -3573,7 +3587,7 @@ function quarantineTab() {
       </section>
       <h2>Histórico</h2>
       <section class="panel history-panel">
-        ${(state.history || []).slice(0, 3).map((item) => `<p>${icon("clock")} ${fullDate(item.date)}: ${item.candidates} candidatos encontrados em ${escapeHtml(item.drive)}</p>`).join("") || `<p>${icon("clock")} Nenhuma ação registrada ainda.</p>`}
+        ${(state.history || []).slice(0, 3).map((item) => `<p>${icon("clock")} ${tHtml("quarantine.historyLine", { date: fullDate(item.date), count: item.candidates, drive: item.drive })}</p>`).join("") || `<p>${icon("clock")} Nenhuma ação registrada ainda.</p>`}
       </section>
     </section>
   `;
@@ -3727,7 +3741,7 @@ function historyTab() {
               <span class="history-scan-icon">${icon(item.snapshotAvailable === false ? "ban" : "clock")}</span>
               <div>
                 <h3>${fullDate(item.date)}</h3>
-                <p>Disco ${escapeHtml(item.drive || "-")} · ${durationLabel(item.durationMs)} · livre ${Number.isFinite(Number(item.freeBefore)) ? compactBytes(Number(item.freeBefore)) : "-"} → ${Number.isFinite(Number(item.freeAfter)) ? compactBytes(Number(item.freeAfter)) : "-"}</p>
+                <p>${tHtml("history.scanLine", { drive: item.drive || "-", duration: durationLabel(item.durationMs), before: Number.isFinite(Number(item.freeBefore)) ? compactBytes(Number(item.freeBefore)) : "-", after: Number.isFinite(Number(item.freeAfter)) ? compactBytes(Number(item.freeAfter)) : "-" })}</p>
               </div>
             </div>
             <div class="history-scan-metrics">
@@ -3809,7 +3823,7 @@ function updatesTabV1() {
         <div class="update-detail-row"><span>${escapeHtml(t("updates.appMode"))}</span><strong>${escapeHtml(localizedBuildMode(buildMode))}</strong></div>
         <div class="update-detail-row"><span>${escapeHtml(t("updates.engine"))}</span><strong>${escapeHtml(updateEngine)}</strong></div>
         <div class="update-detail-row"><span>${escapeHtml(t("updates.expectedRelease"))}</span><strong>${escapeHtml(releaseRequirement)}</strong></div>
-        <div class="update-detail-row"><span>${escapeHtml(t("updates.localData"))}</span><strong class="update-local-data" title="${escapeHtml(dataLocation)}">${escapeHtml(dataLocation)}</strong></div>
+        <div class="update-detail-row"><span>${escapeHtml(t("updates.localData"))}</span><strong class="update-local-data" ${KEEP} title="${escapeHtml(dataLocation)}">${escapeHtml(dataLocation)}</strong></div>
       </div>
       ${diagnosticsNote ? `<p class="muted">${escapeHtml(diagnosticsNote)}</p>` : ""}
       <div class="detail-actions update-actions">
@@ -4001,7 +4015,7 @@ function settingsTab() {
       <div class="settings-detail-heading"><span>${icon("shield")}</span><div><h2>Quarentena</h2><p>Escolha onde os itens reversíveis ficam protegidos.</p></div></div>
       <section class="settings-card vertical">
         <div class="settings-stats"><span><strong>${activeQuarantine.length}</strong> itens em quarentena</span><span><strong>${compactBytes(totalQuarantined())}</strong> protegidos</span></div>
-        <p>Local atual: ${escapeHtml(quarantineLocation)}</p>
+        <p>${tHtml("settings.quarantineLocationLine", { path: quarantineLocation })}</p>
         <div class="detail-actions">
           <button class="secondary" data-action="choose-quarantine">${icon("folder")}Alterar pasta</button>
           <button class="secondary" data-action="open-quarantine">${icon("external")}Abrir quarentena</button>
@@ -4038,8 +4052,8 @@ function settingsTab() {
       <div class="settings-detail-heading"><span>${icon("database")}</span><div><h2>Manutenção</h2><p>Gerencie apenas os dados locais criados pelo DiskSnoop.</p></div></div>
       <section class="settings-card vertical">
         <div class="settings-stats"><span><strong>${historyCount}</strong> ${historyCountLabel}</span><span><strong>${loadedScanCount}</strong> ${loadedScanCountLabel}</span><span><strong>${hasCachedScan ? "sim" : "não"}</strong> relatório salvo para abertura rápida</span></div>
-        <p>Dados do app: ${escapeHtml(dataLocation)}</p>
-        <p>Log de auditoria: ${escapeHtml(state.appPaths?.auditLog || `${dataLocation}\\audit-log.jsonl`)}</p>
+        <p>${tHtml("settings.appDataLine", { path: dataLocation })}</p>
+        <p>${tHtml("settings.auditLogLine", { path: state.appPaths?.auditLog || `${dataLocation}\\audit-log.jsonl` })}</p>
         <div class="detail-actions"><button class="secondary" data-action="open-data-folder">${icon("external")}Abrir dados do app</button><button class="secondary" data-action="clear-local-scan" ${hasCachedScan ? "" : "disabled"}>${icon("trash")}Limpar último scan local</button><button class="secondary" data-action="clear-history">${icon("trash")}Limpar histórico</button><button class="outline-danger" data-action="reset-settings">${icon("reset")}Restaurar configurações</button></div>
         <span>Essas ações limpam apenas dados do DiskSnoop. Elas não apagam arquivos analisados nem itens fora da quarentena.</span>
       </section>
@@ -4100,7 +4114,7 @@ function pathList(paths, type) {
     <div class="path-list">
       ${paths.map((itemPath, index) => `
         <div class="path-row">
-          <span title="${escapeHtml(itemPath)}">${escapeHtml(itemPath)}</span>
+          <span ${KEEP} title="${escapeHtml(itemPath)}">${escapeHtml(itemPath)}</span>
           <button class="icon-button" data-action="open-config-path" data-path="${escapeHtml(itemPath)}" title="Abrir">${icon("external")}</button>
           <button class="icon-button" data-action="remove-${type}-path" data-index="${index}" title="Remover">${icon("trash")}</button>
         </div>
@@ -4347,7 +4361,7 @@ async function startScan(letter) {
   } catch (error) {
     state.screen = "disks";
     render();
-    setToast(`Não foi possível iniciar o scan: ${cleanIpcError(error)}`);
+    localizedToast("scan.startFailedToast", { error: cleanIpcError(error) });
   }
 }
 
@@ -4551,7 +4565,7 @@ async function openPathWithFeedback(targetPath, item = null) {
       setToast("Esse item nao existe mais e saiu do relatorio atual.");
       return false;
     }
-    setToast(`Não foi possível abrir: ${cleanIpcError(result.error)}`);
+    localizedToast("common.openFailedToast", { error: cleanIpcError(result.error) });
     return false;
   }
   return true;
@@ -4569,7 +4583,7 @@ async function showPathWithFeedback(targetPath, item = null) {
       setToast("Esse item nao existe mais e saiu do relatorio atual.");
       return false;
     }
-    setToast(`Não foi possível abrir no Explorer: ${cleanIpcError(result.error)}`);
+    localizedToast("common.showInFolderFailedToast", { error: cleanIpcError(result.error) });
     return false;
   }
   return true;
@@ -4583,7 +4597,7 @@ async function ignoreItem(item) {
     removeItemFromCurrentResult(item);
     setToast("Item ignorado nos próximos scans.");
   } catch (error) {
-    setToast(`Não foi possível ignorar: ${cleanIpcError(error)}`);
+    localizedToast("common.ignoreFailedToast", { error: cleanIpcError(error) });
   }
 }
 
@@ -4762,7 +4776,7 @@ async function undoLastQuarantine() {
     await refreshScanComparison();
   }
   if (lastError) {
-    setToast(`${restoredCount} item(ns) restaurado(s). Não foi possível desfazer o restante: ${cleanIpcError(lastError)}`);
+    localizedToast("quarantine.undoPartialToast", { count: restoredCount, error: cleanIpcError(lastError) });
     return;
   }
   setToast(`${restoredCount} item(ns) restaurado(s).`);
@@ -4821,7 +4835,7 @@ function persistSettingsSoon() {
       state.settings = normalizeTheme(saved);
       if (state.screen === "app" && state.tab === "settings") render();
     })
-    .catch((error) => setToast(`Não foi possível salvar: ${error.message}`));
+    .catch((error) => localizedToast("settings.saveFailedToast", { error: error.message }));
 }
 
 function updateSettingsControl(target) {
@@ -5462,7 +5476,7 @@ document.addEventListener("click", async (event) => {
       state.settings.quarantinePath = folder;
       state.settings = await saveSettings(state.settings);
       render();
-      setToast(`Quarentena criada em ${folder}.`);
+      localizedToast("settings.quarantineCreatedToast", { path: folder });
     }
   }
   if (action === "add-included-folder") {
@@ -5533,8 +5547,9 @@ document.addEventListener("click", async (event) => {
     await confirmModal({
       title: "Itens ignorados",
       message: ignored.length
-        ? `Pastas ignoradas neste perfil: ${ignored.join(" | ")}`
+        ? t("settings.ignoredListMessage", { paths: ignored.join(" | ") })
         : "Nenhum item ignorado.",
+      localized: ignored.length > 0,
       confirmText: "Entendi",
       icon: "list"
     });
@@ -5610,9 +5625,9 @@ document.addEventListener("click", async (event) => {
       render();
       loadDiskHealth(state.selectedDrive?.letter).catch(() => {});
       refreshLoadedScanState().catch(() => {});
-      setToast(`Relatório de ${fullDate(snapshot.finishedAt)} carregado.`);
+      localizedToast("history.reportLoadedToast", { date: fullDate(snapshot.finishedAt) });
     } catch (error) {
-      setToast(`Não foi possível carregar o relatório: ${cleanIpcError(error)}`);
+      localizedToast("history.reportLoadFailedToast", { error: cleanIpcError(error) });
     }
   }
 });

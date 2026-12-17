@@ -502,6 +502,25 @@
     "error.source.typeChanged": "The path's type or target changed. Run a new scan.",
     "error.source.unverified": "Protected or high-risk item, or one without a current check. Review the location or run a new scan.",
     "error.unexpected": "Unexpected error.",
-    "error.volume.invalid": "Invalid drive."
+    "error.volume.invalid": "Invalid drive.",
+    "quarantine.originLine": "Origin: {path}",
+    "quarantine.originUnknown": "Not recorded",
+    "quarantine.pathLine": "Quarantine: {path}",
+    "quarantine.historyLine": "{date}: {count} candidates found in {drive}",
+    "history.scanLine": "Drive {drive} · {duration} · free {before} → {after}",
+    "settings.quarantineLocationLine": "Current location: {path}",
+    "settings.appDataLine": "App data: {path}",
+    "settings.auditLogLine": "Audit log: {path}",
+    "settings.ignoredListMessage": "Ignored folders in this profile: {paths}",
+    "leftovers.appNameHint": "The name resembles {app}. This usually means the folder still belongs to an installed or recently used app.",
+    "scan.startFailedToast": "Could not start scan: {error}",
+    "common.openFailedToast": "Could not open: {error}",
+    "common.showInFolderFailedToast": "Could not open in Explorer: {error}",
+    "common.ignoreFailedToast": "Could not ignore: {error}",
+    "settings.saveFailedToast": "Could not save: {error}",
+    "quarantine.undoPartialToast": "{count} item(s) restored. Could not undo the remaining items: {error}",
+    "settings.quarantineCreatedToast": "Quarantine created at {path}.",
+    "history.reportLoadedToast": "Report from {date} loaded.",
+    "history.reportLoadFailedToast": "Could not load report: {error}"
   }
 }
