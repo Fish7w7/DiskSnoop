@@ -44,7 +44,9 @@ async function build() {
     charset: "utf8",
     minify: false,
     sourcemap: false,
-    legalComments: "none",
+    // The license notices of bundled packages (lit-html, BSD-3-Clause) go to
+    // the end of the bundle: the packaged app has no node_modules.
+    legalComments: "eof",
     banner: { js: BANNER },
     write: false,
     logLevel: "silent"

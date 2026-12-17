@@ -1,0 +1,968 @@
+{
+  "kind": "tabs",
+  "environment": {
+    "date": "2026-12-17T05:29:04.997Z",
+    "os": "Windows_NT 10.0.26300",
+    "cpu": "Intel(R) Core(TM) i3-10100F CPU @ 3.60GHz",
+    "logicalCpus": 8,
+    "totalMemoryGB": 15.9,
+    "node": "v24.21.0",
+    "electron": "43.1.1"
+  },
+  "rounds": 15,
+  "base": {
+    "label": "f8-base",
+    "code": {
+      "appDir": "D:\\ProjetosVscode\\DiskSnoop\\tmp\\bench\\wt-f7",
+      "appVersion": "1.14.1"
+    },
+    "bundleBytes": 338072,
+    "tabs": {
+      "settings": {
+        "renderMs": {
+          "n": 15,
+          "median": 5.900000035762787,
+          "p90": 9.300000011920929,
+          "min": 4.100000023841858,
+          "max": 9.800000011920929
+        },
+        "paintMs": {
+          "n": 15,
+          "median": 9.199999988079071,
+          "p90": 12.800000011920929,
+          "min": 6.399999976158142,
+          "max": 13
+        },
+        "domElements": 199,
+        "noop": {
+          "syncMs": {
+            "n": 15,
+            "median": 6.900000035762787,
+            "p90": 9,
+            "min": 5.299999952316284,
+            "max": 9.300000011920929
+          },
+          "elementsBefore": {
+            "n": 15,
+            "median": 199,
+            "p90": 199,
+            "min": 199,
+            "max": 199
+          },
+          "kept": {
+            "n": 15,
+            "median": 0,
+            "p90": 0,
+            "min": 0,
+            "max": 0
+          },
+          "mutations": {
+            "n": 15,
+            "median": 7,
+            "p90": 7,
+            "min": 7,
+            "max": 7
+          },
+          "attributeMutations": {
+            "n": 15,
+            "median": 5,
+            "p90": 5,
+            "min": 5,
+            "max": 5
+          },
+          "added": {
+            "n": 15,
+            "median": 203,
+            "p90": 203,
+            "min": 203,
+            "max": 203
+          },
+          "removed": {
+            "n": 15,
+            "median": 199,
+            "p90": 199,
+            "min": 199,
+            "max": 199
+          },
+          "progressStates": {
+            "n": 15,
+            "median": 0,
+            "p90": 0,
+            "min": 0,
+            "max": 0
+          },
+          "mainThreadMs": {
+            "n": 15,
+            "median": 7.050999999999959,
+            "p90": 9.206000000000017,
+            "min": 5.299000000000035,
+            "max": 9.325999999999965
+          },
+          "navItemsKept": false
+        }
+      },
+      "history": {
+        "renderMs": {
+          "n": 15,
+          "median": 48.39999997615814,
+          "p90": 51.39999997615814,
+          "min": 44.299999952316284,
+          "max": 51.90000003576279
+        },
+        "paintMs": {
+          "n": 15,
+          "median": 57.69999998807907,
+          "p90": 60.69999998807907,
+          "min": 54.09999996423721,
+          "max": 61.5
+        },
+        "domElements": 1501,
+        "noop": {
+          "syncMs": {
+            "n": 15,
+            "median": 59.80000001192093,
+            "p90": 67.69999998807907,
+            "min": 49.10000002384186,
+            "max": 68.29999995231628
+          },
+          "elementsBefore": {
+            "n": 15,
+            "median": 1501,
+            "p90": 1501,
+            "min": 1501,
+            "max": 1501
+          },
+          "kept": {
+            "n": 15,
+            "median": 0,
+            "p90": 0,
+            "min": 0,
+            "max": 0
+          },
+          "mutations": {
+            "n": 15,
+            "median": 7,
+            "p90": 7,
+            "min": 7,
+            "max": 7
+          },
+          "attributeMutations": {
+            "n": 15,
+            "median": 5,
+            "p90": 5,
+            "min": 5,
+            "max": 5
+          },
+          "added": {
+            "n": 15,
+            "median": 1505,
+            "p90": 1505,
+            "min": 1505,
+            "max": 1505
+          },
+          "removed": {
+            "n": 15,
+            "median": 1501,
+            "p90": 1501,
+            "min": 1501,
+            "max": 1501
+          },
+          "progressStates": {
+            "n": 15,
+            "median": 0,
+            "p90": 0,
+            "min": 0,
+            "max": 0
+          },
+          "mainThreadMs": {
+            "n": 15,
+            "median": 59.713999999999714,
+            "p90": 67.69700000000012,
+            "min": 49.10500000000002,
+            "max": 68.29699999999991
+          },
+          "navItemsKept": false
+        }
+      },
+      "updates": {
+        "renderMs": {
+          "n": 15,
+          "median": 10.800000011920929,
+          "p90": 15.699999988079071,
+          "min": 7.600000023841858,
+          "max": 23.599999964237213
+        },
+        "paintMs": {
+          "n": 15,
+          "median": 20.599999964237213,
+          "p90": 29.100000023841858,
+          "min": 15.699999988079071,
+          "max": 38.799999952316284
+        },
+        "domElements": 213,
+        "noop": {
+          "syncMs": {
+            "n": 15,
+            "median": 0.09999996423721313,
+            "p90": 0.19999998807907104,
+            "min": 0,
+            "max": 0.19999998807907104
+          },
+          "elementsBefore": {
+            "n": 15,
+            "median": 213,
+            "p90": 213,
+            "min": 213,
+            "max": 213
+          },
+          "kept": {
+            "n": 15,
+            "median": 0,
+            "p90": 0,
+            "min": 0,
+            "max": 0
+          },
+          "mutations": {
+            "n": 15,
+            "median": 14,
+            "p90": 14,
+            "min": 14,
+            "max": 14
+          },
+          "attributeMutations": {
+            "n": 15,
+            "median": 10,
+            "p90": 10,
+            "min": 10,
+            "max": 10
+          },
+          "added": {
+            "n": 15,
+            "median": 434,
+            "p90": 434,
+            "min": 434,
+            "max": 434
+          },
+          "removed": {
+            "n": 15,
+            "median": 426,
+            "p90": 426,
+            "min": 426,
+            "max": 426
+          },
+          "progressStates": {
+            "n": 15,
+            "median": 0,
+            "p90": 0,
+            "min": 0,
+            "max": 0
+          },
+          "mainThreadMs": {
+            "n": 15,
+            "median": 11.083000000000084,
+            "p90": 12.684000000000196,
+            "min": 9.680000000000291,
+            "max": 16.02099999999973
+          },
+          "navItemsKept": false
+        }
+      }
+    },
+    "settingsCheckbox": {
+      "syncMs": {
+        "n": 15,
+        "median": 7.399999976158142,
+        "p90": 11.700000047683716,
+        "min": 6.199999988079071,
+        "max": 14.400000035762787
+      },
+      "elementsBefore": {
+        "n": 15,
+        "median": 210,
+        "p90": 210,
+        "min": 210,
+        "max": 210
+      },
+      "kept": {
+        "n": 15,
+        "median": 0,
+        "p90": 0,
+        "min": 0,
+        "max": 0
+      },
+      "mutations": {
+        "n": 15,
+        "median": 50,
+        "p90": 50,
+        "min": 50,
+        "max": 50
+      },
+      "attributeMutations": {
+        "n": 15,
+        "median": 40,
+        "p90": 40,
+        "min": 40,
+        "max": 40
+      },
+      "added": {
+        "n": 15,
+        "median": 452,
+        "p90": 452,
+        "min": 452,
+        "max": 452
+      },
+      "removed": {
+        "n": 15,
+        "median": 420,
+        "p90": 420,
+        "min": 420,
+        "max": 420
+      },
+      "progressStates": {
+        "n": 15,
+        "median": 0,
+        "p90": 0,
+        "min": 0,
+        "max": 0
+      },
+      "mainThreadMs": {
+        "n": 15,
+        "median": 12.808999999999742,
+        "p90": 20.06399999999985,
+        "min": 10.708000000000084,
+        "max": 20.365000000000236
+      },
+      "navItemsKept": false
+    },
+    "settingsSection": {
+      "syncMs": {
+        "n": 30,
+        "median": 9,
+        "p90": 21.5,
+        "min": 5.300000011920929,
+        "max": 23.80000001192093
+      },
+      "elementsBefore": {
+        "n": 30,
+        "median": 199,
+        "p90": 210,
+        "min": 199,
+        "max": 210
+      },
+      "kept": {
+        "n": 30,
+        "median": 0,
+        "p90": 0,
+        "min": 0,
+        "max": 0
+      },
+      "mutations": {
+        "n": 30,
+        "median": 7,
+        "p90": 25,
+        "min": 7,
+        "max": 25
+      },
+      "attributeMutations": {
+        "n": 30,
+        "median": 5,
+        "p90": 20,
+        "min": 5,
+        "max": 20
+      },
+      "added": {
+        "n": 30,
+        "median": 203,
+        "p90": 226,
+        "min": 203,
+        "max": 226
+      },
+      "removed": {
+        "n": 30,
+        "median": 199,
+        "p90": 210,
+        "min": 199,
+        "max": 210
+      },
+      "progressStates": {
+        "n": 30,
+        "median": 0,
+        "p90": 0,
+        "min": 0,
+        "max": 0
+      },
+      "mainThreadMs": {
+        "n": 30,
+        "median": 8.965000000000146,
+        "p90": 21.44699999999966,
+        "min": 5.278000000000247,
+        "max": 24.057000000000244
+      },
+      "navItemsKept": false
+    },
+    "updateDownload": {
+      "syncMs": 25.100000023841858,
+      "elementsBefore": 227,
+      "kept": 0,
+      "navItemsKept": false,
+      "mutations": 371,
+      "attributeMutations": 265,
+      "added": 12046,
+      "removed": 11833,
+      "progressStates": 49,
+      "mainThreadMs": 366.1550000000002
+    },
+    "navigationCycleMs": {
+      "n": 15,
+      "median": 135.79999995231628,
+      "p90": 154.0999999642372,
+      "min": 127.3999999165535,
+      "max": 158.69999998807907
+    },
+    "memoryStart": {
+      "heapUsedMB": 3.5019607543945312,
+      "heapTotalMB": 3.890625,
+      "nodes": 1033,
+      "jsEventListeners": 40,
+      "documents": 1,
+      "rendererWorkingSetMB": 118.50390625
+    },
+    "memoryBeforeStress": {
+      "heapUsedMB": 3.962779998779297,
+      "heapTotalMB": 4.390625,
+      "nodes": 1660,
+      "jsEventListeners": 48,
+      "documents": 1,
+      "rendererWorkingSetMB": 152.265625
+    },
+    "memoryAfterStress": {
+      "heapUsedMB": 4.0847015380859375,
+      "heapTotalMB": 4.640625,
+      "nodes": 1654,
+      "jsEventListeners": 48,
+      "documents": 1,
+      "rendererWorkingSetMB": 168.90234375
+    }
+  },
+  "f8": {
+    "label": "f8",
+    "code": {
+      "appDir": "D:\\ProjetosVscode\\DiskSnoop",
+      "appVersion": "1.14.1",
+      "commit": "8c1bf2b22626685fd60244e170d884933998c3d1",
+      "branch": "release/1.15.0",
+      "srcMatchesTag": false
+    },
+    "bundleBytes": 360171,
+    "tabs": {
+      "settings": {
+        "renderMs": {
+          "n": 15,
+          "median": 6.199999988079071,
+          "p90": 7.400000035762787,
+          "min": 5.200000047683716,
+          "max": 8.199999988079071
+        },
+        "paintMs": {
+          "n": 15,
+          "median": 8.900000035762787,
+          "p90": 10.200000047683716,
+          "min": 7.899999976158142,
+          "max": 10.899999976158142
+        },
+        "domElements": 205,
+        "noop": {
+          "syncMs": {
+            "n": 15,
+            "median": 2.099999964237213,
+            "p90": 2.699999988079071,
+            "min": 1.5,
+            "max": 2.800000011920929
+          },
+          "elementsBefore": {
+            "n": 15,
+            "median": 205,
+            "p90": 205,
+            "min": 205,
+            "max": 205
+          },
+          "kept": {
+            "n": 15,
+            "median": 205,
+            "p90": 205,
+            "min": 205,
+            "max": 205
+          },
+          "mutations": {
+            "n": 15,
+            "median": 0,
+            "p90": 0,
+            "min": 0,
+            "max": 0
+          },
+          "attributeMutations": {
+            "n": 15,
+            "median": 0,
+            "p90": 0,
+            "min": 0,
+            "max": 0
+          },
+          "added": {
+            "n": 15,
+            "median": 0,
+            "p90": 0,
+            "min": 0,
+            "max": 0
+          },
+          "removed": {
+            "n": 15,
+            "median": 0,
+            "p90": 0,
+            "min": 0,
+            "max": 0
+          },
+          "progressStates": {
+            "n": 15,
+            "median": 0,
+            "p90": 0,
+            "min": 0,
+            "max": 0
+          },
+          "mainThreadMs": {
+            "n": 15,
+            "median": 3.798000000000002,
+            "p90": 4.134999999999991,
+            "min": 3.162000000000006,
+            "max": 4.508999999999958
+          },
+          "navItemsKept": true
+        }
+      },
+      "history": {
+        "renderMs": {
+          "n": 15,
+          "median": 34.19999998807907,
+          "p90": 39.60000002384186,
+          "min": 29.899999976158142,
+          "max": 46.5
+        },
+        "paintMs": {
+          "n": 15,
+          "median": 42.90000003576279,
+          "p90": 49.19999998807907,
+          "min": 38.5,
+          "max": 56.5
+        },
+        "domElements": 1507,
+        "noop": {
+          "syncMs": {
+            "n": 15,
+            "median": 7.599999964237213,
+            "p90": 8.300000011920929,
+            "min": 7.099999964237213,
+            "max": 8.5
+          },
+          "elementsBefore": {
+            "n": 15,
+            "median": 1507,
+            "p90": 1507,
+            "min": 1507,
+            "max": 1507
+          },
+          "kept": {
+            "n": 15,
+            "median": 1507,
+            "p90": 1507,
+            "min": 1507,
+            "max": 1507
+          },
+          "mutations": {
+            "n": 15,
+            "median": 0,
+            "p90": 0,
+            "min": 0,
+            "max": 0
+          },
+          "attributeMutations": {
+            "n": 15,
+            "median": 0,
+            "p90": 0,
+            "min": 0,
+            "max": 0
+          },
+          "added": {
+            "n": 15,
+            "median": 0,
+            "p90": 0,
+            "min": 0,
+            "max": 0
+          },
+          "removed": {
+            "n": 15,
+            "median": 0,
+            "p90": 0,
+            "min": 0,
+            "max": 0
+          },
+          "progressStates": {
+            "n": 15,
+            "median": 0,
+            "p90": 0,
+            "min": 0,
+            "max": 0
+          },
+          "mainThreadMs": {
+            "n": 15,
+            "median": 8.70799999999997,
+            "p90": 9.077999999999975,
+            "min": 7.813000000000102,
+            "max": 9.275000000000034
+          },
+          "navItemsKept": true
+        }
+      },
+      "updates": {
+        "renderMs": {
+          "n": 15,
+          "median": 8.600000023841858,
+          "p90": 14.599999964237213,
+          "min": 6.399999976158142,
+          "max": 14.699999988079071
+        },
+        "paintMs": {
+          "n": 15,
+          "median": 12.300000011920929,
+          "p90": 18.69999998807907,
+          "min": 9.599999964237213,
+          "max": 19.399999976158142
+        },
+        "domElements": 219,
+        "noop": {
+          "syncMs": {
+            "n": 15,
+            "median": 0.09999996423721313,
+            "p90": 0.20000004768371582,
+            "min": 0,
+            "max": 0.30000001192092896
+          },
+          "elementsBefore": {
+            "n": 15,
+            "median": 219,
+            "p90": 219,
+            "min": 219,
+            "max": 219
+          },
+          "kept": {
+            "n": 15,
+            "median": 219,
+            "p90": 219,
+            "min": 219,
+            "max": 219
+          },
+          "mutations": {
+            "n": 15,
+            "median": 0,
+            "p90": 0,
+            "min": 0,
+            "max": 0
+          },
+          "attributeMutations": {
+            "n": 15,
+            "median": 0,
+            "p90": 0,
+            "min": 0,
+            "max": 0
+          },
+          "added": {
+            "n": 15,
+            "median": 0,
+            "p90": 0,
+            "min": 0,
+            "max": 0
+          },
+          "removed": {
+            "n": 15,
+            "median": 0,
+            "p90": 0,
+            "min": 0,
+            "max": 0
+          },
+          "progressStates": {
+            "n": 15,
+            "median": 0,
+            "p90": 0,
+            "min": 0,
+            "max": 0
+          },
+          "mainThreadMs": {
+            "n": 15,
+            "median": 3.8750000000002274,
+            "p90": 5.714999999999918,
+            "min": 3.4200000000000728,
+            "max": 7.429000000000087
+          },
+          "navItemsKept": true
+        }
+      }
+    },
+    "settingsCheckbox": {
+      "syncMs": {
+        "n": 15,
+        "median": 3.399999976158142,
+        "p90": 6.399999976158142,
+        "min": 2.399999976158142,
+        "max": 8.5
+      },
+      "elementsBefore": {
+        "n": 15,
+        "median": 216,
+        "p90": 216,
+        "min": 216,
+        "max": 216
+      },
+      "kept": {
+        "n": 15,
+        "median": 216,
+        "p90": 216,
+        "min": 216,
+        "max": 216
+      },
+      "mutations": {
+        "n": 15,
+        "median": 0,
+        "p90": 0,
+        "min": 0,
+        "max": 0
+      },
+      "attributeMutations": {
+        "n": 15,
+        "median": 0,
+        "p90": 0,
+        "min": 0,
+        "max": 0
+      },
+      "added": {
+        "n": 15,
+        "median": 0,
+        "p90": 0,
+        "min": 0,
+        "max": 0
+      },
+      "removed": {
+        "n": 15,
+        "median": 0,
+        "p90": 0,
+        "min": 0,
+        "max": 0
+      },
+      "progressStates": {
+        "n": 15,
+        "median": 0,
+        "p90": 0,
+        "min": 0,
+        "max": 0
+      },
+      "mainThreadMs": {
+        "n": 15,
+        "median": 5.143000000000029,
+        "p90": 11.411000000000286,
+        "min": 3.9060000000001764,
+        "max": 11.537000000000262
+      },
+      "navItemsKept": true
+    },
+    "settingsSection": {
+      "syncMs": {
+        "n": 30,
+        "median": 0.10000002384185791,
+        "p90": 0.19999998807907104,
+        "min": 0,
+        "max": 0.19999998807907104
+      },
+      "elementsBefore": {
+        "n": 30,
+        "median": 205,
+        "p90": 216,
+        "min": 205,
+        "max": 216
+      },
+      "kept": {
+        "n": 30,
+        "median": 129,
+        "p90": 129,
+        "min": 129,
+        "max": 129
+      },
+      "mutations": {
+        "n": 30,
+        "median": 17,
+        "p90": 37,
+        "min": 17,
+        "max": 37
+      },
+      "attributeMutations": {
+        "n": 30,
+        "median": 7,
+        "p90": 22,
+        "min": 7,
+        "max": 22
+      },
+      "added": {
+        "n": 30,
+        "median": 80,
+        "p90": 103,
+        "min": 80,
+        "max": 103
+      },
+      "removed": {
+        "n": 30,
+        "median": 76,
+        "p90": 87,
+        "min": 76,
+        "max": 87
+      },
+      "progressStates": {
+        "n": 30,
+        "median": 0,
+        "p90": 0,
+        "min": 0,
+        "max": 0
+      },
+      "mainThreadMs": {
+        "n": 30,
+        "median": 3.923999999999978,
+        "p90": 10.749000000000024,
+        "min": 2.740000000000009,
+        "max": 11.077999999999747
+      },
+      "navItemsKept": true
+    },
+    "updateDownload": {
+      "syncMs": 19.399999976158142,
+      "elementsBefore": 233,
+      "kept": 218,
+      "navItemsKept": true,
+      "mutations": 217,
+      "attributeMutations": 50,
+      "added": 25,
+      "removed": 24,
+      "progressStates": 49,
+      "mainThreadMs": 268.25800000000027
+    },
+    "navigationCycleMs": {
+      "n": 15,
+      "median": 126.00000005960464,
+      "p90": 147.69999992847443,
+      "min": 116.29999995231628,
+      "max": 149
+    },
+    "memoryStart": {
+      "heapUsedMB": 3.7291793823242188,
+      "heapTotalMB": 4.390625,
+      "nodes": 1409,
+      "jsEventListeners": 38,
+      "documents": 2,
+      "rendererWorkingSetMB": 116.1875
+    },
+    "memoryBeforeStress": {
+      "heapUsedMB": 4.194652557373047,
+      "heapTotalMB": 4.890625,
+      "nodes": 1630,
+      "jsEventListeners": 44,
+      "documents": 2,
+      "rendererWorkingSetMB": 145.015625
+    },
+    "memoryAfterStress": {
+      "heapUsedMB": 4.330955505371094,
+      "heapTotalMB": 4.890625,
+      "nodes": 1623,
+      "jsEventListeners": 44,
+      "documents": 2,
+      "rendererWorkingSetMB": 150.8359375
+    }
+  },
+  "screenshots": {
+    "count": 84,
+    "identical": 84
+  },
+  "portableCheck": {
+    "size": 82877199,
+    "results": [
+      {
+        "name": "userData isolado",
+        "ok": true,
+        "detail": "D:\\ProjetosVscode\\DiskSnoop\\tmp\\bench\\exe-check-f8-portable\\userData"
+      },
+      {
+        "name": "CSP bloqueia eval, new Function e script inline; sem require/process no renderer",
+        "ok": true,
+        "detail": "{\"require\":\"undefined\",\"process\":\"undefined\",\"eval\":\"EvalError\",\"newFunction\":\"EvalError\",\"inlineRan\":false,\"violations\":3}"
+      },
+      {
+        "name": "scanner: relatório com o candidato da fixture",
+        "ok": true,
+        "detail": "4 arquivos"
+      },
+      {
+        "name": "aba settings: raiz lit-html, shell mantido, render sem mudanças não altera o DOM",
+        "ok": true,
+        "detail": "{\"mutations\":0,\"kept\":205,\"total\":205}"
+      },
+      {
+        "name": "aba history: raiz lit-html, shell mantido, render sem mudanças não altera o DOM",
+        "ok": true,
+        "detail": "{\"mutations\":0,\"kept\":197,\"total\":197}"
+      },
+      {
+        "name": "aba updates: raiz lit-html, shell mantido, render sem mudanças não altera o DOM",
+        "ok": true,
+        "detail": "{\"mutations\":0,\"kept\":219,\"total\":219}"
+      },
+      {
+        "name": "aba settings: raiz lit-html, shell mantido, render sem mudanças não altera o DOM",
+        "ok": true,
+        "detail": "{\"mutations\":0,\"kept\":205,\"total\":205}"
+      },
+      {
+        "name": "Histórico mostra o scan",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "Atualização: modo Portable",
+        "ok": true,
+        "detail": "As atualizações baixadas pelo Portable são conferidas com o SHA256SUMS.txt da release antes de serem salvas e novamente antes de serem abertas. Essas verificações garantem a integridade do arquivo, não quem o publicou. | Apenas uma janela do DiskSnoop fica aberta. No Portable, abrir o executável de novo deixou de danificar a cópia que já estava em uso."
+      },
+      {
+        "name": "instância única: a segunda sai e a janela continua uma",
+        "ok": true,
+        "detail": "segunda saiu: true, janelas: 1"
+      },
+      {
+        "name": "sem erros de console nem violações de CSP",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "persistência: idioma e tema após reiniciar",
+        "ok": true,
+        "detail": "{\"lang\":\"en-US\",\"theme\":\"dark\"}"
+      },
+      {
+        "name": "persistência: histórico e snapshot após reiniciar",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "relatório do histórico carrega",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "sem erros de console na segunda abertura",
+        "ok": true,
+        "detail": ""
+      }
+    ]
+  }
+}

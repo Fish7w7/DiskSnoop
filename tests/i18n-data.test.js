@@ -33,6 +33,13 @@ test("pt-BR e en-US têm as mesmas chaves e os mesmos parâmetros", () => {
 test("toda chave literal usada pelo renderer existe nos dois idiomas", () => {
   const used = new Set();
   for (const match of renderer.matchAll(/\b(?:t|tHtml|localizedToast)\("([a-zA-Z]+\.[a-zA-Z.]+)"/g)) used.add(match[1]);
+  // The tabs rendered with lit-html (F8) name their keys in t() calls and in
+  // their data tables.
+  const tabsDir = path.join(root, "src", "renderer", "tabs");
+  for (const file of fs.readdirSync(tabsDir).filter((name) => name.endsWith(".js"))) {
+    const source = fs.readFileSync(path.join(tabsDir, file), "utf8");
+    for (const match of source.matchAll(/"((?:settings|history|updates|status|common)\.[a-zA-Z.]+)"/g)) used.add(match[1]);
+  }
   assert.ok(used.size > 300, `${used.size} keys found`);
   const missing = [...used].filter((key) => !Object.hasOwn(pt, key) || !Object.hasOwn(en, key));
   assert.deepEqual(missing, []);
@@ -193,4 +200,25 @@ test("translateTree pula elementos translate=\"no\", com descendentes e atributo
   const ptTree = element("div", {}, "Quarentena");
   i18n.translateTree("pt-BR", ptTree);
   assert.equal(ptTree.childNodes[0].nodeValue, "Quarentena");
+});
+
+test("translateTree pula as regiões do lit-html (data-i18n-managed), que não são dados", () => {
+  const { element } = fakeDocument();
+  assert.equal(i18n.MANAGED_ATTRIBUTE, "data-i18n-managed");
+  const tree = element("div", {},
+    element("p", { title: "Quarentena" }, "Quarentena"),
+    element("div", { "data-i18n-managed": "settings" }, element("h1", { title: "Histórico" }, "Histórico"), element("input", { placeholder: "Buscar pasta..." }))
+  );
+  const counts = i18n.translateTree("en-US", tree);
+  const [legacy, managed] = tree.childNodes;
+  assert.equal(legacy.childNodes[0].nodeValue, "Quarantine");
+  assert.equal(managed.childNodes[0].childNodes[0].nodeValue, "Histórico");
+  assert.equal(managed.childNodes[0].getAttribute("title"), "Histórico");
+  assert.equal(managed.childNodes[1].getAttribute("placeholder"), "Buscar pasta...");
+  assert.deepEqual(counts, { texts: 1, translated: 1, protectedSubtrees: 1 });
+  // The region itself as the root (the renderer translates #app, but a
+  // caller may pass the region).
+  const root = element("div", { "data-i18n-managed": "history" }, "Histórico");
+  i18n.translateTree("en-US", root);
+  assert.equal(root.childNodes[0].nodeValue, "Histórico");
 });

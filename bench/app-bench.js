@@ -159,7 +159,9 @@ async function measureTab(page, tab) {
 // Measures the time until the DOM is replaced and how many elements that
 // re-render rebuilds. (The F1 baseline called window.render() directly; the
 // renderer bundle no longer exposes it, so references are regenerated from
-// the v1.14.1 tag with this method.)
+// the v1.14.1 tag with this method.) Since F8 a re-render of Settings, History
+// and Update may change nothing: with no mutation in 1.5 s, renderMs is null
+// and nothing was recreated (bench/tabs-bench.js measures those tabs).
 async function measureNoopRender(page) {
   return page.evaluate(async () => {
     const app = document.querySelector("#app");
@@ -173,8 +175,11 @@ async function measureNoopRender(page) {
       }
     };
     const started = performance.now();
-    const done = new Promise((resolve, reject) => {
-      const timer = setTimeout(() => reject(new Error("Re-render did not happen")), 15000);
+    const done = new Promise((resolve) => {
+      const timer = setTimeout(() => {
+        observer.disconnect();
+        resolve(null);
+      }, 1500);
       const observer = new MutationObserver((records) => {
         countAdded(records);
         observer.disconnect();
@@ -185,7 +190,7 @@ async function measureNoopRender(page) {
     });
     active.click();
     const renderedAt = await done;
-    return { renderMs: renderedAt - started, elementsRecreated: added, domElements: app.querySelectorAll("*").length };
+    return { renderMs: renderedAt === null ? null : renderedAt - started, elementsRecreated: added, domElements: app.querySelectorAll("*").length };
   });
 }
 

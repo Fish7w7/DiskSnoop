@@ -53,6 +53,7 @@
       "!src/renderer/candidate-batch-actions.js",
       "!src/renderer/custom-select.js",
       "!src/renderer/renderer.js",
+      "!src/renderer/tabs/**",
       "package.json",
       "!**/*.map"
     ],
@@ -104,6 +105,7 @@
     "electron-builder": "^26.15.3",
     "esbuild": "^0.28.2",
     "eslint": "^10.17.0",
-    "knip": "^6.29.0"
+    "knip": "^6.29.0",
+    "lit-html": "^3.3.3"
   }
 }

@@ -248,6 +248,29 @@
       });
     }
 
+    // Controls that stay in the page between renders (tabs rendered with
+    // lit-html, F8 of 1.15) keep their trigger: this brings the trigger in
+    // line with its <select> after a render changed the selection, the label
+    // or the disabled state. It writes only what differs.
+    function sync(root) {
+      root.querySelectorAll("select[data-custom-select-ready]").forEach((select) => {
+        const trigger = select.nextElementSibling;
+        if (!trigger?.classList.contains("custom-select-trigger")) return;
+        const value = select.selectedOptions[0]?.textContent || "";
+        const valueNode = trigger.querySelector(".custom-select-value");
+        if (valueNode && valueNode.textContent !== value) valueNode.textContent = value;
+        const label = select.getAttribute("aria-label");
+        if (label && trigger.getAttribute("aria-label") !== `${label}: ${value}`) trigger.setAttribute("aria-label", `${label}: ${value}`);
+        if (trigger.disabled !== select.disabled) trigger.disabled = select.disabled;
+      });
+    }
+
+    // After a render: a menu whose control left the page is closed; a menu
+    // whose control is still there stays open.
+    function closeDetached() {
+      if (active && !active.trigger.isConnected) close();
+    }
+
     doc.addEventListener("pointerdown", (event) => {
       if (active && !active.menu.contains(event.target) && !active.trigger.contains(event.target)) close();
     }, true);
@@ -256,7 +279,7 @@
     }, true);
     view.addEventListener("resize", () => close());
 
-    return { enhance, close };
+    return { enhance, sync, close, closeDetached };
   }
 
   const exported = { calculateMenuPosition, needsMenuScroll, nextEnabledIndex, createCustomSelectController };

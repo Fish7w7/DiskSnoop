@@ -11,10 +11,11 @@ const indexHtml = fs.readFileSync(path.join(rendererDir, "index.html"), "utf8");
 const entry = fs.readFileSync(path.join(rendererDir, "bundle-entry.js"), "utf8");
 const pkg = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
 
-// The scripts index.html loaded one by one up to 1.14.1, in that order.
+// The scripts index.html loaded one by one up to 1.14.1, in that order, and
+// the tabs rendered with lit-html (F8 of 1.15), which renderer.js uses.
 const BUNDLED = [
   "local-changelog.js", "color-utils.js", "overview-comparison.js", "large-folder-tree.js", "content-browser.js",
-  "candidate-ai-analysis.js", "candidate-batch-actions.js", "candidate-space.js", "custom-select.js", "renderer.js"
+  "candidate-ai-analysis.js", "candidate-batch-actions.js", "candidate-space.js", "custom-select.js", "tabs/index.js", "renderer.js"
 ];
 
 test("index.html carrega os scripts de boot separados e o bundle no lugar dos demais", () => {
@@ -50,20 +51,27 @@ test("o bundle publica as mesmas APIs em window que os scripts separados", async
   const cut = code.indexOf("// src/renderer/renderer.js");
   assert.ok(cut > 0);
   const window = {};
-  const context = vm.createContext({ window, globalThis: window, document: undefined });
+  // lit-html creates one tree walker when it loads; nothing else touches the DOM.
+  const document = { createTreeWalker: () => ({}) };
+  const context = vm.createContext({ window, globalThis: window, document });
   vm.runInContext(`${code.slice(0, cut)}\n})();`, context);
   for (const name of ["diskSnoopLocalChangelog", "diskSnoopColorUtils", "diskSnoopOverviewComparison", "diskSnoopLargeFolderTree", "diskSnoopContentBrowser", "diskSnoopCandidateAiAnalysis", "diskSnoopCandidateBatchActions", "diskSnoopCandidateSpace"]) {
     assert.ok(window[name], name);
   }
+  for (const name of ["isMigrated", "createRoot", "render", "unmount", "createUpdateController", "iconPathsMarkup", "illustrationMarkup"]) {
+    assert.equal(typeof window.diskSnoopTabs[name], "function", name);
+  }
+  assert.deepEqual(["settings", "history", "updates", "overview", "quarantine"].map(window.diskSnoopTabs.isMigrated), [true, true, true, false, false]);
   assert.equal(window.diskSnoopCandidateSpace.CLEANUP_CONTEXT_VERSION, require("../src/renderer/candidate-space").CLEANUP_CONTEXT_VERSION);
 });
 
 test("o pacote leva o bundle e deixa de fora as fontes já incluídas nele", () => {
   const files = pkg.build.files;
   assert.ok(files.includes("src/**/*"));
-  for (const name of BUNDLED.filter((item) => item !== "candidate-space.js")) {
+  for (const name of BUNDLED.filter((item) => item !== "candidate-space.js" && !item.startsWith("tabs/"))) {
     assert.ok(files.includes(`!src/renderer/${name}`), name);
   }
+  assert.ok(files.includes("!src/renderer/tabs/**"));
   // main.js and the scanner require candidate-space.js directly.
   assert.ok(!files.includes("!src/renderer/candidate-space.js"));
   assert.ok(files.includes("!src/renderer/bundle-entry.js"));

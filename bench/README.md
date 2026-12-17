@@ -17,6 +17,8 @@ Ferramentas da linha de base de desempenho e compatibilidade criada na 1.15.0 (f
 | `node bench/scanner-bench.js --regenerate` | Gera o corpus sintético (`tmp/bench/corpus-s115-x1`, cerca de 2 GB) e mede o scanner: 1 aquecimento e 5 execuções | 2–3 min |
 | `node bench/scanner-bench.js --target "C:\Windows" --label windows` | Mede o scanner numa pasta real, só leitura | 6 min |
 | `node bench/app-bench.js` | Boot, memória e CPU por processo, render por aba e capturas. `--ui-only`: só scan no app, render e capturas. `--translation`: custo do tradutor por aba (percurso da 1.14.1 contra `translateTree`) | 6–10 min |
+| `node bench/tabs-bench.js --app <pasta> --label <nome>` | Abas migradas para lit-html (F8): render da aba, render sem mudanças (tempo de main thread, mutações, elementos mantidos), atualizações parciais (checkbox, seção, download com progresso contra um GitHub simulado), navegação, memória após GC e capturas das 3 abas no topo e rolada. `--compare <base>,<nome>` compara as capturas pixel a pixel | 4–5 min por versão |
+| `node bench/portable-check.js --exe <exe> --label <nome> [--mode Portable\|Setup]` | Valida um executável distribuível real (Portable ou o `DiskSnoop.exe` instalado pelo Setup) pelo CDP, com `--user-data-dir` isolado: CSP e isolamento, scan real de uma fixture, as 3 abas lit-html e o shell persistente, modo de build, instância única e persistência após reiniciar. Só encerra os processos que iniciou | 1–2 min |
 | `node bench/legacy-fixtures.js generate` | Roda o scanner real de cada versão (v1.10.0 a v1.14.1) sobre o corpus e grava os snapshots em `tests/fixtures/legacy/scans/` | 1 min |
 | `node bench/legacy-fixtures.js golden` | Abre o app com as fixtures antigas e registra o que ele lê (`tests/fixtures/legacy/golden-<versão>.json`) | 15 s |
 | `node bench/write-cost.js` | Custo das gravações duráveis (F3) contra o método da 1.14.1, por arquivo | 1 min |
@@ -62,6 +64,15 @@ O worktree fica dentro do repositório, então usa o mesmo `node_modules`.
   - O processo do scanner não aparece nessas métricas e é medido pelo `scanner-bench.js`.
 - **Render por aba:** do clique na aba até o DOM da aba estar no lugar (MutationObserver) e até dois quadros depois (pintura). Inclui as abas que consultam o processo principal (Quarentena e Atualização). Registra também o tamanho do DOM e o custo de um render sem nenhuma mudança (clique na aba que já está ativa), com quantos elementos ele recria. Desde a F2 o benchmark só interage pela interface (cliques), porque o bundle do renderer não expõe funções internas em `window`. A linha de base da F1 chamava `render()` e `startScan()` diretamente. Para comparar versões, gere as duas referências com o mesmo método (a 1.14.1 a partir de um worktree da tag, com `--app`). Uma rodada de aquecimento e 5 rodadas, nos dois idiomas, no tema claro.
 - **Capturas:** 5 temas × 2 idiomas × 10 abas, com animações desligadas na captura. Duas combinações são capturadas de novo numa segunda abertura para medir o ruído (pixels diferentes entre duas capturas do mesmo código).
+- **Render sem mudanças desde a F8:** Configurações, Histórico e Atualização não mudam o DOM quando nada mudou. Sem mutação em 1,5 s, `app-bench.js` registra `renderMs` nulo e 0 elementos recriados; o custo dessas abas é medido pelo `tabs-bench.js`.
+
+### Abas migradas (`tabs-bench.js`)
+- Perfil isolado em `tmp/bench/tabs-run`, o mesmo para todas as versões (a pasta de dados aparece em Configurações, e assim as capturas mostram o mesmo caminho). Uma execução por vez.
+- **Render da aba:** o mesmo método do `app-bench.js`, sempre vindo de uma aba legada (Visão geral). 1 rodada de aquecimento e 15 contadas.
+- **Render sem mudanças:** clique na aba ativa. Mede o tempo de main thread pelo CDP (`Performance.getMetrics`: script, estilo e layout), as mutações em `#app`, os elementos adicionados e removidos (com descendentes) e quantos elementos de antes continuam no documento. A marcação dos elementos fica fora da janela medida.
+- **Atualizações parciais:** um checkbox de Configurações (gravado e renderizado), a troca de seção e um download de atualização inteiro (96 KB em 48 partes) contra o GitHub simulado de `bench/lib/fake-github.js` (nenhuma requisição sai da máquina; modo Portable).
+- **Memória:** heap do renderer após dois `collectGarbage`, nós e listeners (`Memory.getDOMCounters`) e working set do processo, antes e depois de 300 renders e 20 ciclos de navegação.
+- **Capturas:** as 3 abas no topo e roladas até o fim, 5 temas × 2 idiomas, mais as 6 outras seções de Configurações em pt-BR claro e en-US escuro (84 por versão), num perfil limpo.
 
 ### Cache frio
 Não é medido automaticamente: exige montar e desmontar um VHDX, e isso pede privilégios de administrador. O procedimento manual está no relatório da linha de base. Enquanto não for executado, **todas as medições são com cache quente**.

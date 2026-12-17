@@ -52,9 +52,9 @@ function settings(overrides = {}) {
 
 // Starts the app and records console errors, page errors and CSP violations
 // from the first frame: listeners are attached, then the page is reloaded.
-async function start(profile, seed = {}) {
+async function start(profile, seed = {}, { env = null } = {}) {
   harness.seedFiles(profile.userData, seed);
-  const session = await harness.launch({ appDataRoot: profile.root, executablePath: EXECUTABLE });
+  const session = await harness.launch({ appDataRoot: profile.root, executablePath: EXECUTABLE, env });
   const problems = [];
   session.page.on("console", (message) => {
     if (message.type() === "error") problems.push(`console: ${message.text()}`);

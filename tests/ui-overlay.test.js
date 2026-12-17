@@ -9,6 +9,11 @@ const indexHtml = fs.readFileSync(path.join(__dirname, "..", "src", "renderer", 
 const packageJson = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "package.json"), "utf8"));
 const ptBR = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "src", "renderer", "i18n", "pt-BR.json"), "utf8"));
 const enUS = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "src", "renderer", "i18n", "en-US.json"), "utf8"));
+// Settings, History and Update are rendered with lit-html since F8 (1.15):
+// their templates are in src/renderer/tabs, tested in tabs.test.js and in the
+// page by tests/e2e/tabs.spec.js. The checks below keep what renderer.js still
+// owns (actions, state, shell) and the CSS.
+const tab = (name) => fs.readFileSync(path.join(__dirname, "..", "src", "renderer", "tabs", name), "utf8");
 
 test("a versão do app só existe no package.json (o changelog local guarda as históricas)", () => {
   // The boot screen and the renderer receive it from the main process
@@ -138,11 +143,13 @@ test("callouts informativos mantêm a mesma moldura em todas as telas", () => {
 
 test("estados vazios reutilizam ilustrações que herdam a cor do tema", () => {
   for (const kind of ["folder", "search", "history"]) {
-    assert.match(renderer, new RegExp(`${kind}: .*stroke="currentColor"`));
+    assert.match(tab("icons.js"), new RegExp(`${kind}: html\`<svg.*stroke="currentColor"`));
   }
-  assert.match(renderer, /function emptyPanel\(kind, title, text = ""\)/);
+  assert.match(renderer, /function emptyPanel\(kind, title, text = ""\)[\s\S]*?tabViews\.illustrationMarkup\(kind\)/);
+  assert.match(tab("shared.js"), /export function emptyPanel\(kind, title, text = ""\)[\s\S]*?illustration\(kind\)/);
   assert.match(css, /\.empty-illustration\s*\{[\s\S]*?color:\s*var\(--accent\);/);
-  assert.equal((renderer.match(/emptyPanel\("(?:folder|search|history)"/g) || []).length, 7);
+  assert.equal((renderer.match(/emptyPanel\("(?:folder|search|history)"/g) || []).length, 6);
+  assert.match(tab("history.js"), /emptyPanel\("history", t\("history\.emptyTitle"\), t\("history\.emptyText"\)\)/);
 });
 
 test("refiltros mostram skeleton sem misturar placeholders e dados", () => {
@@ -154,7 +161,7 @@ test("refiltros mostram skeleton sem misturar placeholders e dados", () => {
 });
 
 test("seletor de tema usa cards com previews fixos dos cinco temas", () => {
-  assert.match(renderer, /function themeCardPicker\(currentTheme\)/);
+  assert.match(tab("settings.js"), /function themePicker\(ctx, currentTheme\)[\s\S]*?THEMES\.map/);
   assert.doesNotMatch(renderer, /selectControl\("theme"/);
   for (const theme of ["light", "dark", "paper", "graphite", "system"]) {
     assert.match(css, new RegExp(`\\[data-theme-preview="${theme}"\\] \\.swatch-bg`));
@@ -196,7 +203,7 @@ test("boas-vindas usa duas colunas, jornada conectada e blobs sem alterar o masc
 });
 
 test("accent customizado aplica em tempo real e persiste separado do tema", () => {
-  assert.match(renderer, /const ACCENT_PRESETS = \[[\s\S]*?"#2f80ff"[\s\S]*?"#38b000"[\s\S]*?\];/);
+  assert.match(tab("settings-data.js"), /export const ACCENT_PRESETS = \[[\s\S]*?"#2f80ff"[\s\S]*?"#38b000"[\s\S]*?\];/);
   assert.match(renderer, /function applyCustomAccent\(hex\)[\s\S]*?setProperty\("--accent", hex\)[\s\S]*?mixRgb\(hexToRgb\(hex\), hexToRgb\(surfaceHex \|\| "#ffffff"\), 0\.82\)/);
   assert.match(renderer, /function updateAccentState\(hex\)[\s\S]*?customAccent: normalizedHex[\s\S]*?applyCustomAccent\(normalizedHex\)/);
   assert.match(renderer, /function selectAccent\(hex, options = \{\}\)[\s\S]*?updateAccentState\(hex\)[\s\S]*?persistSettingsSoon\(\)/);
@@ -206,7 +213,7 @@ test("accent customizado aplica em tempo real e persiste separado do tema", () =
 });
 
 test("restaurar accent remove apenas a cor customizada e preserva o tema", () => {
-  assert.match(renderer, /currentAccent \? `[\s\S]*?data-action="reset-accent"[\s\S]*?` : ""/);
+  assert.match(tab("settings.js"), /committed \? html`[\s\S]*?data-action="reset-accent"[\s\S]*?` : nothing/);
   assert.match(renderer, /if \(action === "reset-accent"\) \{[\s\S]*?const accentBeingReset = state\.settings\.appearance\?\.customAccent \|\| null;[\s\S]*?customAccent: null[\s\S]*?applyCustomAccent\(null\);[\s\S]*?persistSettingsSoon\(\);/);
   assert.doesNotMatch(
     renderer.match(/if \(action === "reset-accent"\) \{[\s\S]*?\n  \}/)?.[0] || "",
@@ -238,19 +245,19 @@ test("desfazer restauração é consumido uma vez e não cria pingue-pongue infi
 });
 
 test("accent avisa contraste de interface abaixo de 3:1 sem bloquear a aplicação", () => {
-  assert.match(renderer, /function checkAccentWarnings\(hex, tokens\) \{[\s\S]*?contrastRatio\(hex, tokens\.background\) < 3[\s\S]*?type: "contrast"/);
-  assert.match(renderer, /function accentWarnings\(currentAccent\)[\s\S]*?const tokens = currentThemeColorTokens\(\);[\s\S]*?checkAccentWarnings\(currentAccent, tokens\)/);
-  assert.match(renderer, /data-accent-warnings>\$\{accentWarnings\(currentAccent\)\}/);
+  // The rule itself: tabs.test.js (accentWarningList). Here, its wiring.
+  assert.match(tab("settings-data.js"), /contrastRatio\(accent, tokens\.background\) < 3\) warnings\.push\(\{ type: "contrast"/);
+  assert.match(tab("settings.js"), /accentWarningList\(accent, ctx\.themeColorTokens\(\), ctx\.colorUtils\)/);
+  assert.match(renderer, /themeColorTokens: \(\) => currentThemeColorTokens\(\)/);
   assert.match(css, /\.accent-warning\s*\{[\s\S]*?color:\s*var\(--textMuted\);/);
   assert.equal(ptBR.messages["settings.accentWarningContrast"], "Essa cor pode ficar difícil de enxergar no tema atual.");
   assert.equal(enUS.messages["settings.accentWarningContrast"], "This color may be hard to see in the current theme.");
 });
 
 test("accent avisa colisões com os tokens de status do tema ativo", () => {
-  assert.match(renderer, /const STATUS_COLLISION_THRESHOLD = 60;/);
-  assert.match(renderer, /function checkStatusCollision\(hex, tokens\)[\s\S]*?danger: tokens\.danger[\s\S]*?warning: tokens\.warning[\s\S]*?success: tokens\.success/);
-  assert.match(renderer, /rgbDistance\(hex, statusHex\) < STATUS_COLLISION_THRESHOLD/);
-  assert.match(renderer, /checkStatusCollision\(currentAccent, tokens\)[\s\S]*?t\(`status\.\$\{status\}`\)/);
+  assert.match(tab("settings-data.js"), /const STATUS_COLLISION_THRESHOLD = 60;/);
+  assert.match(tab("settings-data.js"), /for \(const status of \["danger", "warning", "success"\]\)[\s\S]*?rgbDistance\(accent, tokens\[status\]\) < STATUS_COLLISION_THRESHOLD/);
+  assert.match(tab("settings.js"), /t\(`status\.\$\{warning\.status\}`\)/);
   assert.equal(ptBR.messages["status.danger"], "perigo");
   assert.equal(ptBR.messages["status.warning"], "aviso");
   assert.equal(ptBR.messages["status.success"], "sucesso");
@@ -271,9 +278,14 @@ test("troca de accent oferece desfazer exato sem empilhar toasts", () => {
   assert.equal(enUS.messages["settings.accentChangedToast"], "Accent color changed.");
 });
 
-test("arrastar no seletor nativo pré-visualiza sem renderizar até confirmar", () => {
+test("arrastar no seletor nativo pré-visualiza sem salvar até confirmar", () => {
+  // Since F8 the preview renders: the Settings tab keeps its DOM, so the color
+  // input (and the native picker) stay. tests/e2e/tabs.spec.js checks that the
+  // input element survives the preview renders.
   assert.match(renderer, /let customAccentStartValue;/);
-  assert.match(renderer, /function previewCustomAccent\(hex\)[\s\S]*?updateAccentState\(hex\)[\s\S]*?warnings\.innerHTML = accentWarnings\(normalizedHex\)/);
+  const preview = renderer.match(/function previewCustomAccent\(hex\) \{[\s\S]*?\n\}/)?.[0] || "";
+  assert.match(preview, /updateAccentState\(hex\)[\s\S]*?render\(\);/);
+  assert.doesNotMatch(preview, /persistSettingsSoon|selectAccent/);
   const inputHandler = renderer.match(/document\.addEventListener\("input",[\s\S]*?\n\}\);/)?.[0] || "";
   assert.match(inputHandler, /select-accent-custom"\) \{[\s\S]*?previewCustomAccent\(event\.target\.value\);/);
   assert.doesNotMatch(inputHandler, /select-accent-custom"\) \{[\s\S]*?selectAccent\(event\.target\.value\);/);
@@ -297,9 +309,10 @@ test("Grafite recebe a camada de profundidade escura sem afetar Papel", () => {
 });
 
 test("transição de aba só dispara quando a aba realmente muda", () => {
-  assert.match(renderer, /const shouldAnimateTab = state\.screen === "app" && lastRenderedTab !== null && lastRenderedTab !== state\.tab;/);
-  assert.match(renderer, /if \(shouldAnimateTab\) \{[\s\S]*?classList\.add\("tab-enter"\);/);
-  assert.match(renderer, /lastRenderedTab = state\.screen === "app" \? state\.tab : null;/);
+  assert.match(renderer, /const tabChanged = lastRenderedTab !== state\.tab;/);
+  assert.match(renderer, /if \(tabChanged && lastRenderedTab !== null\) \{[\s\S]*?classList\.add\("tab-enter"\);/);
+  assert.match(renderer, /lastRenderedTab = state\.tab;\n\}/);
+  assert.match(renderer, /if \(state\.screen !== "app"\) \{[\s\S]*?lastRenderedTab = null;/);
   assert.match(css, /\.tab-enter\s*\{\s*animation:\s*tab-fade-in 180ms ease-out;/);
 });
 
@@ -336,7 +349,8 @@ test("barra de scan aplica shimmer somente no preenchimento e respeita movimento
 });
 
 test("aba Atualização separa versão e detalhes técnicos sem perder informações", () => {
-  assert.match(renderer, /class="settings-card vertical update-card update-version-details"/);
+  const updates = tab("updates.js");
+  assert.match(updates, /class="settings-card vertical update-card update-version-details"/);
   for (const key of [
     "updates.installedVersion",
     "updates.latestVersion",
@@ -345,16 +359,18 @@ test("aba Atualização separa versão e detalhes técnicos sem perder informaç
     "updates.mode",
     "updates.artifact"
   ]) {
-    assert.match(renderer, new RegExp(`t\\("${key.replace(".", "\\.")}"\\)`));
+    assert.match(updates, new RegExp(`t\\("${key.replace(".", "\\.")}"\\)`));
   }
-  assert.doesNotMatch(renderer, /class="update-status-grid"/);
-  assert.match(renderer, /<details class="settings-card update-card update-technical-details">/);
-  assert.match(renderer, /<summary>\$\{escapeHtml\(t\("updates\.technicalDetails"\)\)\}<\/summary>/);
-  assert.doesNotMatch(renderer, /<details class="settings-card update-card update-technical-details" open>/);
+  assert.doesNotMatch(updates, /class="update-status-grid"/);
+  assert.match(updates, /<details class="settings-card update-card update-technical-details">/);
+  assert.match(updates, /<summary>\$\{t\("updates\.technicalDetails"\)\}<\/summary>/);
+  // The details element has no "open" binding: lit-html keeps the state the
+  // user left it in across renders (before F8 every render closed it).
+  assert.doesNotMatch(updates, /update-technical-details"[^>]*open/);
   for (const key of ["updates.appMode", "updates.engine", "updates.expectedRelease", "updates.localData"]) {
-    assert.match(renderer, new RegExp(`t\\("${key.replace(".", "\\.")}"\\)`));
+    assert.match(updates, new RegExp(`t\\("${key.replace(".", "\\.")}"\\)`));
   }
-  assert.match(renderer, /data-action="open-data-folder"/);
+  assert.match(updates, /"open-data-folder"/);
   assert.match(css, /details\.settings-card summary\s*\{[\s\S]*?cursor:\s*pointer;/);
   assert.equal(ptBR.messages["updates.versionDetails"], "Detalhes da versão");
   assert.equal(enUS.messages["updates.versionDetails"], "Version details");
@@ -363,15 +379,11 @@ test("aba Atualização separa versão e detalhes técnicos sem perder informaç
 });
 
 test("aba Atualização mantém notas e caminhos legíveis no layout estreito", () => {
-  const actionsIndex = renderer.indexOf('class="detail-actions update-actions"');
-  const noteIndex = renderer.indexOf('class="update-action-note"');
-  assert.ok(actionsIndex >= 0 && noteIndex > actionsIndex);
-  assert.match(renderer, /class="update-local-data"[\s\S]*?\$\{escapeHtml\(dataLocation\)\}/);
+  // Order of the cards, the four preferences and the note of autoDownload:
+  // tabs.test.js renders the view. Here, the CSS that keeps them readable.
+  assert.match(tab("updates.js"), /class="update-local-data" translate="no" title=\$\{dataLocation\}>\$\{dataLocation\}/);
   assert.match(css, /\.update-local-data\s*\{[\s\S]*?overflow-wrap:\s*break-word;[\s\S]*?white-space:\s*normal;/);
-  assert.equal((renderer.match(/class="preference-item"/g) || []).length, 4);
-  assert.equal((renderer.match(/class="preference-label-text"/g) || []).length, 4);
-  assert.match(renderer, /class="preference-item"[\s\S]*?class="preference-line"[\s\S]*?data-update-pref="autoDownload"[\s\S]*?class="preference-texts"[\s\S]*?prefAutoDownload[\s\S]*?class="preference-note"[\s\S]*?prefAutoDownloadHelp/);
-  assert.doesNotMatch(renderer, /update-preference-with-help|update-preference-control|update-preference-help/);
+  assert.doesNotMatch(tab("updates.js"), /update-preference-with-help|update-preference-control|update-preference-help/);
   assert.match(css, /\.update-preferences\s*\{[\s\S]*?gap:\s*var\(--space-3\);/);
   assert.match(css, /\.preference-item\s*\{[\s\S]*?display:\s*grid;[\s\S]*?gap:\s*var\(--space-1\);/);
   assert.match(css, /\.preference-line\s*\{[^}]*min-width:\s*0;/);
@@ -425,14 +437,9 @@ test("atalhos globais respeitam contexto de digitação e reutilizam ações exi
 });
 
 test("Configurações apresenta todos os atalhos existentes dentro do aplicativo", () => {
-  assert.match(renderer, /\["shortcuts", t\("settings\.shortcutsCategory"\), "list"\]/);
-  assert.match(renderer, /function shortcutSettingRow\(keys, title, description, separator = "\+"\)/);
-  assert.match(renderer, /shortcutSettingRow\(\["Ctrl", "N"\]/);
-  assert.match(renderer, /shortcutSettingRow\(\["\/"\]/);
-  assert.match(renderer, /shortcutSettingRow\(\["Esc"\]/);
-  assert.match(renderer, /shortcutSettingRow\(\["↑", "↓"\]/);
-  assert.match(renderer, /shortcutSettingRow\(\["C"\]/);
-  assert.match(renderer, /<kbd>\$\{escapeHtml\(key\)\}<\/kbd>/);
+  // The five rows and their keys: tabs.test.js renders the section.
+  assert.match(tab("settings-data.js"), /\["shortcuts", "settings\.shortcutsCategory", "list"\]/);
+  assert.match(tab("settings.js"), /<kbd>\$\{key\}<\/kbd>/);
   assert.match(css, /\.shortcut-setting-row\s*\{[\s\S]*?grid-template-columns:/);
   assert.match(css, /\.shortcut-keys kbd\s*\{[\s\S]*?box-shadow:/);
   assert.equal(ptBR.messages["settings.shortcutsCategory"], "Atalhos");
@@ -440,14 +447,12 @@ test("Configurações apresenta todos os atalhos existentes dentro do aplicativo
 });
 
 test("Configurações comunica o contexto dos detectores sem criar novas opções", () => {
-  const analysisStart = renderer.indexOf('analysis: `');
-  const quarantineStart = renderer.indexOf('quarantine: `', analysisStart);
-  const analysisSection = renderer.slice(analysisStart, quarantineStart);
-
-  assert.match(analysisSection, /checkLine\(t\("settings\.detectorNodeModules"\), "detectNodeModules"\)/);
-  assert.match(analysisSection, /checkLine\(t\("settings\.detectorBuildCaches"\), "detectBuildCaches"\)/);
-  assert.match(analysisSection, /t\("settings\.detectorsContextNote"\)/);
-  assert.equal((analysisSection.match(/\$\{checkLine\(/g) || []).length, 7);
+  // The seven detectors on screen: tabs.test.js renders the section.
+  const detectors = tab("settings-data.js").match(/export const DETECTORS = \[[\s\S]*?\];/)?.[0] || "";
+  assert.match(detectors, /\["settings\.detectorNodeModules", "detectNodeModules"\]/);
+  assert.match(detectors, /\["settings\.detectorBuildCaches", "detectBuildCaches"\]/);
+  assert.equal((detectors.match(/\["settings\./g) || []).length, 7);
+  assert.match(tab("settings.js"), /t\("settings\.detectorsContextNote"\)/);
   assert.equal(ptBR.messages["settings.detectorsContextNote"].includes("contexto do caminho"), true);
   assert.equal(enUS.messages["settings.detectorsContextNote"].includes("path context"), true);
 });
@@ -485,6 +490,7 @@ test("dropdowns usam componente próprio e as abas compartilham a mesma escala",
   assert.ok(bundleEntry.indexOf('import "./custom-select.js";') >= 0);
   assert.ok(bundleEntry.indexOf('import "./custom-select.js";') < bundleEntry.indexOf('import "./renderer.js";'));
   assert.match(renderer, /DiskSnoopCustomSelect\?\.enhance\(app\)/);
+  assert.match(renderer, /DiskSnoopCustomSelect\?\.enhance\(shell\.tab\.root\);\s*window\.DiskSnoopCustomSelect\?\.sync\(shell\.tab\.root\);/);
   assert.match(customSelect, /role="option"/);
   assert.match(customSelect, /event\.key === "ArrowDown" \|\| event\.key === "ArrowUp"/);
   assert.match(customSelect, /event\.key === "Enter" \|\| event\.key === " "/);
@@ -492,7 +498,8 @@ test("dropdowns usam componente próprio e as abas compartilham a mesma escala",
   assert.match(customSelect, /doc\.addEventListener\("pointerdown"/);
   assert.match(customSelect, /calculateMenuPosition/);
   assert.match(css, /\.custom-select-menu\s*\{[\s\S]*?position:\s*fixed;[\s\S]*?z-index:\s*1000;/);
-  assert.match(css, /\.content > section\s*\{[\s\S]*?var\(--page-content-max\)/);
+  assert.match(css, /\.content > section,\s*\.content > \.tab-root > section\s*\{[\s\S]*?var\(--page-content-max\)/);
+  assert.match(css, /\.shell-slot,\s*\.tab-root\s*\{\s*display:\s*contents;/);
   assert.match(css, /--control-height:\s*46px/);
   assert.match(css, /--table-row-height:\s*58px/);
 });

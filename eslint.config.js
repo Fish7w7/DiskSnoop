@@ -64,6 +64,11 @@ module.exports = [
     languageOptions: { globals: toGlobals(browser, { module: "readonly", require: "readonly" }) }
   },
   {
+    // Tabs rendered with lit-html (F8 of 1.15): ES modules joined by esbuild.
+    files: ["src/renderer/tabs/**/*.js"],
+    languageOptions: { ecmaVersion: "latest", sourceType: "module", globals: toGlobals(browser) }
+  },
+  {
     files: ["src/renderer/bundle-entry.js"],
     languageOptions: { ecmaVersion: "latest", sourceType: "module", globals: {} }
   },

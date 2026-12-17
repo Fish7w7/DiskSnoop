@@ -47,7 +47,7 @@ const FORBIDDEN = [
   { name: "bundle entry", pattern: /^src\/renderer\/bundle-entry\.js$/ },
   {
     name: "renderer sources already in the bundle",
-    pattern: /^src\/renderer\/(?:local-changelog|color-utils|overview-comparison|large-folder-tree|content-browser|candidate-ai-analysis|candidate-batch-actions|custom-select|renderer)\.js$/
+    pattern: /^src\/renderer\/(?:local-changelog|color-utils|overview-comparison|large-folder-tree|content-browser|candidate-ai-analysis|candidate-batch-actions|custom-select|renderer|tabs\/[\w-]+)\.js$/
   },
   { name: "dev configuration", pattern: /^(?:eslint\.config\.js|eslint-baseline\.json|playwright\.config\.js|knip\.json)$/ }
 ];

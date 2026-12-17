@@ -185,7 +185,7 @@ Tornar dados e código evolutivos **sem mudança visível**, com uma linha de ba
 | F5 | Snapshots em `scans/<id>.json.gz` + `scans/index.json` | 🟢 Validado (aprovado em 16/12/2026, com os ajustes finais). Detalhes abaixo. |
 | F6 | Hard links e `measurementVersion: 2` | 🟢 Validado (aprovado em 16/12/2026, com os ajustes finais). Precisão mantida; o aumento de memória em `C:\Windows` (meta de 5% não atingida) foi aceito. Detalhes abaixo. |
 | F7 | Tradução restrita aos textos da interface | 🟢 Validado (aprovado em 17/12/2026, com os ajustes finais). Diferenças visuais e limitações documentadas aceitas. Detalhes abaixo. |
-| F8 | Modularização inicial e lit-html em Configurações, Histórico e Atualização | ⚪ Planejado |
+| F8 | Modularização inicial e lit-html em Configurações, Histórico e Atualização | 🟢 Validado (aprovado em 17/12/2026, com o Portable real e o knip concluídos). Detalhes abaixo. |
 | F9 | Consolidação: benchmarks comparativos, matriz de compatibilidade, build e documentação da assinatura digital | ⚪ Planejado |
 
 #### F2 — Build e qualidade (🟢 Validado em 14/12/2026)
@@ -513,6 +513,21 @@ Tornar dados e código evolutivos **sem mudança visível**, com uma linha de ba
 - A identificação vale só para NTFS informado pelo Windows. ReFS, FAT, exFAT e rede contam por caminho (v2 com `identityReliable: false`).
 - O tipo de volume vem da lista de unidades que o renderer envia (validada pelo `ipc-guard`). Um valor errado afeta só a medição, nunca proteções.
 - Cache frio e SSD não medidos.
+
+#### F8 — Modularização inicial e lit-html (🟢 Validado em 17/12/2026)
+
+- **Arquitetura:** lit-html 3.3.3 (dependência de desenvolvimento: vai inteiro no bundle do esbuild, com o aviso de licença BSD-3-Clause no fim do bundle). Configurações, Histórico e Atualização ficam em `src/renderer/tabs/` (render, dados e ações separados; `createUpdateController` concentra o fluxo de atualização). As outras 7 abas continuam legadas.
+- **Shell persistente:** o `appShell()` foi substituído por um shell montado uma vez por tela, com slots (cabeçalho, barra lateral, conteúdo, prévia, diálogo, aviso). Cada slot só é regravado quando seu HTML muda. A raiz `div.tab-root[data-i18n-managed]` da aba migrada é criada ao entrar na aba e desmontada ao sair. Estado único em `renderer.js` e delegação de eventos mantidas.
+- **i18n:** chaves diretas (94 novas, pt-BR/en-US em paridade), dados como bindings de texto em `<bdi translate="no">`, sem `unsafeHTML`. O tradutor legado pula `[data-i18n-managed]`. aria-labels e títulos traduzidos.
+- **renderer.js:** 5.922 → 5.128 linhas (980 removidas, 186 adicionadas); módulos novos: 1.134 linhas.
+- **Relatório:** [`benchmarks/2026-12-17-f8.md`](benchmarks/2026-12-17-f8.md).
+- **Evidência (benchmark `bench/tabs-bench.js`, F7 `8c1bf2b` × F8, 15 rodadas):** render sem mudanças recria 0 elementos (antes: 203 / 1.505 / 434) e mantém 100% dos elementos; tempo de main thread 7,1 → 3,8 ms (Configurações), 59,7 → 8,7 ms (Histórico), 11,1 → 3,9 ms (Atualização). Download de atualização: 12.046 → 25 elementos adicionados, barra lateral mantida. Navegação 135,8 → 126,0 ms. Heap +0,23 MB; listeners sem crescimento após 300 renders. Bundle 338 → 360 KB. **84/84 capturas idênticas byte a byte** (5 temas × 2 idiomas, topo e roladas). Formatadores `Intl` passaram a ser reutilizados por idioma (mesma saída).
+- **Validação:** `npm test` 304 passam, 1 pulado; Playwright 10/10 em desenvolvimento e no `win-unpacked` (`tmp/bench/f8-release`, `verify-package` OK, mesma lista de arquivos da F6); mutações I1–I8 e L1–L4 12/12; duas mutações de render incremental pegas pelo Playwright; lint sem problemas novos; hashes do `release/` 5 OK. GitHub simulado no processo principal, nenhuma release real.
+- **Validações da aprovação (17/12/2026):**
+  - **knip:** 6 exports sem uso, todos dos módulos da F8, deixaram de ser exportados (o limite de 60 da colisão de cor passou a ser testado pelo comportamento, 59 avisa e 61 não). knip limpo.
+  - **Portable real** (`tmp/bench/f8-portable/DiskSnoop-Portable-1.14.1-x64.exe`, 82,9 MB, `verify-package` OK, `SHA256SUMS.txt` gerado na pasta separada): `bench/portable-check.js` abre o executável com `--user-data-dir` isolado e `--remote-debugging-port` e conduz a página pelo CDP. **15/15:** userData isolado; CSP recusa `eval`, `new Function` e script inline, sem `require`/`process`; scan real de uma fixture; as 3 abas com a raiz lit-html, o shell mantido e render sem mudanças sem nenhuma mutação; modo Portable na Atualização; instância única (a segunda execução sai e a janela continua uma); idioma, tema, histórico e snapshot mantidos após reiniciar; relatório do histórico carrega; nenhum erro de console.
+- **Limitações:** o fluxo de download da atualização no Portable foi testado com `PORTABLE_EXECUTABLE_DIR` (desenvolvimento e `win-unpacked`), não no executável Portable, cujo processo principal não pode ser instrumentado; uma corrida de 32 ms do teste i18n da F7 (busca → troca de aba) foi corrigida no teste, não no app.
+- **Diferenças intencionais:** aria-labels e títulos agora traduzidos em en-US; título padrão "What's new" nas notas; notas remotas não traduzidas; o cartão de detalhes técnicos mantém aberto/fechado entre renders.
 
 #### F7 — Tradução restrita aos textos da interface (🟢 Validado em 17/12/2026)
 

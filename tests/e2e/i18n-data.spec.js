@@ -247,6 +247,9 @@ test("dados do usuário ficam intactos nas dez abas em pt-BR e en-US", async () 
     await page.fill('input[data-field="candidateSearch"]', "History");
     await expect(page.locator('[data-action="select-candidate"] .candidate-copy strong')).toHaveText(["History"]);
     await page.fill('input[data-field="candidateSearch"]', "");
+    // A search refreshes the table 32 ms later: wait for it, or it would
+    // replace the next tab's search field while it is being filled.
+    await expect(page.locator(".skeleton-table-row")).toHaveCount(0);
     await e2e.openTab(page, "files");
     await page.fill('input[data-field="fileSearch"]', "Arquivos");
     await expect(page.locator('[data-action="select-file"] .name-cell span[translate="no"]')).toHaveText(["Arquivos"]);
@@ -260,6 +263,7 @@ test("dados do usuário ficam intactos nas dez abas em pt-BR e en-US", async () 
     await expect.poll(() => app.evaluate(() => globalThis.__f7Clipboard.at(-1))).toBe(path.join(fixture.root, "Atualização", "Atualização"));
     await closeOverlays(page);
     await page.fill('input[data-field="fileSearch"]', "");
+    await expect(page.locator(".skeleton-table-row")).toHaveCount(0);
 
     // 7b. "Tirar dúvida" copies the original paths in English: names that are
     // dictionary entries or match its patterns are not translated.
@@ -271,6 +275,7 @@ test("dados do usuário ficam intactos nas dez abas em pt-BR e en-US", async () 
       const text = await app.evaluate(() => globalThis.__f7Clipboard.at(-1));
       await closeOverlays(page);
       if (field) await page.fill(`input[data-field="${field}"]`, "");
+      await expect(page.locator(".skeleton-table-row")).toHaveCount(0);
       return text;
     };
     const doubts = {

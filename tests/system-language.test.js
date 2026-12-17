@@ -178,6 +178,14 @@ function startRenderer(main, staleLanguage = "pt-BR") {
   const bootVersion = versionLabel.textContent;
   runScript(path.resolve(__dirname, "../src/shared/codes.js"), context);
   runScript(candidateSpaceFile, context);
+  // The tabs rendered with lit-html need a real DOM; this fake page never
+  // shows them. Settings is covered in the page by tests/e2e/tabs.spec.js.
+  context.window.diskSnoopTabs = {
+    isMigrated: () => false,
+    iconPathsMarkup: () => "",
+    illustrationMarkup: () => "",
+    createUpdateController: () => ({ refresh: async () => {}, check: async () => {}, handleAction: async () => false })
+  };
   runScript(rendererFile, context);
   return {
     app,
@@ -186,9 +194,7 @@ function startRenderer(main, staleLanguage = "pt-BR") {
     bootVersion,
     context,
     ready,
-    changeLanguage: (value) => listeners.get("change")({ target: { dataset: { field: "language" }, value } }),
-    displaySettings: () => vm.runInContext('state.screen = "app"; state.tab = "settings"; render()', context),
-    displayWelcome: () => vm.runInContext('state.screen = "welcome"; state.tab = "overview"; render()', context)
+    changeLanguage: (value) => listeners.get("change")({ target: { dataset: { field: "language" }, value } })
   };
 }
 
@@ -215,14 +221,11 @@ test("troca imediata na tela inicial, sincronização e persistência em nova se
   assert.match(renderer.app.innerHTML, /value="pt-BR" selected>Português \(BR\)/);
   await fromWelcome;
 
-  renderer.displaySettings();
-  assert.match(renderer.app.innerHTML, /Idioma da interface/);
-  assert.match(renderer.app.innerHTML, /value="pt-BR" selected>Português \(BR\)/);
-  const fromSettings = renderer.changeLanguage("en-US");
-  assert.match(renderer.app.innerHTML, /Interface language/);
-  await fromSettings;
-  renderer.displayWelcome();
+  // Changing the language in Settings (a tab rendered with lit-html):
+  // tests/e2e/tabs.spec.js. Here, the same change from the welcome screen.
+  const fromWelcomeAgain = renderer.changeLanguage("en-US");
   assert.match(renderer.app.innerHTML, /value="en-US" selected>English/);
+  await fromWelcomeAgain;
 
   await Promise.all([renderer.changeLanguage("en-US"), renderer.changeLanguage("pt-BR")]);
   await main.saveSettings({ language: "unsupported", theme: "paper" });

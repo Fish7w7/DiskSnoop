@@ -17,11 +17,6 @@ if (!api) {
 const GB = 1024 * 1024 * 1024;
 const MB = 1024 * 1024;
 const SIGNABLE_EXTENSIONS = new Set([".exe", ".dll", ".msi", ".sys", ".cab", ".ocx"]);
-const ACCENT_PRESETS = [
-  "#2f80ff", "#ff2e97", "#00c2a8", "#ff6b35",
-  "#8b5cf6", "#f2c94c", "#e63946", "#38b000"
-];
-const STATUS_COLLISION_THRESHOLD = 60;
 const { hexToRgb, rgbToCss, mixRgb, contrastRatio, rgbDistance } = window.diskSnoopColorUtils || {};
 const LAST_SCAN_KEY = "disksnoop:lastScan";
 const HIDDEN_PATHS_KEY = "disksnoop:hiddenPaths";
@@ -191,47 +186,18 @@ function normalizeTheme(settings) {
   return normalized;
 }
 
-const iconPaths = {
-  logo: '<path d="M12 2C8 6.2 5 9.5 5 13.4A7 7 0 0 0 19 13.4C19 9.5 16 6.2 12 2Z"/><path d="M12 10a3 3 0 0 0-3 3 3 3 0 0 0 6 0" class="icon-cut"/>',
-  home: '<path d="m3 11 9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/>',
-  folder: '<path d="M3 6h7l2 2h9v11H3z"/>',
-  clipboard: '<path d="M8 4h8l1 3H7z"/><path d="M6 6H5v15h14V6h-1"/><path d="M9 11h6M9 15h6"/>',
-  shield: '<path d="M12 3 20 6v6c0 5-3.4 8-8 9-4.6-1-8-4-8-9V6z"/><path d="m9 12 2 2 4-5"/>',
-  lock: '<rect x="6" y="10" width="12" height="10" rx="2"/><path d="M9 10V7a3 3 0 0 1 6 0v3"/>',
-  settings: '<path d="M12.2 2h-.4l-1 3.1a7.5 7.5 0 0 0-1.7.7L6.2 4.3l-1.9 1.9 1.5 2.9c-.3.5-.5 1.1-.7 1.7L2 11.8v.4l3.1 1c.2.6.4 1.2.7 1.7l-1.5 2.9 1.9 1.9 2.9-1.5c.5.3 1.1.5 1.7.7l1 3.1h.4l1-3.1c.6-.2 1.2-.4 1.7-.7l2.9 1.5 1.9-1.9-1.5-2.9c.3-.5.5-1.1.7-1.7l3.1-1v-.4l-3.1-1a7.5 7.5 0 0 0-.7-1.7l1.5-2.9-1.9-1.9-2.9 1.5a7.5 7.5 0 0 0-1.7-.7z"/><circle cx="12" cy="12" r="3"/>',
-  disk: '<path d="M5 6c0-2 14-2 14 0v12c0 2-14 2-14 0z"/><path d="M5 6c0 2 14 2 14 0"/><circle cx="12" cy="14" r="2"/>',
-  file: '<path d="M7 3h7l4 4v14H7z"/><path d="M14 3v5h5"/><path d="M10 13h6M10 17h6"/>',
-  copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M4 16V6a2 2 0 0 1 2-2h10"/>',
-  cube: '<path d="m12 3 8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12 4 7.5M12 12l8-4.5M12 12v9"/>',
-  search: '<circle cx="11" cy="11" r="7"/><path d="m16 16 5 5"/>',
-  chevron: '<path d="m7 10 5 5 5-5"/>',
-  globe: '<circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/>',
-  download: '<path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/>',
-  database: '<path d="M5 6c0-2 14-2 14 0s-14 2-14 0v12c0 2 14 2 14 0V6"/><path d="M5 12c0 2 14 2 14 0"/>',
-  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v6l4 2"/>',
-  list: '<path d="M8 6h13M8 12h13M8 18h13"/><path d="M3 6h1M3 12h1M3 18h1"/>',
-  ban: '<circle cx="12" cy="12" r="9"/><path d="m5.7 5.7 12.6 12.6"/>',
-  refresh: '<path d="M21 12a9 9 0 0 1-15.1 6.6"/><path d="M3 12A9 9 0 0 1 18.1 5.4"/><path d="M6 18.6H2.5V22"/><path d="M18 5.4h3.5V2"/>',
-  reset: '<path d="M9 7H4V2"/><path d="M4.6 7A8 8 0 1 1 4 12"/>',
-  trash: '<path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="M6 7l1 14h10l1-14"/><path d="M9 7V4h6v3"/>',
-  external: '<path d="M14 3h7v7"/><path d="M21 3 10 14"/><path d="M19 14v7H3V5h7"/>',
-  check: '<path d="m5 12 4 4 10-10"/>'
-};
+// Tabs rendered with lit-html (src/renderer/tabs, F8 of 1.15). The icons are
+// defined there once; the HTML-string templates below use their markup.
+const tabViews = window.diskSnoopTabs;
 
 function icon(name, className = "") {
-  return `<svg class="icon ${className}" viewBox="0 0 24 24" aria-hidden="true">${iconPaths[name] || ""}</svg>`;
+  return `<svg class="icon ${className}" viewBox="0 0 24 24" aria-hidden="true">${tabViews.iconPathsMarkup(name)}</svg>`;
 }
-
-const emptyIllustrations = {
-  folder: `<svg viewBox="0 0 64 64" width="56" height="56" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 18h19l6 7h23v25H8z"/><path d="M8 26h48"/><path d="M25 38h14"/></svg>`,
-  search: `<svg viewBox="0 0 64 64" width="56" height="56" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="28" cy="28" r="18"/><path d="m41 41 13 13"/><path d="M21 28h14"/></svg>`,
-  history: `<svg viewBox="0 0 64 64" width="56" height="56" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="33" cy="33" r="22"/><path d="M33 20v14l9 6"/><path d="M11 14v12h12"/><path d="M13 24A24 24 0 0 1 33 9"/></svg>`
-};
 
 function emptyPanel(kind, title, text = "") {
   return `
     <section class="empty-panel">
-      <div class="empty-illustration">${emptyIllustrations[kind] || emptyIllustrations.search}</div>
+      <div class="empty-illustration">${tabViews.illustrationMarkup(kind)}</div>
       <div>
         <h3>${escapeHtml(title)}</h3>
         ${text ? `<p>${escapeHtml(text)}</p>` : ""}
@@ -335,8 +301,24 @@ function tHtml(key, params = {}) {
   return i18n.formatHtml(currentLanguage(), key, params);
 }
 
+// Formatters created once per language (F8 of 1.15): creating an Intl
+// formatter costs far more than using one, and a render of History formats
+// dozens of numbers and dates. Same output as toLocaleString(language).
+const intlFormatters = new Map();
+
+function intlFormatter(kind, options = {}) {
+  const language = currentLanguage();
+  const key = `${kind}|${language}|${JSON.stringify(options)}`;
+  let formatter = intlFormatters.get(key);
+  if (!formatter) {
+    formatter = kind === "date" ? new Intl.DateTimeFormat(language, options) : new Intl.NumberFormat(language);
+    intlFormatters.set(key, formatter);
+  }
+  return formatter;
+}
+
 function formatCount(value) {
-  return Number(value || 0).toLocaleString(currentLanguage());
+  return intlFormatter("number").format(Number(value || 0));
 }
 
 function formatBytes(bytes = 0) {
@@ -380,12 +362,7 @@ function fullDate(value) {
   if (!value) return "-";
   const date = new Date(value);
   if (!Number.isFinite(date.getTime())) return "-";
-  return new Intl.DateTimeFormat(currentLanguage(), { dateStyle: "short", timeStyle: "short" }).format(date);
-}
-
-function updateDate(value) {
-  if (!value) return currentLanguage() === "en-US" ? "Not checked yet" : "Ainda não verificado";
-  return new Intl.DateTimeFormat(currentLanguage(), { dateStyle: "short", timeStyle: "short" }).format(new Date(value));
+  return intlFormatter("date", { dateStyle: "short", timeStyle: "short" }).format(date);
 }
 
 function durationLabel(ms) {
@@ -434,23 +411,6 @@ function scanTimeRemainingText(progress) {
   return remainingMs === null ? "" : t("scan.timeRemaining", { time: durationLabel(remainingMs) });
 }
 
-function updateStatusMeta(status) {
-  const map = {
-    idle: [t("status.idle"), "neutral"],
-    checking: [t("status.checking"), "info"],
-    "up-to-date": [t("status.upToDate"), "success"],
-    available: [t("status.available"), "warning"],
-    downloading: [t("status.downloading"), "info"],
-    downloaded: [t("status.downloaded"), "success"],
-    "restart-required": [t("status.restartRequired"), "warning"],
-    error: [t("status.error"), "danger"],
-    offline: [t("status.offline"), "neutral"],
-    ignored: [t("status.ignored"), "neutral"]
-  };
-  const [label, kind] = map[status] || map.idle;
-  return { label, kind };
-}
-
 function updateBadge() {
   const update = state.update || {};
   if (update.hiddenUntilReminder || update.status === "ignored" || update.status === "up-to-date") return "";
@@ -459,113 +419,6 @@ function updateBadge() {
   if (update.status === "restart-required") return "Reiniciar";
   if (update.status === "downloading") return `${Math.round(update.progress || 0)}%`;
   return "";
-}
-
-function updateChangelogSections(body) {
-  const text = normalizeReleaseNotesBody(body);
-  if (!text) return [];
-  const sections = [];
-  const fallbackItems = [];
-  let current = null;
-  const pushCurrent = () => {
-    if (current?.items.length) sections.push(current);
-  };
-  for (const rawLine of text.split(/\r?\n/)) {
-    const line = rawLine.trim();
-    if (!line) continue;
-    if (/^#{1,4}\s+/.test(line)) {
-      const heading = cleanReleaseNotesText(line.replace(/^#+\s*/, "").trim());
-      pushCurrent();
-      current = shouldShowChangelogSection(heading) ? { title: heading, items: [] } : null;
-      continue;
-    }
-    const bullet = line.match(/^[-*]\s+(.+)$/) || line.match(/^\d+[.)]\s+(.+)$/);
-    const item = cleanReleaseNotesText(bullet?.[1] || "");
-    if (item && current) current.items.push(item);
-    else if (item) fallbackItems.push(item);
-  }
-  pushCurrent();
-  if (!sections.length && fallbackItems.length) {
-    sections.push({ title: "Novidades", items: fallbackItems });
-  }
-  return sections.slice(0, 6).map((section) => ({
-    title: section.title,
-    items: section.items.slice(0, 8)
-  }));
-}
-
-function normalizeReleaseNotesBody(body) {
-  return decodeHtmlEntities(String(body || ""))
-    .replace(/\r/g, "")
-    .replace(/<\s*br\s*\/?\s*>/gi, "\n")
-    .replace(/<\s*h([1-4])[^>]*>/gi, (_match, level) => `\n${"#".repeat(Number(level))} `)
-    .replace(/<\s*\/h[1-4]\s*>/gi, "\n")
-    .replace(/<\s*li[^>]*>/gi, "\n- ")
-    .replace(/<\s*\/li\s*>/gi, "\n")
-    .replace(/<\s*\/?(ul|ol)[^>]*>/gi, "\n")
-    .replace(/<\s*p[^>]*>/gi, "\n")
-    .replace(/<\s*\/p\s*>/gi, "\n")
-    .replace(/<[^>]+>/g, "")
-    .trim();
-}
-
-function decodeHtmlEntities(value) {
-  return String(value || "")
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
-    .replace(/&nbsp;/g, " ");
-}
-
-function cleanReleaseNotesText(value) {
-  return decodeHtmlEntities(value)
-    .replace(/<\/?[^>]+>/g, "")
-    .replace(/^\s*[-*]\s+/, "")
-    .replace(/\*\*(.*?)\*\*/g, "$1")
-    .replace(/`([^`]+)`/g, "$1")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
-function shouldShowChangelogSection(title) {
-  const normalized = String(title || "").toLowerCase();
-  if (!normalized) return false;
-  if (/^disksnoop\s+v?\d/i.test(normalized)) return false;
-  return ![
-    "como instalar",
-    "limites conhecidos",
-    "how to install",
-    "known limits"
-  ].includes(normalized);
-}
-
-function localChangelogSections(version) {
-  const entries = window.diskSnoopLocalChangelog || {};
-  const versionEntry = entries[String(version || APP_VERSION_LABEL)] || entries[APP_VERSION_LABEL];
-  const entry = versionEntry?.[currentLanguage()] || versionEntry?.["pt-BR"] || versionEntry;
-  if (!entry || !Array.isArray(entry.sections)) return [];
-  return entry.sections
-    .filter((section) => section?.title && Array.isArray(section.items) && section.items.length)
-    .slice(0, 6)
-    .map((section) => ({
-      title: section.title,
-      items: section.items.filter(Boolean).slice(0, 8)
-    }));
-}
-
-function localizedUpdateChannel(value) {
-  return value === "Estável" ? t("updates.channelStable") : value || t("updates.channelStable");
-}
-
-function localizedBuildMode(value) {
-  const map = {
-    Desenvolvimento: "updates.buildDevelopment",
-    Portable: "updates.buildPortable",
-    Instalado: "updates.buildInstalled"
-  };
-  return map[value] ? t(map[value]) : value || t("updates.buildDevelopment");
 }
 
 function usedPercent(drive) {
@@ -963,7 +816,7 @@ function sidebar() {
           <button class="nav-item ${state.tab === id ? "active" : ""}" data-action="tab" data-tab="${id}">
             ${icon(iconName)}
             <span>${escapeHtml(t(labelKey))}</span>
-            ${id === "updates" && updateBadge() ? `<em class="nav-badge">${escapeHtml(updateBadge())}</em>` : ""}
+            ${id === "updates" && updateBadge() ? `<em class="nav-badge" data-update-badge></em>` : ""}
           </button>
         `).join("")}
       </nav>
@@ -1142,19 +995,116 @@ function toastOverlay() {
   `;
 }
 
-function appShell() {
-  return `
+// ---- App shell (F8 of 1.15) -------------------------------------------------
+// The app screen is built once. Header, sidebar and the overlays are still
+// HTML strings: each one lives in a slot (display: contents) and is replaced
+// only when its markup or the language changes. The content area keeps its
+// element. A tab migrated to lit-html renders into its own root inside it,
+// and lit-html changes only what changed; the other tabs still replace the
+// content area on every render.
+const SHELL_SLOTS = ["header", "sidebar", "preview", "modal", "toast"];
+let shell = null;
+
+function mountShell(app) {
+  unmountTab();
+  app.innerHTML = `
     <div class="window">
-      ${appHeader()}
+      <div class="shell-slot" data-slot="header"></div>
       <div class="workspace">
-        ${sidebar()}
-        <main class="content">${renderTab()}</main>
+        <div class="shell-slot" data-slot="sidebar"></div>
+        <main class="content"></main>
       </div>
-      ${contentPreviewOverlay()}
-      ${modalOverlay()}
-      ${toastOverlay()}
+      <div class="shell-slot" data-slot="preview"></div>
+      <div class="shell-slot" data-slot="modal"></div>
+      <div class="shell-slot" data-slot="toast"></div>
     </div>
   `;
+  const root = app.querySelector(".window");
+  shell = {
+    root,
+    content: root.querySelector(".content"),
+    slots: Object.fromEntries(SHELL_SLOTS.map((name) => [name, { element: root.querySelector(`[data-slot="${name}"]`), key: null }])),
+    tab: null
+  };
+}
+
+// Replaces a slot only when its markup or the language changed. Returns
+// whether it was replaced.
+function patchSlot(name, html) {
+  const slot = shell.slots[name];
+  const key = `${currentLanguage()}\n${html}`;
+  if (slot.key === key) return false;
+  slot.element.innerHTML = html;
+  applyRenderedTranslations(slot.element);
+  window.DiskSnoopCustomSelect?.enhance(slot.element);
+  slot.key = key;
+  return true;
+}
+
+function patchSidebar() {
+  patchSlot("sidebar", sidebar());
+  const badge = shell.slots.sidebar.element.querySelector("[data-update-badge]");
+  const text = localizedRenderedText(updateBadge());
+  if (badge && badge.textContent !== text) badge.textContent = text;
+}
+
+function unmountTab() {
+  if (!shell?.tab) return;
+  tabViews.unmount(shell.tab.root);
+  shell.tab.root.remove();
+  shell.tab = null;
+}
+
+// What the tabs rendered with lit-html read (src/renderer/tabs). They keep no
+// state of their own: every value comes from `state` or from these helpers.
+const tabContext = {
+  state,
+  api,
+  t,
+  parts: (key, params) => window.diskSnoopI18n.formatParts(currentLanguage(), key, params),
+  language: () => currentLanguage(),
+  appVersion: () => APP_VERSION_LABEL,
+  render: () => render(),
+  setToast,
+  confirmModal,
+  cleanIpcError,
+  localizedRenderedText,
+  compactBytes,
+  fullDate,
+  formatCount,
+  durationLabel,
+  observedFreeDelta: (entry) => overviewComparison.observedFreeDelta(entry),
+  totalQuarantined,
+  activeQuarantineCount: () => state.quarantine.filter((item) => codes.quarantineState(item) === QSTATE.QUARANTINED).length,
+  hasCachedScan: () => hasValidCachedScan(),
+  ignoredPresetCount: (preset) => ignoredPresetCandidates(preset).length,
+  themeLabel: (theme) => themeDisplayLabel(theme),
+  languageOptions,
+  accentPreviewStart: () => customAccentStartValue,
+  themeColorTokens: () => currentThemeColorTokens(),
+  colorUtils: { contrastRatio, rgbDistance },
+  localChangelog: () => window.diskSnoopLocalChangelog || {}
+};
+const updateController = tabViews.createUpdateController(tabContext);
+
+function renderContent() {
+  const { content } = shell;
+  if (!tabViews.isMigrated(state.tab)) {
+    unmountTab();
+    content.innerHTML = renderTab();
+    applyRenderedTranslations(content);
+    window.DiskSnoopCustomSelect?.enhance(content);
+    return;
+  }
+  if (shell.tab?.id !== state.tab) {
+    unmountTab();
+    content.replaceChildren();
+    shell.tab = { id: state.tab, root: tabViews.createRoot(state.tab) };
+    content.append(shell.tab.root);
+  }
+  tabViews.render(state.tab, shell.tab.root, tabContext);
+  window.DiskSnoopCustomSelect?.enhance(shell.tab.root);
+  window.DiskSnoopCustomSelect?.sync(shell.tab.root);
 }
 
 function modalOverlay() {
@@ -1451,9 +1401,6 @@ function renderTab() {
   if (state.tab === "duplicates") return duplicatesTab();
   if (state.tab === "leftovers") return leftoversTab();
   if (state.tab === "quarantine") return quarantineTab();
-  if (state.tab === "history") return historyTab();
-  if (state.tab === "updates") return updatesTabV1();
-  if (state.tab === "settings") return settingsTab();
   return "";
 }
 
@@ -1954,47 +1901,6 @@ function ignoredPresetCandidates(preset) {
       seen.add(key);
       return true;
     });
-}
-
-function ignoredPresetCards() {
-  const presets = [
-    {
-      key: "generated",
-      title: "Gerados por projetos",
-      description: "node_modules, builds, caches de build e saídas recriáveis encontrados neste scan."
-    },
-    {
-      key: "caches",
-      title: "Caches detectados",
-      description: "Pastas de cache encontradas pelo scanner para sair dos próximos relatórios."
-    },
-    {
-      key: "downloads",
-      title: "Downloads antigos",
-      description: "Instaladores, compactados e downloads antigos já sinalizados neste scan."
-    }
-  ].map((preset) => ({ ...preset, count: ignoredPresetCandidates(preset.key).length }));
-  return `
-    <div class="ignored-suggestions">
-      ${presets.map((preset) => `
-        <article class="ignored-suggestion ${preset.count ? "" : "is-empty"}">
-          <div class="ignored-suggestion-copy">
-            <strong>${escapeHtml(preset.title)}</strong>
-            <p>${escapeHtml(preset.description)}</p>
-          </div>
-          <div class="ignored-suggestion-footer">
-            <span class="ignored-suggestion-count">
-              <strong>${escapeHtml(preset.count)}</strong>
-              <small>Encontrados</small>
-            </span>
-            <button class="secondary ignored-suggestion-action" data-action="apply-ignore-preset" data-preset="${preset.key}" ${preset.count ? "" : "disabled"}>
-              Ignorar
-            </button>
-          </div>
-        </article>
-      `).join("")}
-    </div>
-  `;
 }
 
 function folderMatchesFilters(item) {
@@ -2842,30 +2748,6 @@ function isProtectedUiPath(itemPath) {
   return protectedPathInfo(itemPath).protected;
 }
 
-function themeCardPicker(currentTheme) {
-  const themes = ["light", "dark", "paper", "graphite", "system"];
-  return `
-    <div class="theme-picker">
-      ${themes.map((value) => `
-        <button
-          class="theme-card ${value === currentTheme ? "is-active" : ""}"
-          data-action="select-theme"
-          data-value="${value}"
-          type="button"
-        >
-          <span class="theme-swatches" data-theme-preview="${value}">
-            <span class="swatch swatch-bg"></span>
-            <span class="swatch swatch-surface"></span>
-            <span class="swatch swatch-accent"></span>
-          </span>
-          <span class="theme-card-label">${escapeHtml(themeDisplayLabel(value))}</span>
-          ${value === currentTheme ? icon("check") : ""}
-        </button>
-      `).join("")}
-    </div>
-  `;
-}
-
 function currentThemeColorTokens() {
   const styles = getComputedStyle(document.documentElement);
   return {
@@ -2874,77 +2756,6 @@ function currentThemeColorTokens() {
     warning: styles.getPropertyValue("--warning").trim(),
     success: styles.getPropertyValue("--success").trim()
   };
-}
-
-function checkAccentWarnings(hex, tokens) {
-  const warnings = [];
-  if (contrastRatio(hex, tokens.background) < 3) {
-    warnings.push({ type: "contrast", messageKey: "settings.accentWarningContrast" });
-  }
-  return warnings;
-}
-
-function checkStatusCollision(hex, tokens) {
-  const collisions = [];
-  const statusTokens = {
-    danger: tokens.danger,
-    warning: tokens.warning,
-    success: tokens.success
-  };
-  for (const [statusName, statusHex] of Object.entries(statusTokens)) {
-    if (rgbDistance(hex, statusHex) < STATUS_COLLISION_THRESHOLD) {
-      collisions.push(statusName);
-    }
-  }
-  return collisions;
-}
-
-function accentWarnings(currentAccent) {
-  if (!currentAccent) return "";
-  const tokens = currentThemeColorTokens();
-  const warnings = [
-    ...checkAccentWarnings(currentAccent, tokens),
-    ...checkStatusCollision(currentAccent, tokens).map((status) => ({
-      type: "status",
-      messageKey: "settings.accentWarningStatus",
-      values: { status: t(`status.${status}`) }
-    }))
-  ];
-  return warnings
-    .map((warning) => `
-      <p class="accent-warning" data-warning-type="${warning.type}">
-        ${icon("warning")}${escapeHtml(t(warning.messageKey, warning.values))}
-      </p>
-    `)
-    .join("");
-}
-
-function accentPicker(currentAccent) {
-  return `
-    <div class="accent-picker">
-      ${ACCENT_PRESETS.map((hex) => `
-        <button
-          class="accent-swatch ${hex === currentAccent ? "is-active" : ""}"
-          data-action="select-accent"
-          data-value="${hex}"
-          style="background:${hex};"
-          aria-label="${hex}"
-          type="button"
-        ></button>
-      `).join("")}
-      <label class="accent-custom">
-        <input type="color" data-action="select-accent-custom" value="${currentAccent || "#2f80ff"}">
-        ${escapeHtml(t("settings.accentCustom"))}
-      </label>
-    </div>
-    <div class="accent-preview" data-accent-preview></div>
-    <div class="accent-warnings" data-accent-warnings>${accentWarnings(currentAccent)}</div>
-    ${currentAccent ? `
-      <button class="secondary reset-accent-button" data-action="reset-accent" type="button">
-        ${icon("reset")}${escapeHtml(t("settings.resetAccent"))}
-      </button>
-    ` : ""}
-  `;
 }
 
 function updateAccentState(hex) {
@@ -2962,15 +2773,11 @@ function previewCustomAccent(hex) {
   if (customAccentStartValue === undefined) {
     customAccentStartValue = state.settings.appearance?.customAccent || null;
   }
-  const normalizedHex = updateAccentState(hex);
-  if (!normalizedHex) return;
-  const preview = document.querySelector("[data-accent-preview]");
-  const warnings = document.querySelector("[data-accent-warnings]");
-  if (preview) preview.style.background = normalizedHex;
-  if (warnings) warnings.innerHTML = accentWarnings(normalizedHex);
-  document.querySelectorAll('[data-action="select-accent"]').forEach((swatch) => {
-    swatch.classList.toggle("is-active", swatch.dataset.value === normalizedHex);
-  });
+  if (!updateAccentState(hex)) return;
+  // The Settings tab is rendered by lit-html: the color input stays in the
+  // page, so a render updates the swatches, warnings and preview without
+  // closing the native picker. The accent is saved only on "change".
+  render();
 }
 
 function selectAccent(hex, options = {}) {
@@ -3593,539 +3400,11 @@ function quarantineTab() {
   `;
 }
 
-function smoothHistoryPath(points, valueKey) {
-  if (!points.length) return "";
-  if (points.length === 1) return `M${points[0].x},${points[0][valueKey]}`;
-  let pathData = `M${points[0].x},${points[0][valueKey]}`;
-  for (let index = 0; index < points.length - 1; index += 1) {
-    const previous = points[index - 1] || points[index];
-    const current = points[index];
-    const next = points[index + 1];
-    const afterNext = points[index + 2] || next;
-    const control1X = current.x + (next.x - previous.x) / 6;
-    const control1Y = current[valueKey] + (next[valueKey] - previous[valueKey]) / 6;
-    const control2X = next.x - (afterNext.x - current.x) / 6;
-    const control2Y = next[valueKey] - (afterNext[valueKey] - current[valueKey]) / 6;
-    pathData += ` C${control1X.toFixed(2)},${control1Y.toFixed(2)} ${control2X.toFixed(2)},${control2Y.toFixed(2)} ${next.x},${next[valueKey]}`;
-  }
-  return pathData;
-}
-
-function historyTimeline(scans) {
-  if (!scans.length) return "";
-  const ordered = [...scans].slice(0, 20).reverse();
-  const safeBytes = (value) => {
-    const numeric = Number(value || 0);
-    return Number.isFinite(numeric) && numeric > 0 ? numeric : 0;
-  };
-  const width = 960;
-  const height = 260;
-  const chartLeft = 72;
-  const chartRight = width - 28;
-  const chartTop = 24;
-  const chartBottom = 210;
-  const values = ordered.flatMap((item) => [
-    safeBytes(item.reviewable),
-    safeBytes(item.permanentlyDeleted)
-  ]);
-  const maxValue = Math.max(1, ...values);
-  const step = ordered.length > 1 ? (chartRight - chartLeft) / (ordered.length - 1) : 0;
-  const yFor = (value) => chartBottom - (Number(value || 0) / maxValue) * (chartBottom - chartTop);
-  const points = ordered.map((item, index) => {
-    const reviewable = safeBytes(item.reviewable);
-    const freed = safeBytes(item.permanentlyDeleted);
-    return {
-      x: ordered.length === 1 ? (chartLeft + chartRight) / 2 : chartLeft + step * index,
-      reviewableY: yFor(reviewable),
-      freedY: yFor(freed),
-      reviewable,
-      freed,
-      item
-    };
-  });
-  const reviewablePath = smoothHistoryPath(points, "reviewableY");
-  const freedPath = smoothHistoryPath(points, "freedY");
-  const areaPath = points.length > 1
-    ? `${reviewablePath} L${points.at(-1).x},${chartBottom} L${points[0].x},${chartBottom} Z`
-    : "";
-  const gridSteps = [0, 1 / 3, 2 / 3, 1];
-  const labelInterval = Math.max(1, Math.ceil(ordered.length / 6));
-  const latest = ordered.at(-1);
-  return `
-    <section class="history-timeline">
-      <div class="history-chart-header">
-        <div>
-          <span>${escapeHtml(t("history.chartTitle"))}</span>
-          <strong>${compactBytes(latest?.reviewable || 0)}</strong>
-          <small>${escapeHtml(t("history.latestReviewable"))}</small>
-        </div>
-        <div class="history-chart-legend" aria-hidden="true">
-          <span><i class="reviewable"></i>${escapeHtml(t("history.reviewable"))}</span>
-          <span><i class="freed"></i>${escapeHtml(t("history.deletedLogical"))}</span>
-        </div>
-      </div>
-      <p class="history-chart-subtitle">${escapeHtml(t("history.chartSubtitle"))}</p>
-      <div class="history-chart-scroll">
-        <svg viewBox="0 0 ${width} ${height}" role="img" aria-label="${escapeHtml(t("history.timelineAria"))}">
-          <defs>
-            <linearGradient id="history-reviewable-area" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stop-color="var(--accent)" stop-opacity="0.2" />
-              <stop offset="100%" stop-color="var(--accent)" stop-opacity="0" />
-            </linearGradient>
-          </defs>
-          ${gridSteps.map((ratio) => {
-            const y = chartBottom - ratio * (chartBottom - chartTop);
-            return `
-              <line x1="${chartLeft}" y1="${y}" x2="${chartRight}" y2="${y}" class="history-chart-grid" />
-              <text x="${chartLeft - 12}" y="${y + 4}" class="history-chart-axis" text-anchor="end">${escapeHtml(compactBytes(maxValue * ratio))}</text>
-            `;
-          }).join("")}
-          ${areaPath ? `<path d="${areaPath}" class="history-chart-area" />` : ""}
-          <path d="${reviewablePath}" class="history-chart-line reviewable" />
-          <path d="${freedPath}" class="history-chart-line freed" />
-        ${points.map((point) => {
-          const available = point.item.snapshotAvailable !== false;
-          const tooltip = `${fullDate(point.item.date)} — ${t("history.reviewable")}: ${compactBytes(point.reviewable)} — ${t("history.deletedLogical")}: ${compactBytes(point.freed)}`;
-          const index = points.indexOf(point);
-          const showLabel = index === 0 || index === points.length - 1 || index % labelInterval === 0;
-          const hitboxLeft = index === 0 ? chartLeft - Math.max(18, step / 2) : point.x - Math.max(18, step / 2);
-          const hitboxWidth = Math.max(36, step || 72);
-          const pointDate = new Date(point.item.date);
-          const dateLabel = Number.isNaN(pointDate.getTime())
-            ? "-"
-            : new Intl.DateTimeFormat(currentLanguage(), { day: "2-digit", month: "2-digit" }).format(pointDate);
-          return `
-            <g class="history-timeline-point ${available ? "" : "unavailable"}"
-               ${available ? `data-action="load-history-scan" data-id="${escapeHtml(point.item.id)}"` : "aria-disabled=\"true\""}>
-              <title>${escapeHtml(tooltip)}</title>
-              <rect x="${hitboxLeft}" y="${chartTop}" width="${hitboxWidth}" height="${chartBottom - chartTop}" class="history-chart-hitbox" />
-              <circle cx="${point.x}" cy="${point.reviewableY}" r="4" class="history-chart-dot reviewable" />
-              <circle cx="${point.x}" cy="${point.freedY}" r="4" class="history-chart-dot freed" />
-              ${showLabel ? `<text x="${point.x}" y="${height - 16}" class="history-chart-date" text-anchor="middle">${escapeHtml(dateLabel)}</text>` : ""}
-            </g>
-          `;
-        }).join("")}
-        </svg>
-      </div>
-    </section>
-  `;
-}
-
-function historyTab() {
-  const scans = state.history || [];
-  const totalMoved = scans.reduce((sum, item) => sum + (item.movedToQuarantine || 0), 0);
-  const totalRestored = scans.reduce((sum, item) => sum + (item.restoredFromQuarantine || 0), 0);
-  const totalDeleted = scans.reduce((sum, item) => sum + (item.permanentlyDeleted || 0), 0);
-  const unavailable = scans.filter((item) => item.snapshotAvailable === false).length;
-  const last = scans[0];
-  const freeDelta = overviewComparison.observedFreeDelta(last);
-  const freeDeltaLabel = freeDelta == null ? "-" : `${freeDelta >= 0 ? "+" : ""}${compactBytes(freeDelta)}`;
-  return `
-    <section>
-      <div class="page-heading">
-        <h1>Histórico</h1>
-        <p>Scans anteriores e ações registradas pelo DiskSnoop.</p>
-      </div>
-      <section class="history-summary-cards">
-        <article class="history-summary-card"><span>Scans</span><strong>${scans.length}</strong></article>
-        <article class="history-summary-card"><span>Movido para quarentena</span><strong>${compactBytes(totalMoved)}</strong></article>
-        <article class="history-summary-card"><span>Restaurado</span><strong>${compactBytes(totalRestored)}</strong></article>
-        <article class="history-summary-card"><span>Excluído permanente</span><strong>${compactBytes(totalDeleted)}</strong></article>
-        <article class="history-summary-card"><span>Relatórios indisponíveis</span><strong>${unavailable}</strong></article>
-      </section>
-      ${historyTimeline(scans)}
-      <section class="history-list">
-        ${scans.map((item) => `
-          <article class="history-scan-card">
-            <div class="history-scan-main">
-              <span class="history-scan-icon">${icon(item.snapshotAvailable === false ? "ban" : "clock")}</span>
-              <div>
-                <h3>${fullDate(item.date)}</h3>
-                <p>${tHtml("history.scanLine", { drive: item.drive || "-", duration: durationLabel(item.durationMs), before: Number.isFinite(Number(item.freeBefore)) ? compactBytes(Number(item.freeBefore)) : "-", after: Number.isFinite(Number(item.freeAfter)) ? compactBytes(Number(item.freeAfter)) : "-" })}</p>
-              </div>
-            </div>
-            <div class="history-scan-metrics">
-              <span><strong>${formatCount(item.candidates || 0)}</strong> candidatos</span>
-              <span><strong>${formatCount(item.duplicates || 0)}</strong> duplicados</span>
-              <span><strong>${formatCount(item.skipped || 0)}</strong> sem acesso</span>
-              <span><strong>${compactBytes(item.reviewable || 0)}</strong> revisável</span>
-              <span><strong>${compactBytes(item.movedToQuarantine || 0)}</strong> quarentena</span>
-              <span><strong>${compactBytes(item.restoredFromQuarantine || 0)}</strong> restaurado</span>
-              <span><strong>${compactBytes(item.permanentlyDeleted || 0)}</strong> excluído</span>
-            </div>
-            <div class="history-scan-actions">
-              <span class="${item.snapshotAvailable === false ? "history-status missing" : "history-status"}">
-                ${item.snapshotAvailable === false ? "Snapshot ausente" : "Relatório carregável"}
-              </span>
-              <button class="table-action" data-action="load-history-scan" data-id="${escapeHtml(item.id)}" ${item.snapshotAvailable === false ? "disabled" : ""}>
-                ${item.snapshotAvailable === false ? "Indisponível" : "Carregar"}
-              </button>
-            </div>
-          </article>
-        `).join("") || emptyPanel("history", "Nenhum scan registrado ainda", "Quando você concluir um scan, ele aparecerá aqui com métricas e link para carregar o relatório salvo.")}
-      </section>
-      <h2>Resumo atual</h2>
-      <section class="panel history-panel">
-        <p>${icon("clock")} Último scan carregado: ${state.scanResult ? fullDate(state.scanResult.finishedAt) : "nenhum"}</p>
-        <p>${icon("shield")} Em quarentena agora: ${compactBytes(totalQuarantined())}</p>
-        <p>${icon("disk")} ${escapeHtml(t("history.observedFreeDelta", { value: freeDeltaLabel }))}</p>
-      </section>
-    </section>
-  `;
-}
-
 function shortOrigin(value) {
   if (!value) return "-";
   const parts = value.split(/[\\/]/).filter(Boolean);
   if (parts.length <= 2) return value;
   return `${parts[0]}\\${parts[1]}`;
-}
-
-function updatesTabV1() {
-  const update = state.update || {};
-  const status = updateStatusMeta(update.status);
-  const settings = state.settings?.update || {};
-  const hasAsset = Boolean(update.asset?.url);
-  const remoteChangelogSections = updateChangelogSections(update.release?.body);
-  const localChangelogFallback = localChangelogSections(update.currentVersion || APP_VERSION_LABEL);
-  const changelogSections = remoteChangelogSections.length ? remoteChangelogSections : localChangelogFallback;
-  const changelogSource = remoteChangelogSections.length ? "remote" : localChangelogFallback.length ? "local" : "none";
-  const isAutoUpdate = update.updateMode === "auto" && update.buildMode === "Instalado";
-  const isAssisted = !isAutoUpdate || settings.preferManual;
-  const canDownloadUpdate = isAutoUpdate || hasAsset;
-  const buildMode = update.buildMode || state.appPaths?.buildMode || "Desconhecido";
-  const dataLocation = state.appPaths?.userData || "Pasta de dados do DiskSnoop";
-  const modeLabel = isAutoUpdate
-    ? t("updates.autoMode")
-    : buildMode === "Instalado" && settings.preferManual
-      ? t("updates.manualPreferenceMode")
-      : t("updates.assistedMode");
-  const updateEngine = isAutoUpdate
-    ? t("updates.engineActive")
-    : buildMode === "Instalado" && settings.preferManual
-      ? t("updates.engineManualPreference")
-      : buildMode === "Instalado" && update.autoUpdaterAvailable === false
-        ? t("updates.engineMissing")
-        : t("updates.engineAssisted");
-  const releaseRequirement = buildMode === "Instalado" && !settings.preferManual
-    ? t("updates.expectedInstalled")
-    : t("updates.expectedAssisted");
-  const diagnosticsNote = buildMode === "Instalado" && settings.preferManual
-    ? t("updates.manualNote")
-    : settings.includeBeta
-      ? t("updates.betaNote")
-      : "";
-  const appInfoCard = `
-    <details class="settings-card update-card update-technical-details">
-      <summary>${escapeHtml(t("updates.technicalDetails"))}</summary>
-      <p>${escapeHtml(t("updates.diagnosticsText"))}</p>
-      <div class="technical-details-grid">
-        <div class="update-detail-row"><span>${escapeHtml(t("updates.appMode"))}</span><strong>${escapeHtml(localizedBuildMode(buildMode))}</strong></div>
-        <div class="update-detail-row"><span>${escapeHtml(t("updates.engine"))}</span><strong>${escapeHtml(updateEngine)}</strong></div>
-        <div class="update-detail-row"><span>${escapeHtml(t("updates.expectedRelease"))}</span><strong>${escapeHtml(releaseRequirement)}</strong></div>
-        <div class="update-detail-row"><span>${escapeHtml(t("updates.localData"))}</span><strong class="update-local-data" ${KEEP} title="${escapeHtml(dataLocation)}">${escapeHtml(dataLocation)}</strong></div>
-      </div>
-      ${diagnosticsNote ? `<p class="muted">${escapeHtml(diagnosticsNote)}</p>` : ""}
-      <div class="detail-actions update-actions">
-        <button class="secondary" data-action="open-data-folder">${icon("external")}${t("updates.openData")}</button>
-      </div>
-    </details>
-  `;
-  const actionByState = {
-    idle: `<button class="primary" data-action="update-check">${icon("refresh")}${t("updates.checkNow")}</button>`,
-    checking: `<button class="primary" disabled>${icon("refresh")}${t("updates.checking")}</button>`,
-    "up-to-date": `<button class="primary" data-action="update-check">${icon("refresh")}${t("updates.checkNow")}</button>`,
-    available: `
-      <button class="primary" data-action="update-download" ${canDownloadUpdate ? "" : "disabled"}>${icon("download")}${t("updates.download")}</button>
-      <button class="secondary" data-action="update-remind">${icon("clock")}${t("updates.remind")}</button>
-      <button class="secondary" data-action="update-ignore">${icon("ban")}${t("updates.ignore")}</button>
-    `,
-    downloading: `<button class="primary" disabled>${icon("download")}${t("updates.downloading", { progress: Math.round(update.progress || 0) })}</button>`,
-    downloaded: `
-      <button class="primary" data-action="update-open-downloaded">${icon("external")}${t("updates.openDownloaded")}</button>
-      <button class="secondary" data-action="update-show-downloaded">${icon("folder")}${t("updates.showInFolder")}</button>
-      <button class="secondary" disabled>${icon("refresh")}${t("updates.restartUnavailablePortable")}</button>
-    `,
-    "restart-required": `<button class="primary" data-action="update-install-restart">${icon("refresh")}${t("updates.restart")}</button>`,
-    error: `<button class="primary" data-action="update-check">${icon("refresh")}${t("updates.retry")}</button>`,
-    offline: `<button class="primary" data-action="update-check">${icon("refresh")}${t("updates.checkAgain")}</button>`,
-    ignored: `<button class="primary" data-action="update-check">${icon("refresh")}${t("updates.checkNow")}</button>`
-  };
-  return `
-    <section>
-      <div class="page-heading update-heading">
-        <span class="page-heading-icon">${icon("download")}</span>
-        <div>
-          <h1>${escapeHtml(t("updates.title"))}</h1>
-          <p>${escapeHtml(t("updates.subtitle"))}</p>
-        </div>
-      </div>
-
-      <section class="update-grid">
-        <article class="panel update-card update-status-card">
-          <div class="update-card-title">
-            <span class="update-hero-icon">${icon("download")}</span>
-            <div>
-              <span class="status-pill ${status.kind}">${escapeHtml(status.label)}</span>
-              <h2>${update.status === "available" ? `DiskSnoop ${escapeHtml(update.latestVersion)}` : escapeHtml(t("updates.safeTitle"))}</h2>
-              <p>${update.status === "available"
-                ? escapeHtml(t("updates.availableText"))
-                : update.status === "downloaded"
-                  ? escapeHtml(t("updates.downloadedText"))
-                  : update.status === "restart-required"
-                    ? escapeHtml(t("updates.restartText"))
-                  : update.error
-                    ? escapeHtml(update.error)
-                    : escapeHtml(t("updates.defaultText"))}</p>
-            </div>
-          </div>
-        </article>
-
-        <article class="settings-card vertical update-card update-version-details">
-          <h2>${escapeHtml(t("updates.versionDetails"))}</h2>
-          <div class="update-detail-list">
-            <div class="update-detail-row"><span>${escapeHtml(t("updates.installedVersion"))}</span><strong>${escapeHtml(update.currentVersion || APP_VERSION_LABEL)}</strong></div>
-            <div class="update-detail-row"><span>${escapeHtml(t("updates.latestVersion"))}</span><strong>${escapeHtml(update.latestVersion || t("common.notAvailable"))}</strong></div>
-            <div class="update-detail-row"><span>${escapeHtml(t("updates.lastCheck"))}</span><strong>${escapeHtml(updateDate(update.lastCheckAt))}</strong></div>
-            <div class="update-detail-row"><span>${escapeHtml(t("updates.channel"))}</span><strong>${escapeHtml(localizedUpdateChannel(update.channel))}</strong></div>
-            <div class="update-detail-row"><span>${escapeHtml(t("updates.mode"))}</span><strong>${escapeHtml(modeLabel)}</strong></div>
-            <div class="update-detail-row"><span>${escapeHtml(t("updates.artifact"))}</span><strong>${escapeHtml(isAutoUpdate ? t("updates.installerManaged") : (update.asset?.name || t("updates.notSelected")))}</strong></div>
-          </div>
-          ${update.status === "downloading" ? `<div class="update-progress">${progressBar(update.progress || 0)}<span>${Math.round(update.progress || 0)}%</span></div>` : ""}
-          <div class="detail-actions update-actions">
-            ${actionByState[update.status] || actionByState.idle}
-            <button class="secondary" data-action="update-open-releases">${icon("external")}${t("updates.openReleases")}</button>
-            ${update.release?.url ? `<button class="secondary" data-action="update-open-release">${icon("list")}${t("updates.openThisRelease")}</button>` : ""}
-          </div>
-          <p class="update-action-note">${isAssisted
-            ? escapeHtml(t("updates.assistedText"))
-            : escapeHtml(t("updates.autoText"))}</p>
-        </article>
-
-        ${appInfoCard}
-
-        <article class="settings-card vertical update-card update-changelog-card">
-          <h2>${escapeHtml(t("updates.changelog"))}</h2>
-          ${changelogSource === "local" ? `<p class="muted">${escapeHtml(t("updates.localChangelog"))}</p>` : ""}
-          ${changelogSections.length ? `
-            <div class="update-changelog">
-              ${changelogSections.map((section) => `
-                <section>
-                  <h3>${escapeHtml(section.title)}</h3>
-                  <ul>${section.items.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul>
-                </section>
-              `).join("")}
-            </div>
-          ` : `<p class="muted">${escapeHtml(t("updates.noChangelog"))}</p>`}
-        </article>
-
-        <article class="settings-card vertical update-card update-preferences-card">
-          <h2>${escapeHtml(t("updates.preferences"))}</h2>
-          <div class="update-preferences">
-            <div class="preference-item">
-              <label><input type="checkbox" data-update-pref="checkOnStartup" ${settings.checkOnStartup === false ? "" : "checked"}><span class="preference-label-text">${escapeHtml(t("updates.prefCheckStartup"))}</span></label>
-            </div>
-            <div class="preference-item">
-              <label><input type="checkbox" data-update-pref="includeBeta" ${settings.includeBeta === false ? "" : "checked"}><span class="preference-label-text">${escapeHtml(t("updates.prefBeta"))}</span></label>
-            </div>
-            <div class="preference-item">
-              <div class="preference-line">
-                <label>
-                  <input type="checkbox" data-update-pref="autoDownload" ${settings.autoDownload === false ? "" : "checked"} ${settings.preferManual ? "disabled" : ""}>
-                  <span class="preference-texts">
-                    <span class="preference-label-text">${escapeHtml(t("updates.prefAutoDownload"))}</span>
-                    <span class="preference-note">${escapeHtml(t("updates.prefAutoDownloadHelp"))}</span>
-                  </span>
-                </label>
-              </div>
-            </div>
-            <div class="preference-item">
-              <label><input type="checkbox" data-update-pref="preferManual" ${settings.preferManual ? "checked" : ""}><span class="preference-label-text">${escapeHtml(t("updates.prefManual"))}</span></label>
-            </div>
-          </div>
-          ${update.ignoredVersion ? `<p class="muted">${escapeHtml(t("updates.ignored", { version: update.ignoredVersion }))}</p>` : ""}
-          ${update.remindAfter ? `<p class="muted">${escapeHtml(t("updates.reminder", { date: updateDate(update.remindAfter) }))}</p>` : ""}
-        </article>
-      </section>
-    </section>
-  `;
-}
-
-function settingsTab() {
-  const ignoredCount = state.settings.ignoredPaths?.length || 0;
-  const includedCount = state.settings.includedPaths?.length || 0;
-  const activeQuarantine = state.quarantine.filter((item) => codes.quarantineState(item) === QSTATE.QUARANTINED);
-  const hasCachedScan = hasValidCachedScan();
-  const historyCount = state.history.length;
-  const loadedScanCount = state.scanResult ? 1 : 0;
-  const historyCountLabel = historyCount === 1 ? "scan no histórico" : "scans no histórico";
-  const loadedScanCountLabel = loadedScanCount === 1 ? "scan carregado nesta sessão" : "scans carregados nesta sessão";
-  const defaultQuarantine = state.appPaths?.defaultQuarantine || "Pasta de dados do DiskSnoop";
-  const quarantineLocation = state.settings.quarantinePath || defaultQuarantine;
-  const dataLocation = state.appPaths?.userData || "Pasta de dados do DiskSnoop";
-  const section = state.settingsSection || "appearance";
-  const categories = [
-    ["appearance", "Aparência", "settings"],
-    ["analysis", "Análise", "search"],
-    ["quarantine", "Quarentena", "shield"],
-    ["scope", "Escopo do scan", "folder"],
-    ["shortcuts", t("settings.shortcutsCategory"), "list"],
-    ["maintenance", "Manutenção", "database"],
-    ["updates", "Atualização", "refresh"]
-  ];
-  const content = {
-    appearance: `
-      <div class="settings-detail-heading"><span>${icon("settings")}</span><div><h2>Aparência e idioma</h2><p>Personalize como o DiskSnoop aparece e se comunica.</p></div></div>
-      <section class="settings-card">
-        <div><p>${escapeHtml(t("settings.currentTheme"))}</p><span>${escapeHtml(t("settings.themeHelp"))}</span></div>
-        ${themeCardPicker(state.settings.theme)}
-      </section>
-      <section class="settings-card vertical accent-settings-card">
-        <div><p>${escapeHtml(t("settings.accentLabel"))}</p><span>${escapeHtml(t("settings.accentHelp"))}</span></div>
-        ${accentPicker(state.settings.appearance?.customAccent || null)}
-      </section>
-      <section class="settings-card">
-        <div><p>${escapeHtml(t("settings.languageLabel"))}</p><span>${escapeHtml(t("settings.languageHelp"))}</span></div>
-        ${languageSelect()}
-      </section>
-    `,
-    analysis: `
-      <div class="settings-detail-heading"><span>${icon("search")}</span><div><h2>Análise</h2><p>Defina os limites e detectores usados nos próximos scans.</p></div></div>
-      <section class="settings-card vertical">
-        <h3>Limites do scan</h3>
-        ${settingSelect("Arquivo grande a partir de:", "largeFileSize", [["250 MB", 250 * MB], ["500 MB", 500 * MB], ["1 GB", GB], ["5 GB", 5 * GB], ["10 GB", 10 * GB]], state.settings.largeFileSize)}
-        ${settingSelect("Pasta grande a partir de:", "largeFolderSize", [["500 MB", 500 * MB], ["1 GB", GB], ["2 GB", 2 * GB], ["5 GB", 5 * GB], ["10 GB", 10 * GB]], state.settings.largeFolderSize)}
-        ${settingSelect("Possível duplicado a partir de:", "duplicateFileSize", [["10 MB", 10 * MB], ["50 MB", 50 * MB], ["100 MB", 100 * MB], ["500 MB", 500 * MB], ["1 GB", GB]], state.settings.duplicateFileSize || 50 * MB)}
-        ${settingSelect("Considerar arquivo antigo após:", "oldFileDays", [["30 dias", 30], ["90 dias", 90], ["180 dias", 180], ["365 dias", 365]], state.settings.oldFileDays)}
-      </section>
-      <section class="settings-card vertical">
-        <h3>Detectores</h3>
-        ${checkLine(t("settings.detectorNodeModules"), "detectNodeModules")}
-        ${checkLine(t("settings.detectorBuildCaches"), "detectBuildCaches")}
-        ${checkLine("Detectar instaladores antigos", "detectOldInstallers")}
-        ${checkLine("Detectar downloads antigos", "detectOldDownloads")}
-        ${checkLine("Detectar compactados antigos", "detectOldArchives")}
-        ${checkLine("Detectar logs grandes e temporários", "detectLogsAndTemps")}
-        ${checkLine("Confirmar duplicados com hash SHA-256", "verifyDuplicateHashes")}
-        <span>${escapeHtml(t("settings.detectorsSafetyNote"))}</span>
-        <span>${escapeHtml(t("settings.detectorsContextNote"))}</span>
-      </section>
-    `,
-    quarantine: `
-      <div class="settings-detail-heading"><span>${icon("shield")}</span><div><h2>Quarentena</h2><p>Escolha onde os itens reversíveis ficam protegidos.</p></div></div>
-      <section class="settings-card vertical">
-        <div class="settings-stats"><span><strong>${activeQuarantine.length}</strong> itens em quarentena</span><span><strong>${compactBytes(totalQuarantined())}</strong> protegidos</span></div>
-        <p>${tHtml("settings.quarantineLocationLine", { path: quarantineLocation })}</p>
-        <div class="detail-actions">
-          <button class="secondary" data-action="choose-quarantine">${icon("folder")}Alterar pasta</button>
-          <button class="secondary" data-action="open-quarantine">${icon("external")}Abrir quarentena</button>
-          <button class="secondary" data-action="reset-quarantine-path">${icon("reset")}Usar padrão</button>
-        </div>
-        <span>Para mover pastas grandes, prefira uma quarentena no mesmo disco do item. O DiskSnoop pode bloquear pastas entre discos para evitar cópia parcial seguida de remoção.</span>
-      </section>
-    `,
-    scope: `
-      <div class="settings-detail-heading"><span>${icon("folder")}</span><div><h2>Escopo do scan</h2><p>Controle o que entra e o que fica fora das análises.</p></div></div>
-      <section class="settings-card vertical">
-        <div class="scope-head"><div><p>Pastas incluídas: <strong>${includedCount}</strong></p><span>Quando houver inclusões, o scan varre somente essas pastas dentro do disco escolhido.</span></div><button class="secondary" data-action="add-included-folder">${icon("folder")}Adicionar pasta</button></div>
-        ${pathList(state.settings.includedPaths || [], "included")}
-        <div class="detail-actions compact-actions"><button class="secondary" data-action="clear-included" ${includedCount ? "" : "disabled"}>${icon("trash")}Limpar incluídas</button></div>
-      </section>
-      <section class="settings-card vertical">
-        <div class="scope-head"><div><p>Pastas ignoradas: <strong>${ignoredCount}</strong></p><span>Itens ignorados não entram nos próximos scans nem nas sugestões.</span></div><button class="secondary" data-action="add-ignored-folder">${icon("folder")}Adicionar pasta</button></div>
-        ${ignoredPresetCards()}
-        ${pathList(state.settings.ignoredPaths || [], "ignored")}
-        <div class="detail-actions compact-actions"><button class="secondary" data-action="show-ignored" ${ignoredCount ? "" : "disabled"}>${icon("list")}Ver ignorados</button><button class="secondary" data-action="reset-ignored" ${ignoredCount ? "" : "disabled"}>${icon("reset")}Resetar ignorados</button></div>
-      </section>
-    `,
-    shortcuts: `
-      <div class="settings-detail-heading"><span>${icon("list")}</span><div><h2>${escapeHtml(t("settings.shortcutsTitle"))}</h2><p>${escapeHtml(t("settings.shortcutsSubtitle"))}</p></div></div>
-      <section class="settings-card vertical shortcuts-card">
-        ${shortcutSettingRow(["Ctrl", "N"], t("settings.shortcutNewScan"), t("settings.shortcutNewScanHelp"))}
-        ${shortcutSettingRow(["/"], t("settings.shortcutSearch"), t("settings.shortcutSearchHelp"))}
-        ${shortcutSettingRow(["Esc"], t("settings.shortcutClose"), t("settings.shortcutCloseHelp"))}
-        ${shortcutSettingRow(["↑", "↓"], t("settings.shortcutNavigate"), t("settings.shortcutNavigateHelp"), "/")}
-        ${shortcutSettingRow(["C"], t("settings.shortcutCopyPath"), t("settings.shortcutCopyPathHelp"))}
-      </section>
-    `,
-    maintenance: `
-      <div class="settings-detail-heading"><span>${icon("database")}</span><div><h2>Manutenção</h2><p>Gerencie apenas os dados locais criados pelo DiskSnoop.</p></div></div>
-      <section class="settings-card vertical">
-        <div class="settings-stats"><span><strong>${historyCount}</strong> ${historyCountLabel}</span><span><strong>${loadedScanCount}</strong> ${loadedScanCountLabel}</span><span><strong>${hasCachedScan ? "sim" : "não"}</strong> relatório salvo para abertura rápida</span></div>
-        <p>${tHtml("settings.appDataLine", { path: dataLocation })}</p>
-        <p>${tHtml("settings.auditLogLine", { path: state.appPaths?.auditLog || `${dataLocation}\\audit-log.jsonl` })}</p>
-        <div class="detail-actions"><button class="secondary" data-action="open-data-folder">${icon("external")}Abrir dados do app</button><button class="secondary" data-action="clear-local-scan" ${hasCachedScan ? "" : "disabled"}>${icon("trash")}Limpar último scan local</button><button class="secondary" data-action="clear-history">${icon("trash")}Limpar histórico</button><button class="outline-danger" data-action="reset-settings">${icon("reset")}Restaurar configurações</button></div>
-        <span>Essas ações limpam apenas dados do DiskSnoop. Elas não apagam arquivos analisados nem itens fora da quarentena.</span>
-      </section>
-    `,
-    updates: `
-      <div class="settings-detail-heading"><span>${icon("refresh")}</span><div><h2>Atualização</h2><p>Consulte a versão instalada e procure novas versões.</p></div></div>
-      <section class="settings-card vertical settings-update-shortcut">
-        <p>Versão instalada: <strong>v${escapeHtml(APP_VERSION_LABEL)}</strong></p>
-        <span>As opções de canal, verificação automática e instalação continuam na tela dedicada de Atualização.</span>
-        <div class="detail-actions"><button class="primary" data-action="tab" data-tab="updates">${icon("refresh")}Abrir Atualização</button></div>
-      </section>
-    `
-  };
-  return `
-    <section class="settings-view">
-      <div class="page-heading">
-        <h1>${escapeHtml(t("settings.title"))}</h1>
-        <p>${escapeHtml(t("settings.subtitle"))}</p>
-      </div>
-      <div class="settings-layout">
-        <nav class="settings-categories" aria-label="Categorias de configurações">
-          ${categories.map(([id, label, iconName]) => `<button class="${section === id ? "active" : ""}" data-action="settings-section" data-section="${id}">${icon(iconName)}<span>${escapeHtml(label)}</span></button>`).join("")}
-        </nav>
-        <main class="settings-detail">${content[section] || content.appearance}</main>
-      </div>
-    </section>
-  `;
-}
-
-function shortcutSettingRow(keys, title, description, separator = "+") {
-  return `
-    <div class="shortcut-setting-row">
-      <div class="shortcut-keys" aria-label="${escapeHtml(keys.join(` ${separator} `))}">
-        ${keys.map((key, index) => `${index ? `<span aria-hidden="true">${escapeHtml(separator)}</span>` : ""}<kbd>${escapeHtml(key)}</kbd>`).join("")}
-      </div>
-      <div class="shortcut-description">
-        <strong>${escapeHtml(title)}</strong>
-        <span>${escapeHtml(description)}</span>
-      </div>
-    </div>
-  `;
-}
-
-function settingSelect(label, field, options, current) {
-  return `
-    <div class="setting-row">
-      <span>${escapeHtml(label)}</span>
-      <div class="select-shell"><select data-setting="${field}">
-        ${options.map(([text, value]) => `<option value="${value}" ${Number(current) === Number(value) ? "selected" : ""}>${escapeHtml(text)}</option>`).join("")}
-      </select>${icon("chevron")}</div>
-    </div>
-  `;
-}
-
-function pathList(paths, type) {
-  if (!paths.length) return `<div class="path-empty">Nenhuma pasta ${type === "included" ? "incluída" : "ignorada"}.</div>`;
-  return `
-    <div class="path-list">
-      ${paths.map((itemPath, index) => `
-        <div class="path-row">
-          <span ${KEEP} title="${escapeHtml(itemPath)}">${escapeHtml(itemPath)}</span>
-          <button class="icon-button" data-action="open-config-path" data-path="${escapeHtml(itemPath)}" title="Abrir">${icon("external")}</button>
-          <button class="icon-button" data-action="remove-${type}-path" data-index="${index}" title="Remover">${icon("trash")}</button>
-        </div>
-      `).join("")}
-    </div>
-  `;
-}
-
-function checkLine(label, field) {
-  const checked = state.settings[field] !== false ? "checked" : "";
-  return `<label class="check-line"><input type="checkbox" data-setting-toggle="${field}" ${checked}>${escapeHtml(label)}</label>`;
 }
 
 function updateOverflowTooltip(element) {
@@ -4138,43 +3417,59 @@ function updateOverflowTooltip(element) {
 }
 
 function render({ suppressDetailAnimation = false } = {}) {
-  window.DiskSnoopCustomSelect?.close();
   applyTheme();
   document.documentElement.lang = currentLanguage();
   const app = $("#app");
-  const content = $(".content");
-  const shouldAnimateTab = state.screen === "app" && lastRenderedTab !== null && lastRenderedTab !== state.tab;
-  const shouldRestoreContentScroll = state.screen === "app" && lastRenderedTab === state.tab && content;
-  const contentScrollTop = shouldRestoreContentScroll ? content.scrollTop : 0;
-
-  if (state.screen === "welcome") app.innerHTML = welcomeScreen();
-  if (state.screen === "disks") app.innerHTML = disksScreen();
-  if (state.screen === "scanning") app.innerHTML = scanningScreen();
-  if (state.screen === "app") app.innerHTML = appShell();
-  applyRenderedTranslations(app);
-  window.DiskSnoopCustomSelect?.enhance(app);
-
-  if (shouldRestoreContentScroll) {
-    const nextContent = $(".content");
-    if (nextContent) nextContent.scrollTop = contentScrollTop;
+  if (state.screen !== "app") {
+    window.DiskSnoopCustomSelect?.close();
+    unmountTab();
+    shell = null;
+    if (state.screen === "welcome") app.innerHTML = welcomeScreen();
+    if (state.screen === "disks") app.innerHTML = disksScreen();
+    if (state.screen === "scanning") app.innerHTML = scanningScreen();
+    applyRenderedTranslations(app);
+    window.DiskSnoopCustomSelect?.enhance(app);
+    focusOverlay({ dialogChanged: true, previewChanged: true });
+    lastRenderedTab = null;
+    return;
   }
-  if (shouldAnimateTab) {
-    const nextContent = $(".content");
-    if (nextContent) {
-      nextContent.classList.remove("tab-enter");
-      void nextContent.offsetWidth;
-      nextContent.classList.add("tab-enter");
-    }
+
+  const tabChanged = lastRenderedTab !== state.tab;
+  if (!shell || !shell.root.isConnected) mountShell(app);
+  const { content } = shell;
+  const scrollTop = tabChanged ? 0 : content.scrollTop;
+  patchSlot("header", appHeader());
+  patchSidebar();
+  renderContent();
+  const previewChanged = patchSlot("preview", contentPreviewOverlay());
+  const dialogChanged = patchSlot("modal", modalOverlay());
+  patchSlot("toast", toastOverlay());
+  window.DiskSnoopCustomSelect?.closeDetached();
+
+  if (content.scrollTop !== scrollTop) content.scrollTop = scrollTop;
+  if (tabChanged && lastRenderedTab !== null) {
+    content.classList.remove("tab-enter");
+    void content.offsetWidth;
+    content.classList.add("tab-enter");
   }
-  const detailOverlay = $(".detail-overlay");
-  if (suppressDetailAnimation) detailOverlay?.classList.add("no-entry-animation");
+  if (suppressDetailAnimation) $(".detail-overlay")?.classList.add("no-entry-animation");
+  focusOverlay({ dialogChanged, previewChanged });
+  lastRenderedTab = state.tab;
+}
+
+// Moves focus into the dialog, the content preview or the detail panel. A
+// dialog or preview that stayed in the page keeps the focus it has.
+function focusOverlay({ dialogChanged, previewChanged }) {
+  const dialog = $(".app-modal");
   const contentPreviewPanel = $(".content-preview");
   const detailPanel = $(".detail-overlay-panel");
-  const dialog = $(".app-modal");
-  if (dialog) (dialog.querySelector("[data-modal-input]") || dialog.querySelector("[data-action=modal-cancel]") || dialog).focus({ preventScroll: true });
-  else if (contentPreviewPanel) contentPreviewPanel.focus({ preventScroll: true });
-  else if (detailPanel) detailPanel.focus({ preventScroll: true });
-  lastRenderedTab = state.screen === "app" ? state.tab : null;
+  if (dialog) {
+    if (dialogChanged) (dialog.querySelector("[data-modal-input]") || dialog.querySelector("[data-action=modal-cancel]") || dialog).focus({ preventScroll: true });
+  } else if (contentPreviewPanel) {
+    if (previewChanged) contentPreviewPanel.focus({ preventScroll: true });
+  } else if (detailPanel) {
+    detailPanel.focus({ preventScroll: true });
+  }
 }
 
 // The boot screen stays only while the initial data loads: no minimum time.
@@ -4210,9 +3505,9 @@ async function loadBasics() {
       loadDiskHealth(state.selectedDrive?.letter).catch(() => {});
     }
 
-    refreshUpdateState()
+    updateController.refresh()
       .then(() => {
-        if (state.settings?.update?.checkOnStartup !== false) runUpdateCheck(false);
+        if (state.settings?.update?.checkOnStartup !== false) updateController.check(false);
       })
       .catch(() => {});
 
@@ -4502,46 +3797,6 @@ async function refreshScanComparison() {
     state.scanComparison = buildScanComparison(state.scanResult, snapshot);
   } catch {
     state.scanComparison = null;
-  }
-}
-
-async function refreshUpdateState() {
-  if (!api.getUpdateState) return;
-  state.update = await api.getUpdateState();
-  if (state.screen === "app") render();
-}
-
-async function runUpdateCheck(manual = true) {
-  if (!api.checkForUpdates) return;
-  state.update = { ...state.update, status: "checking", progress: 0, error: "" };
-  if (state.screen !== "welcome") render();
-  try {
-    state.update = await api.checkForUpdates({ manual });
-    if (state.screen !== "welcome") render();
-    if (manual) {
-      const meta = updateStatusMeta(state.update.status);
-      setToast(meta.label);
-    }
-  } catch (error) {
-    state.update = { ...state.update, status: "error", error: cleanIpcError(error), progress: 0 };
-    render();
-    if (manual) setToast(cleanIpcError(error));
-  }
-}
-
-async function runUpdateDownload() {
-  if (!api.downloadUpdate) return;
-  state.update = { ...state.update, status: "downloading", progress: 0, error: "" };
-  render();
-  try {
-    state.update = await api.downloadUpdate();
-    render();
-    if (state.update.status === "downloaded") setToast("Atualização baixada.");
-    if (state.update.status === "error" || state.update.status === "offline") setToast(state.update.error || "Download interrompido.");
-  } catch (error) {
-    state.update = { ...state.update, status: "error", error: cleanIpcError(error), progress: 0 };
-    render();
-    setToast(cleanIpcError(error));
   }
 }
 
@@ -5053,60 +4308,11 @@ document.addEventListener("click", async (event) => {
       await refreshData();
     }
     if (state.tab === "updates") {
-      await refreshUpdateState();
+      await updateController.refresh();
     }
     render();
   }
-  if (action === "update-check") {
-    await runUpdateCheck(true);
-  }
-  if (action === "update-download") {
-    await runUpdateDownload();
-  }
-  if (action === "update-open-releases") {
-    await api.openReleases();
-  }
-  if (action === "update-open-release") {
-    await api.openUpdateRelease();
-  }
-  if (action === "update-open-downloaded") {
-    try {
-      await api.openDownloadedUpdate();
-    } catch (error) {
-      setToast(cleanIpcError(error));
-    }
-  }
-  if (action === "update-show-downloaded") {
-    try {
-      await api.showDownloadedUpdate();
-    } catch (error) {
-      setToast(cleanIpcError(error));
-    }
-  }
-  if (action === "update-install-restart") {
-    const ok = await confirmModal({
-      title: "Reiniciar para atualizar",
-      message: "O DiskSnoop será fechado e reaberto pelo instalador para aplicar a atualização baixada. Faça isso apenas quando nenhum scan ou ação de quarentena estiver em andamento.",
-      confirmText: "Reiniciar",
-      icon: "refresh"
-    });
-    if (!ok) return;
-    try {
-      await api.installUpdateAndRestart();
-    } catch (error) {
-      setToast(cleanIpcError(error));
-    }
-  }
-  if (action === "update-ignore") {
-    state.update = await api.ignoreUpdateVersion();
-    render();
-    setToast("Versão ignorada.");
-  }
-  if (action === "update-remind") {
-    state.update = await api.rememberUpdateLater();
-    render();
-    setToast("Vou lembrar de novo amanhã.");
-  }
+  if (await updateController.handleAction(action)) return;
   if (action === "select-overview-candidate") {
     state.selectedItem = findCandidate(id);
     state.tab = "candidates";
@@ -5846,7 +5052,7 @@ document.addEventListener("change", async (event) => {
       [pref]: event.target.checked
     };
     state.settings = normalizeTheme(await saveSettings(state.settings));
-    await refreshUpdateState();
+    await updateController.refresh();
     render();
     return;
   }

@@ -5294,8 +5294,16 @@ details.settings-card[open] summary::after {
   width: max-content;
 }
 
+/* App shell slots and the roots of the tabs rendered with lit-html (1.15, F8)
+   generate no box: layout and selectors see their children. */
+.shell-slot,
+.tab-root {
+  display: contents;
+}
+
 /* Shared page density: tabs use the same content width, hierarchy and controls. */
-.content > section {
+.content > section,
+.content > .tab-root > section {
   width: min(100%, var(--page-content-max));
   margin-right: auto;
   margin-left: auto;

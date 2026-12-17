@@ -14,4 +14,6 @@ import "./candidate-ai-analysis.js";
 import "./candidate-batch-actions.js";
 import "./candidate-space.js";
 import "./custom-select.js";
+// Settings, History and Update, rendered with lit-html (F8 of 1.15).
+import "./tabs/index.js";
 import "./renderer.js";

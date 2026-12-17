@@ -59,26 +59,40 @@
     return locales?.[locale]?.messages?.[key] || locales?.[fallbackLocale]?.messages?.[key] || key;
   }
 
-  // A message as HTML: the text of the template is escaped and each {param}
-  // is inserted as protected data. Unknown params become "", as in translate.
-  function formatHtml(locale, key, params = {}) {
+  // A message split into its text and its {param} values, in order. Unknown
+  // or empty params are left out, as in translate. The tabs rendered with
+  // lit-html (F8) bind each piece as text; formatHtml builds HTML from them.
+  function formatParts(locale, key, params = {}) {
     const template = String(messageTemplate(locale, key));
-    let html = "";
+    const parts = [];
     let last = 0;
     for (const match of template.matchAll(/\{(\w+)\}/g)) {
-      html += escapeHtml(template.slice(last, match.index));
-      const value = Object.hasOwn(params, match[1]) ? params[match[1]] : null;
-      if (value != null && value !== "") html += dataHtml(value);
+      if (match.index > last) parts.push({ text: template.slice(last, match.index) });
+      const value = Object.hasOwn(params || {}, match[1]) ? params[match[1]] : null;
+      if (value != null && value !== "") parts.push({ param: match[1], value: String(value) });
       last = match.index + match[0].length;
     }
-    return html + escapeHtml(template.slice(last));
+    if (last < template.length) parts.push({ text: template.slice(last) });
+    return parts;
   }
+
+  // A message as HTML: the text of the template is escaped and each {param}
+  // is inserted as protected data.
+  function formatHtml(locale, key, params = {}) {
+    return formatParts(locale, key, params).map((part) => (part.param ? dataHtml(part.value) : escapeHtml(part.text))).join("");
+  }
+
+  // Regions rendered by lit-html from translation keys (F8 of 1.15) carry
+  // this attribute. The translator skips them as it skips data: lit-html owns
+  // their text nodes, and their text is already in the interface language.
+  // It is a marker of its own because translate="no" means "user data".
+  const MANAGED_ATTRIBUTE = "data-i18n-managed";
 
   function isProtected(element) {
-    return element.getAttribute?.("translate") === "no";
+    return element.getAttribute?.("translate") === "no" || element.hasAttribute?.(MANAGED_ATTRIBUTE) === true;
   }
 
-  const PROTECTED_SELECTOR = '[translate="no"]';
+  const PROTECTED_SELECTOR = '[translate="no"], [data-i18n-managed]';
 
   window.diskSnoopI18n = {
     locales,
@@ -1081,10 +1095,13 @@
     escapeHtml,
     dataHtml,
     formatHtml,
+    formatParts,
+    MANAGED_ATTRIBUTE,
     isProtected,
     // Translates the Portuguese text left in a rendered tree: text nodes,
     // title and placeholder (the same places as in 1.14.1). Everything inside
-    // an element marked translate="no" is skipped, with its attributes. The
+    // an element marked translate="no" or managed by lit-html is skipped,
+    // with its attributes. The
     // walk and the attribute lookup are native; only the texts outside marked
     // subtrees reach the dictionary. Returns counts, for tests and benchmarks.
     translateTree(locale, root) {
