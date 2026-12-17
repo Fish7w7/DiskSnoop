@@ -1598,8 +1598,40 @@ function buildScanComparison(current, previous) {
     reviewableNoiseThreshold: overviewComparison.reviewableNoiseThreshold(now.reviewableBytes),
     duplicateDelta: now.duplicateBytes - before.duplicateBytes,
     candidateDelta: now.candidates - before.candidates,
+    // Candidate and folder sizes are logical in both methods, so the deltas
+    // above stay valid. A change of method is only flagged: the bytes
+    // excluded for hard links are never shown as space that changed.
+    measurement: codes.compareMeasurement(current, previous),
     categoryRows
   };
+}
+
+// Rows of the scan report about how sizes were measured.
+function measurementRows(result) {
+  const logical = Number(result?.mappedBytes || 0);
+  const measured = codes.hardLinkMeasurement(result);
+  const row = (label, value) => `<div><span>${escapeHtml(label)}</span><strong>${escapeHtml(value)}</strong></div>`;
+  if (!measured) {
+    return row(t("overview.logicalSize"), compactBytes(logical)) + row(t("overview.measurementMethod"), t("overview.measurementV1"));
+  }
+  if (measured.uniqueBytesStatus === "notDeduplicated") {
+    return row(t("overview.logicalSize"), compactBytes(measured.logicalBytes)) + row(t("overview.measurementMethod"), t("overview.hardLinksUnidentified"));
+  }
+  // Partial: some linked paths were counted per path, so the unique total
+  // may be above the real one and is labeled as such.
+  const uniqueLabel = measured.uniqueBytesStatus === "exact" ? t("overview.uniqueSize") : t("overview.uniqueSizePartial");
+  return row(t("overview.logicalSize"), compactBytes(measured.logicalBytes))
+    + row(uniqueLabel, compactBytes(measured.uniqueBytes))
+    + row(t("overview.hardLinkBytes"), compactBytes(measured.hardLinkBytesExcluded));
+}
+
+function measurementNote(result) {
+  const measured = codes.hardLinkMeasurement(result);
+  if (!measured || measured.uniqueBytesStatus === "notDeduplicated") return "";
+  const partial = measured.uniqueBytesStatus !== "partial" ? ""
+    : measured.pathsWithoutIdentity > 0 ? ` ${t("overview.hardLinkPartialNote", { count: formatCount(measured.pathsWithoutIdentity) })}`
+      : ` ${t("overview.hardLinkRecheckNote")}`;
+  return (measured.hardLinkBytesExcluded > 0 ? ` ${t("overview.hardLinkNote")}` : "") + partial;
 }
 
 function signedBytes(value) {
@@ -1633,12 +1665,16 @@ function scanComparisonPanel() {
   const reviewableSummary = comparison.reviewableStable
     ? t("overview.reviewableStable")
     : t("overview.reviewableDelta", { value: signedBytes(comparison.reviewableDelta) });
+  const methodNote = comparison.measurement && !comparison.measurement.sameMethod
+    ? `<p>${escapeHtml(t("overview.measurementChanged", { previous: comparison.measurement.previous, current: comparison.measurement.current }))}</p>`
+    : "";
   return `
     <section class="overview-comparison">
       <span class="mini-icon">${icon("clock")}</span>
       <div>
         <strong>Desde ${escapeHtml(relativeDate(comparison.previousDate))}</strong>
         <p>${escapeHtml(reviewableSummary)} · ${escapeHtml(t("overview.safePlanDelta", { value: signedBytes(comparison.safeDelta) }))} · ${escapeHtml(t("overview.candidateDelta", { value: signedCount(comparison.candidateDelta) }))}</p>
+        ${methodNote}
       </div>
     </section>
   `;
@@ -1779,10 +1815,11 @@ function overviewTab() {
               <div><span>${escapeHtml(t("overview.folders"))}</span><strong>${formatCount(result.directories)}</strong></div>
               <div><span>${escapeHtml(t("overview.skipped"))}</span><strong>${formatCount(result.skipped)}</strong></div>
               <div><span>${escapeHtml(t("overview.roots"))}</span><strong>${formatCount(scannedRoots)}</strong></div>
+              ${measurementRows(result)}
             </div>
             <div class="report-note">
               ${icon("shield")}
-              <span>${escapeHtml(t("overview.noAutoDelete"))} ${escapeHtml(duplicateReviewable ? t("overview.duplicatesNeedManual", { size: compactBytes(duplicateReviewable) }) : t("overview.reviewBeforeDelete"))}</span>
+              <span>${escapeHtml(t("overview.noAutoDelete"))} ${escapeHtml(duplicateReviewable ? t("overview.duplicatesNeedManual", { size: compactBytes(duplicateReviewable) }) : t("overview.reviewBeforeDelete"))}${escapeHtml(measurementNote(result))}</span>
             </div>
           </div>
         </section>
@@ -2058,6 +2095,7 @@ function folderDetails(item) {
         ${isProtectedUiPath(item.path) ? reviewCallout("Componente protegido", protectedPathInfo(item.path).reason, "shield", "warning") : ""}
         ${reviewCallout("Resumo seguro", item.reason || "Pasta grande detectada no scan.", "folder")}
         ${reviewCallout("O que conferir", guidance.text, guidance.icon, guidance.tone)}
+        ${folderHardLinkCallout(item)}
         ${childrenSummary(item)}
         <div class="detail-actions">
           <button class="secondary" data-action="open-selected">${icon("folder")}Abrir pasta</button>
@@ -2068,6 +2106,15 @@ function folderDetails(item) {
       </div>
     </section>
   `;
+}
+
+// Measurement v2: part of the folder's logical size belongs to files whose
+// smallest path is in another folder (hard links). Never freed space.
+function folderHardLinkCallout(item) {
+  const size = Number(item?.size || 0);
+  const unique = item?.uniqueSize;
+  if (typeof unique !== "number" || !(unique < size)) return "";
+  return reviewCallout(t("folders.hardLinkTitle"), t("folders.hardLinkText", { unique: compactBytes(unique), elsewhere: compactBytes(size - unique) }), "copy");
 }
 
 function safetyNote(title, text, iconName = "shield", tone = "info") {
@@ -4368,6 +4415,16 @@ function mergeElevatedRecheckResults(results) {
   // Paths beyond the listed ones were not rechecked and still count.
   state.scanResult.skipped = Math.max(remaining.length, Number(state.scanResult.skipped || 0) - recovered);
   state.scanResult.mappedBytes = Number(state.scanResult.mappedBytes || 0) + recoveredBytes;
+  const measurement = state.scanResult.measurement;
+  if (codes.hardLinkMeasurement(state.scanResult) && recoveredBytes > 0) {
+    // The elevated recheck has no file identities: its bytes count once per
+    // path, in both totals (no hard link deduplication without identity),
+    // so an exact unique total becomes partial.
+    measurement.logicalBytes += recoveredBytes;
+    measurement.uniqueBytes += recoveredBytes;
+    measurement.recheckedBytesWithoutIdentity = Number(measurement.recheckedBytesWithoutIdentity || 0) + recoveredBytes;
+    if (measurement.uniqueBytesStatus === "exact") measurement.uniqueBytesStatus = "partial";
+  }
   persistLastScan(state.scanResult);
   return { recovered, remaining: remaining.length };
 }

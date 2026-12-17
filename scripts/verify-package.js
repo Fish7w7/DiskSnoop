@@ -27,6 +27,7 @@ const REQUIRED = [
   "src/main/main.js",
   "src/main/preload.js",
   "src/scanner/scanner.js",
+  "src/scanner/hardlinks.js",
   "src/shared/codes.js",
   "src/renderer/index.html",
   "src/renderer/styles.css",

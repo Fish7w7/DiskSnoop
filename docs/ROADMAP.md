@@ -183,7 +183,7 @@ Tornar dados e código evolutivos **sem mudança visível**, com uma linha de ba
 | F3 | Durabilidade das gravações, rotação do log de auditoria, limite de `skippedPaths`, fim da espera artificial, versão centralizada, formatação por idioma | 🟢 Validado (aprovado em 14/12/2026, com os ajustes finais). Detalhes abaixo. |
 | F4 | Códigos canônicos, erros IPC `{code, params}`, migração da quarentena | 🟢 Validado (aprovado em 16/12/2026). Detalhes abaixo. |
 | F5 | Snapshots em `scans/<id>.json.gz` + `scans/index.json` | 🟢 Validado (aprovado em 16/12/2026, com os ajustes finais). Detalhes abaixo. |
-| F6 | Hard links e `measurementVersion: 2` | ⚪ Planejado |
+| F6 | Hard links e `measurementVersion: 2` | 🟢 Validado (aprovado em 16/12/2026, com os ajustes finais). Precisão mantida; o aumento de memória em `C:\Windows` (meta de 5% não atingida) foi aceito. Detalhes abaixo. |
 | F7 | Tradução restrita aos textos da interface | ⚪ Planejado |
 | F8 | Modularização inicial e lit-html em Configurações, Histórico e Atualização | ⚪ Planejado |
 | F9 | Consolidação: benchmarks comparativos, matriz de compatibilidade, build e documentação da assinatura digital | ⚪ Planejado |
@@ -445,6 +445,75 @@ Tornar dados e código evolutivos **sem mudança visível**, com uma linha de ba
 - A migração de um arquivo antigo muito grande (265 MB no teste) usa até cerca de 850 MB uma vez e atrasa a aba Histórico até terminar (aceito na aprovação). **Otimização futura:** migração incremental (ler `scan-snapshots.json` em fluxo, um relatório por vez, e liberar o histórico à medida que cada um é copiado).
 - A taxa de compactação dos sintéticos grandes é inflada; SSD e cache frio não medidos.
 
+#### F6 — Hard links e versionamento da medição (🟢 Validado em 16/12/2026)
+
+- **Identificação** (`src/scanner/hardlinks.js`, sem dependências):
+  - só arquivos cujo `lstat` informa `nlink > 1` entram no livro; custo e memória acompanham os arquivos com hard links, não o tamanho do scan;
+  - identidade = volume (`dev`) + número do arquivo (`ino`), comparada pelo **valor exato**. Um inteiro até `Number.MAX_SAFE_INTEGER` (2^53 − 1) chega do `lstat` comum sem perda, e um maior sempre chega acima desse limite; então um `Number` até o limite é o id exato e, acima dele, o id é relido com `lstat({ bigint: true })`. O mesmo id é sempre do mesmo tipo (Number até o limite, BigInt acima), sem conversão com perda;
+  - **sem deduplicação** quando a identidade não é confiável: volume que não é NTFS (ReFS tem ids de 128 bits que o Node trunca; FAT, exFAT e rede não têm id estável), sistema de arquivos desconhecido, id 0 ou não inteiro, falha do `lstat` BigInt, arquivo alterado entre as duas leituras (tamanho ou `nlink` diferentes) ou com outro tamanho no segundo link (alterado durante o scan). Nesses casos cada caminho conta, como na v1, e o motivo fica contado no relatório;
+  - links simbólicos, junctions e outros pontos de reparse continuam **não seguidos**;
+  - o tipo de volume vem do `fileSystem` que o app já lê de `Win32_LogicalDisk`.
+- **Semântica** (`measurementVersion: 2`, `result.measurement`):
+  - `logicalBytes`: soma de todos os caminhos encontrados (igual a `mappedBytes`, que **mantém o significado da v1**);
+  - `uniqueBytesStatus`: `exact` (todo caminho com hard links teve identidade confiável), `partial` (algum contou por caminho: identidade indisponível, arquivo alterado ou bytes somados pela revalidação elevada) ou `notDeduplicated` (volume sem identidade confiável). A leitura (`codes.hardLinkMeasurement`) recalcula pelos contadores e fica com o pior dos dois. Um total `partial` aparece como **"Bytes únicos (parcial)"**, com a nota de quantos caminhos contaram sem identificação e de que o valor pode estar acima do real; `notDeduplicated` não mostra bytes únicos. Só totais `exact` entram na comparação de bytes únicos;
+  - `uniqueBytes`: cada arquivo uma vez dentro do escopo; um arquivo com links fora do escopo conta uma vez, no escopo;
+  - `hardLinkBytesExcluded`: bytes contados mais de uma vez por hard links. **Nunca** apresentado como espaço liberado, recuperável ou redução;
+  - `allocatedBytes: null` e `allocatedBytesStatus: "notMeasured"`: o motor Node não mede alocação e nada é estimado (fica para o motor nativo, 1.18);
+  - `folderAttribution: "smallestPath"`; `hardLinks`: confiabilidade, motivo, caminhos com links, identidades compartilhadas, identidades com links fora do escopo, identidades indisponíveis ou alteradas, identidades guardadas, pastas com débito e leituras BigInt.
+- **Atribuição por pasta:**
+  - os bytes de um arquivo com vários links no escopo ficam com o link de **menor caminho normalizado** (a mesma chave de caminho da quarentena: minúsculas, comparação ordinal);
+  - **desempate determinístico:** caminhos diferentes com a mesma chave (nomes que só diferem em maiúsculas, possíveis em pastas com diferenciação de maiúsculas) são ordenados pelo caminho como escrito, também em ordem ordinal (`A` antes de `a`);
+  - os débitos ficam pelo **caminho exato** da pasta (normalizado, maiúsculas preservadas), então duas pastas com a mesma chave nunca dividem débitos;
+  - o vencedor é mantido de forma incremental, guardando por identidade só a chave da pasta (compartilhada pelos arquivos da pasta) e o nome em minúsculas; a comparação é feita caractere a caractere, sem montar caminhos;
+  - quando aparece um caminho menor, o anterior passa a perdedor, então o resultado **não depende da ordem de enumeração**;
+  - cada pasta no caminho de um link perdedor, até a raiz do scan, recebe um débito: `uniqueSize = size − débito`. `size` continua lógico;
+  - `uniqueSize` aparece nas pastas grandes, nos candidatos de pasta, nos filhos resumidos e no resumo da raiz. A soma das raízes é igual a `uniqueBytes`;
+  - significado: `uniqueSize` de uma pasta é o que pertence a ela por essa regra. Não é o que se liberaria apagando a pasta: apagar o link vencedor não libera nada enquanto o perdedor existir, e apagar uma pasta só com perdedores também não.
+- **Interface:** o relatório do scan mostra tamanho lógico, bytes únicos e "contados mais de uma vez (hard links)", com a nota de que não são espaço liberável. Relatórios v1 mostram o tamanho lógico e "v1: hard links contados por caminho". Volume sem identidade confiável: "Hard links não identificados neste volume". Detalhe da pasta: quanto é dela e quanto ficou com outra pasta. A comparação entre scans continua com os tamanhos lógicos (equivalentes nas duas versões) e avisa quando o método mudou. Nada visual mudou além dessas linhas.
+- **Versionamento:** relatórios sem `measurementVersion` (ou com valor inválido) são v1 e nunca são reinterpretados. `codes.compareMeasurement` diz se os métodos são iguais e se os bytes únicos são comparáveis (só v2 × v2 com identidade confiável nos dois). A revalidação elevada soma os bytes recuperados ao lógico e ao único (sem identidade, sem deduplicação) e os registra em `recheckedBytesWithoutIdentity`.
+- **Segurança:** só medição. `linkedContent`, o bloqueio de mover arquivos com mais de um hard link, a proteção das pastas sincronizadas, a validação de identidade, a quarentena, as regras de detecção e a recuperação não mudaram (candidatos, pastas grandes e duplicados idênticos aos da 1.14.1 no mesmo fixture). A deduplicação contábil nunca autoriza excluir ou mover.
+- **Testes** (`tests/hardlinks.test.js`, 16, com o scanner real num fixture em `tmp/`):
+  - recontagem independente (`lstat` BigInt, sem código do DiskSnoop além da chave de caminho) dos totais e do tamanho único de **cada pasta** e dos filhos resumidos;
+  - links na mesma pasta e em pastas diferentes; o vencedor lido depois do perdedor (`_Zeta` × `Alfa`, `a b` × `a`); caminhos com mais de 260 caracteres; nomes Unicode; junction (não seguida) e link simbólico de arquivo quando o Windows permite criá-lo;
+  - scan parcial (`includedPaths`) com links fora do escopo: contam uma vez, e as raízes somam `uniqueBytes`;
+  - **ids acima de 2^53 no scanner real** (pré-carregamento de teste que soma 2^60 aos ids: o `Number` sai arredondado e ids vizinhos colidem, o BigInt sai exato): totais e pastas iguais à recontagem;
+  - volume não NTFS: nada deduplicado, motivo registrado;
+  - mesma chave para caminhos diferentes: o mesmo vencedor e os mesmos débitos nas duas ordens, pastas `A` e `a` com débitos separados; o teste com o scanner real numa pasta com diferenciação de maiúsculas **é pulado nesta máquina** (o Windows exige elevação ou o recurso do WSL para ativá-la) e roda onde ela puder ser criada;
+  - identificação incompleta: `partial` por identidade indisponível, alterada ou revalidação elevada, `notDeduplicated` sem identidade, status gravado que não pode melhorar o calculado, fora da comparação, e rótulo "parcial" na interface nos dois idiomas;
+  - unidades: ids acima da precisão de `Number`, identidades inválidas, arquivo alterado entre as leituras e durante o scan, 60 ordens de enumeração com o mesmo resultado, a comparação sem montar caminhos contra a ordem da chave completa;
+  - classificação, proteções, candidatos, pastas grandes e duplicados **iguais aos da 1.14.1 real** (scanner da tag) no mesmo fixture;
+  - relatórios v1 (fixtures da 1.10 à 1.14.1) continuam v1 e com os números gravados; comparação v1 × v2, v2 × v2 e identidade não confiável; relatório v2 gravado e relido pelo armazenamento da F5 sem perder a medição; a correção de hard links nunca entra nos deltas da comparação.
+- **Mutação:** 18/18 pegas (H1–H18). Na aprovação: sem desempate entre caminhos com a mesma chave, débitos juntados para pastas com a mesma chave, identificação parcial mostrada como exata, scanner informando todo total como exato. As 14 anteriores: id arredondado aceito como exato, primeiro link encontrado ficando com os bytes, arquivo alterado deduplicado, volume não confiável deduplicado, BigInt não conferido com o primeiro `lstat`, qualquer sistema de arquivos aceito, scanner sem procurar hard links, bytes únicos iguais aos lógicos, pastas sem tamanho único, relatório sem versão lido como v2, únicos comparados sem identidade confiável, `mappedBytes` deixando de ser lógico, scanner sem ler ids BigInt, separador ordenado antes dos outros caracteres.
+- **Suíte:** 290/290 (1 teste pulado, explicado acima) depois dos ajustes da aprovação; ESLint sem problemas novos; knip limpo; sintaxe OK (60 arquivos); Playwright 5/5; pacote montado em `tmp/` e verificado (41 arquivos, `hardlinks.js` incluído e agora exigido); hashes de `release/` conferidos.
+- **Desempenho** ([`docs/benchmarks/2026-12-16-f6.md`](benchmarks/2026-12-16-f6.md), scanner da F5 × F6 alternados na mesma sessão):
+  - **precisão exata no corpus:** 1.867.502.209 bytes únicos e 171.929.510 contados mais de uma vez, iguais à recontagem da F1;
+  - corpus: tempo −0,2%, CPU −1,7%, pico do working set +0,1% (132,0 → 132,1 MB), heap +3,2%, 300 identidades guardadas;
+  - `C:\Windows`: 35.388 identidades (83.852 caminhos, 9,79 GB contados mais de uma vez), tempo +1 a +4%, CPU +2 a +6%, **pico do working set +28 a +32 MB (cerca de +30%)**, heap retido +7,5 MB (cerca de 215 B por identidade, débitos incluídos);
+  - **meta de ≤ 5% de memória:** atingida no corpus, **não atingida em `C:\Windows`**. **Decisão (16/12/2026): manter a precisão e aceitar o aumento**, sem limite artificial de identidades e mantendo a contabilização por pasta. A otimização do consumo fica para a 1.16.0 e o planejamento do motor nativo (abaixo).
+  - Otimizações sem mudar resultado: BigInt só acima de 2^53 (a primeira versão, com BigInt em todo arquivo com links, levava o pico do corpus de 132 para 161 MB) e chaves de pasta compartilhadas com comparação sem montar caminhos.
+- **Diferenças visuais:** três linhas no "Relatório do scan" da Visão geral (tamanho lógico, bytes únicos, contados mais de uma vez), uma frase na nota abaixo dele e na comparação entre scans quando os métodos diferem, e um aviso no detalhe da pasta quando parte dela pertence a outra pasta. Sem mudança de estilo.
+
+**Ajustes da aprovação (16/12/2026):** desempate determinístico e débitos pelo caminho exato; `uniqueBytesStatus` e o rótulo "parcial"; registro da otimização de memória na 1.16.0 e no motor nativo. Os benchmarks da F6 não foram repetidos: os ajustes não mudam o que é guardado por identidade (o nome original substituiu o nome em minúsculas e a pasta como escrita é a string que o scanner já tinha) e só acrescentam uma normalização por débito. Só os testes, as mutações, o lint, o knip e o Playwright foram repetidos.
+
+**Execuções descartadas:**
+- Na primeira execução dos testes, 3 falhas eram dos próprios testes e foram corrigidas neles:
+  - a expectativa de "Mesma" estava errada (ela também tem o menor caminho do temporário e do arquivo Unicode, como a recontagem mostrou);
+  - `legacySource()` foi usado sem `.dir`;
+  - a verificação do texto do renderer cobria código demais.
+- A primeira execução da mutação falhou na cópia sem `node_modules`. Corrigido em `bench/lib/common.js`: o executável do Electron passa a ser encontrado pelo pacote `electron`.
+- Na primeira medição isolada do livro, o script ainda usava a interface antiga e deu 0 pastas com débito. Foi corrigido e medido de novo.
+- Na validação dos ajustes, a primeira execução completa teve 1 falha no ciclo 1.14.1 ↔ 1.15 da F5 (`tests/scan-store.test.js`, código da F5 sem mudança). A mensagem dessa execução se perdeu; o teste levou 36 s, o que bate com o prazo de 30 s da espera pelo salvamento, que depende de PowerShell (inventário, pastas sincronizadas e lista de unidades) e fica mais lenta com a suíte inteira em paralelo. A causa não foi confirmada: a falha não se repetiu em mais 1 execução completa e 3 execuções concorrentes. O prazo do teste passou para 90 s (o limite do teste é 180 s) e a mensagem agora mostra o histórico encontrado. Depois disso: 289/290 (1 pulado).
+
+**Riscos e limitações:**
+- **Memória em pastas com muitos hard links:** cerca de 215 B retidos por arquivo com links e pico cerca de 4 vezes maior (+30 MB em `C:\Windows`). Um volume inteiro do sistema pode ter algumas centenas de milhares desses arquivos.
+- `uniqueSize` de uma pasta não é espaço recuperável (ver acima). A interface diz isso, mas o número pode ser mal lido fora dela (JSON exportado).
+- A regra do menor caminho é estável para o mesmo escopo; escopos diferentes (`includedPaths`) podem atribuir o mesmo arquivo a pastas diferentes. Os totais continuam consistentes em cada escopo.
+- Um link criado ou removido durante o scan pode ser contado como caminho próprio (mesma regra de arquivo alterado; o total fica `partial` quando o tamanho mudou).
+- O desempate entre caminhos com a mesma chave não foi exercitado com o scanner real nesta máquina (pasta com diferenciação de maiúsculas indisponível sem elevação); está coberto pelo livro com os mesmos dados e por mutação.
+- A identificação vale só para NTFS informado pelo Windows. ReFS, FAT, exFAT e rede contam por caminho (v2 com `identityReliable: false`).
+- O tipo de volume vem da lista de unidades que o renderer envia (validada pelo `ipc-guard`). Um valor errado afeta só a medição, nunca proteções.
+- Cache frio e SSD não medidos.
+
 ### 3. Decisões aprovadas (14/12/2026)
 
 | # | Decisão |
@@ -469,7 +538,7 @@ Tornar dados e código evolutivos **sem mudança visível**, com uma linha de ba
 - Limitação aceita: um "Limpar histórico" feito **dentro da 1.14.1** não alcança os scans de `scans/`, que reaparecem ao voltar para a 1.15 (a 1.14.1 não os conhece). Documentar no README.
 
 **Hard links (F6)**
-- Deduplicação por `dev` + `ino` (`lstat` com `bigint` para arquivos com `nlink > 1`).
+- Deduplicação por `dev` + `ino` com valor exato para arquivos com `nlink > 1`: o `Number` do `lstat` comum quando é exato (até 2^53 − 1), `lstat` com `bigint` acima disso. *(Implementado na F6.)*
 - **Atribuição estável:** os bytes de um arquivo com vários links ficam com o link de **menor caminho normalizado** (comparação ordinal, sem diferenciar maiúsculas) dentro do escopo do scan, decidido depois da enumeração. Não depende da ordem de leitura do NTFS.
 - Três medidas distintas: **tamanho lógico** (soma de todos os links), **bytes únicos** (cada arquivo uma vez) e **espaço alocado**, que o motor Node não mede (fica `null` até o motor nativo).
 - Os bytes excluídos por hard links **nunca** são apresentados como espaço liberado ou recuperável.
@@ -519,6 +588,7 @@ Relatório e metodologia em [`benchmarks/2026-12-14-baseline-1.14.1.md`](benchma
    - `new RegExp` a cada texto traduzido.
    - Duplicados que só batem por nome.
    - IDs de pastas grandes que dependem da ordem da varredura.
+   - **Memória da contabilização de hard links (F6):** cerca de 215 B retidos por arquivo com hard links e pico de memória cerca de 30 MB maior em `C:\Windows` (35 mil identidades; meta de 5% não atingida e aceita na F6). Otimizar sem perder precisão nem a contabilização por pasta: por exemplo, identidades e débitos em estruturas compactas (arrays tipados e índices de pasta em vez de strings), liberar a identidade quando todos os links já foram vistos e, no contrato de motor, deixar a agregação fora do processo de listagem. Medir contra os números de [`benchmarks/2026-12-16-f6.md`](benchmarks/2026-12-16-f6.md).
 3. **Funcionalidades:**
    - **Contrato de motor:** a listagem separada da agregação e da classificação; protocolo v2 e resultado gravado em arquivo.
    - **Scanner Node:** fila de diretórios limitada.
@@ -559,7 +629,7 @@ Relatório e metodologia em [`benchmarks/2026-12-14-baseline-1.14.1.md`](benchma
 ## 1.18.0 — Native Engine · ⚪ Planejado (depende da decisão na 1.16)
 
 1. **Objetivos:** motor Rust **somente leitura** (D3) como padrão no Windows x64, com o motor Node como alternativa.
-2. **Problemas corrigidos:** detecção precisa de placeholders de nuvem por atributos (nunca lidos), hard links por FileId, tamanho alocado, tipos de reparse point.
+2. **Problemas corrigidos:** detecção precisa de placeholders de nuvem por atributos (nunca lidos), hard links por FileId, tamanho alocado, tipos de reparse point. **Memória dos hard links:** o livro de identidades da F6 roda no processo Node e custa cerca de 215 B por arquivo com links; no motor nativo, a deduplicação e a atribuição por pasta devem ficar no helper, com estruturas compactas, entregando ao JS só os totais e os débitos por pasta (mesma regra do menor caminho e mesmo desempate, para que os relatórios continuem comparáveis).
 3. **Funcionalidades:**
    - Executável à parte, `disksnoop-engine.exe`, sem rede e sem nenhuma API de escrita.
    - Listagem com `GetFileInformationByHandleEx(FileIdBothDirectoryInfo)`.

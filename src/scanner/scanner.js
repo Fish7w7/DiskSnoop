@@ -6,6 +6,7 @@ const { isSensitiveWindowsPath } = require("../main/quarantine-safety");
 const candidateSpace = require("../renderer/candidate-space");
 const codes = require("../shared/codes");
 const { classifyFile, classifyFolder, cacheChildLayout, directoryProtection, directoryContentRestriction, entryNames, protectedContext, statIdentity } = require("./cleanup-context");
+const { createHardLinkLedger, exactFolder, isReliableFileSystem, needsBigIntStat } = require("./hardlinks");
 
 let paused = false;
 let cancelled = false;
@@ -31,6 +32,9 @@ const state = {
   duplicateBuckets: new Map(),
   duplicateHashSkipped: 0,
   currentPath: "",
+  currentRoot: "",
+  // Hard link accounting (measurementVersion 2), created in start().
+  hardLinks: null,
   candidateRunId: "",
   startedAt: ""
 };
@@ -121,6 +125,31 @@ function maybeProgress(force = false) {
     mappedBytes: state.mappedBytes,
     candidates: state.candidates.length
   });
+}
+
+// A file whose lstat reports more than one link (see hardlinks.js). Its id
+// is read again with BigInt precision only when the Number id may have been
+// rounded. Measurement only.
+async function trackHardLink(dirPath, dirKey, name, stat) {
+  let bigStat = null;
+  if (state.hardLinks.reliable && needsBigIntStat(stat)) {
+    state.hardLinks.bigIntStatReads += 1;
+    try {
+      bigStat = await fs.lstat(path.join(dirPath, name), { bigint: true });
+    } catch {
+      bigStat = null;
+    }
+  }
+  state.hardLinks.ledger.add({ dir: dirPath, dirKey, name, root: state.currentRoot, stat, bigStat });
+}
+
+// Unique size of a folder item: its logical size minus the bytes of files
+// whose winning link is in another folder (hardlinks.js). Logical size kept.
+function withUniqueSize(item) {
+  if (!item || item.kind === "file" || typeof item.size !== "number") return item;
+  item.uniqueSize = Math.max(0, item.size - state.hardLinks.ledger.debit(item.path));
+  for (const child of item.children || []) withUniqueSize(child);
+  return item;
 }
 
 function addCandidate(candidate) {
@@ -315,6 +344,8 @@ async function scanDir(dirPath, directoryStat, parentNames, inheritedRestriction
     || (config.installedRoots.has(candidateSpace.pathKey(dirPath)) ? "application" : directoryProtection(dirPath, names));
   record.restriction = pathRestriction || directoryContentRestriction(dirPath, names) || inventoryRestriction(dirPath);
   const dependencyRoot = record.name.toLowerCase() === "node_modules";
+  // Path key of this folder, computed at its first hard-linked file.
+  let dirKey = "";
 
   for (const entry of entries) {
     await waitIfPaused();
@@ -359,6 +390,7 @@ async function scanDir(dirPath, directoryStat, parentNames, inheritedRestriction
     }
     state.files += 1;
     state.mappedBytes += stat.size;
+    if (stat.nlink > 1) await trackHardLink(dirPath, (dirKey ||= candidateSpace.pathKey(dirPath)), entry.name, stat);
     record.size += stat.size;
     record.files += 1;
     if (!record.modifiedAt || stat.mtime > record.modifiedAt) record.modifiedAt = stat.mtime;
@@ -460,6 +492,12 @@ async function start(payload) {
     appInventoryReliable: payload.settings.appInventoryReliable === true
   };
   state.candidateRunId = crypto.randomBytes(8).toString("hex");
+  const identityReliable = isReliableFileSystem(payload.drive?.fileSystem);
+  state.hardLinks = {
+    reliable: identityReliable,
+    bigIntStatReads: 0,
+    ledger: createHardLinkLedger({ reliable: identityReliable, reason: identityReliable ? "" : "fileSystem" })
+  };
   state.startedAt = nowIso();
   post("progress", { progress: 2, currentPath: payload.root, files: 0, directories: 0, skipped: 0, mappedBytes: 0, candidates: 0 });
 
@@ -468,6 +506,7 @@ async function start(payload) {
     const rootSummaries = [];
     for (const rootPath of roots) {
       state.currentPath = rootPath;
+      state.currentRoot = exactFolder(rootPath);
       maybeProgress(true);
       try {
         const summary = await inspectScanRoot(rootPath);
@@ -478,6 +517,9 @@ async function start(payload) {
       }
     }
     state.largeFolders.sort((a, b) => b.size - a.size);
+    state.largeFolders.forEach(withUniqueSize);
+    state.candidates.forEach(withUniqueSize);
+    rootSummaries.forEach(withUniqueSize);
     state.candidates = removeRedundantChildCandidates(state.candidates);
     state.candidates.sort((a, b) => Number(a.riskLevel === "protected") - Number(b.riskLevel === "protected") || b.size - a.size);
     const result = {
@@ -492,6 +534,20 @@ async function start(payload) {
       skipped: state.skipped,
       skippedPaths: [...state.skippedPaths.values()],
       mappedBytes: state.mappedBytes,
+      // Since 1.15 (F6). mappedBytes stays the logical size (every path),
+      // as in measurement version 1.
+      measurementVersion: codes.MEASUREMENT_VERSION,
+      measurement: {
+        logicalBytes: state.mappedBytes,
+        uniqueBytes: state.mappedBytes - state.hardLinks.ledger.excludedBytes,
+        // exact | partial (some linked paths counted per path) | notDeduplicated.
+        uniqueBytesStatus: state.hardLinks.ledger.uniqueBytesStatus(),
+        hardLinkBytesExcluded: state.hardLinks.ledger.excludedBytes,
+        allocatedBytes: null,
+        allocatedBytesStatus: "notMeasured",
+        folderAttribution: "smallestPath",
+        hardLinks: { ...state.hardLinks.ledger.summary(), bigIntStatReads: state.hardLinks.bigIntStatReads }
+      },
       rootSummary: rootSummaries[0] || null,
       scanRoots: roots,
       largeFolders: state.largeFolders.slice(0, 500),

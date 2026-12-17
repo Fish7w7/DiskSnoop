@@ -1,0 +1,767 @@
+{
+ "kind": "f6-hardlinks",
+ "date": "2026-12-16",
+ "environment": {
+  "date": "2026-12-17T00:49:21.685Z",
+  "os": "Windows_NT 10.0.26300",
+  "cpu": "Intel(R) Core(TM) i3-10100F CPU @ 3.60GHz",
+  "logicalCpus": 8,
+  "totalMemoryGB": 15.9,
+  "node": "v24.21.0",
+  "electron": "43.1.1"
+ },
+ "base": {
+  "ref": "c52bb04",
+  "commit": "c52bb04aaec4aac1b07ff501a5145ee8f34e8443"
+ },
+ "corpus": {
+  "tool": "node bench/hardlinks-bench.js --rounds 6 --label corpus-f6",
+  "summary": {
+   "base": {
+    "wallMs": {
+     "n": 6,
+     "median": 3617.6466,
+     "p90": 3661.2337,
+     "min": 3568.3896,
+     "max": 3661.2337
+    },
+    "cpuMs": {
+     "n": 6,
+     "median": 3749,
+     "p90": 3937,
+     "min": 3687,
+     "max": 3937
+    },
+    "peakWorkingSetMB": {
+     "n": 6,
+     "median": 132.02734375,
+     "p90": 136.0546875,
+     "min": 131.08203125,
+     "max": 136.0546875
+    },
+    "sampledPeakHeapUsedMB": {
+     "n": 6,
+     "median": 5.897411346435547,
+     "p90": 6.130634307861328,
+     "min": 5.803581237792969,
+     "max": 6.130634307861328
+    },
+    "entriesPerSecond": {
+     "n": 6,
+     "median": 8062.537776364363,
+     "p90": 8204.541342682985,
+     "min": 7996.484900704371,
+     "max": 8204.541342682985
+    }
+   },
+   "f6": {
+    "wallMs": {
+     "n": 6,
+     "median": 3611.5968,
+     "p90": 3710.1876,
+     "min": 3580.8458,
+     "max": 3710.1876
+    },
+    "cpuMs": {
+     "n": 6,
+     "median": 3686,
+     "p90": 3921,
+     "min": 3655,
+     "max": 3921
+    },
+    "peakWorkingSetMB": {
+     "n": 6,
+     "median": 132.07421875,
+     "p90": 136.80078125,
+     "min": 131.9453125,
+     "max": 136.80078125
+    },
+    "sampledPeakHeapUsedMB": {
+     "n": 6,
+     "median": 6.091686248779297,
+     "p90": 6.131378173828125,
+     "min": 5.849155426025391,
+     "max": 6.131378173828125
+    },
+    "entriesPerSecond": {
+     "n": 6,
+     "median": 8071.764901858731,
+     "p90": 8176.0013234862,
+     "min": 7890.975647700401,
+     "max": 8176.0013234862
+    }
+   }
+  },
+  "accuracy": {
+   "files": [
+    27767,
+    27767
+   ],
+   "logicalBytes": [
+    2039431719,
+    2039431719
+   ],
+   "uniqueBytes": [
+    1867502209,
+    1867502209
+   ],
+   "hardLinkBytesExcluded": [
+    171929510,
+    171929510
+   ],
+   "linkedFiles": [
+    913,
+    913
+   ],
+   "exact": true
+  },
+  "runs": {
+   "base": [
+    {
+     "warmup": true,
+     "wallMs": 3935.679,
+     "cpuMs": 4046,
+     "peakWorkingSetMB": 132.640625,
+     "sampledPeakHeapUsedMB": 5.981773376464844,
+     "entriesPerSecond": 7438.86887116556,
+     "files": 27767,
+     "directories": 1510,
+     "skipped": 0,
+     "mappedBytes": 2039431719,
+     "measurement": null
+    },
+    {
+     "warmup": false,
+     "wallMs": 3591.4945,
+     "cpuMs": 3687,
+     "peakWorkingSetMB": 132.93359375,
+     "sampledPeakHeapUsedMB": 6.011474609375,
+     "entriesPerSecond": 8151.759664395979,
+     "files": 27767,
+     "directories": 1510,
+     "skipped": 0,
+     "mappedBytes": 2039431719,
+     "measurement": null
+    },
+    {
+     "warmup": false,
+     "wallMs": 3661.2337,
+     "cpuMs": 3937,
+     "peakWorkingSetMB": 131.95703125,
+     "sampledPeakHeapUsedMB": 6.103160858154297,
+     "entriesPerSecond": 7996.484900704371,
+     "files": 27767,
+     "directories": 1510,
+     "skipped": 0,
+     "mappedBytes": 2039431719,
+     "measurement": null
+    },
+    {
+     "warmup": false,
+     "wallMs": 3568.3896,
+     "cpuMs": 3749,
+     "peakWorkingSetMB": 131.08203125,
+     "sampledPeakHeapUsedMB": 5.897411346435547,
+     "entriesPerSecond": 8204.541342682985,
+     "files": 27767,
+     "directories": 1510,
+     "skipped": 0,
+     "mappedBytes": 2039431719,
+     "measurement": null
+    },
+    {
+     "warmup": false,
+     "wallMs": 3617.6466,
+     "cpuMs": 3749,
+     "peakWorkingSetMB": 136.0546875,
+     "sampledPeakHeapUsedMB": 6.130634307861328,
+     "entriesPerSecond": 8092.830294700428,
+     "files": 27767,
+     "directories": 1510,
+     "skipped": 0,
+     "mappedBytes": 2039431719,
+     "measurement": null
+    },
+    {
+     "warmup": false,
+     "wallMs": 3631.2388,
+     "cpuMs": 3921,
+     "peakWorkingSetMB": 133,
+     "sampledPeakHeapUsedMB": 5.814338684082031,
+     "entriesPerSecond": 8062.537776364363,
+     "files": 27767,
+     "directories": 1510,
+     "skipped": 0,
+     "mappedBytes": 2039431719,
+     "measurement": null
+    },
+    {
+     "warmup": false,
+     "wallMs": 3646.8021,
+     "cpuMs": 3718,
+     "peakWorkingSetMB": 132.02734375,
+     "sampledPeakHeapUsedMB": 5.803581237792969,
+     "entriesPerSecond": 8028.129631712124,
+     "files": 27767,
+     "directories": 1510,
+     "skipped": 0,
+     "mappedBytes": 2039431719,
+     "measurement": null
+    }
+   ],
+   "f6": [
+    {
+     "warmup": true,
+     "wallMs": 3608.1862,
+     "cpuMs": 3796,
+     "peakWorkingSetMB": 131.55859375,
+     "sampledPeakHeapUsedMB": 6.195884704589844,
+     "entriesPerSecond": 8114.049103120011,
+     "files": 27767,
+     "directories": 1510,
+     "skipped": 0,
+     "mappedBytes": 2039431719,
+     "measurement": {
+      "logicalBytes": 2039431719,
+      "uniqueBytes": 1867502209,
+      "hardLinkBytesExcluded": 171929510,
+      "allocatedBytes": null,
+      "allocatedBytesStatus": "notMeasured",
+      "folderAttribution": "smallestPath",
+      "hardLinks": {
+       "identityReliable": true,
+       "linkedFiles": 913,
+       "sharedIdentities": 300,
+       "identitiesWithLinksOutsideScope": 0,
+       "identityUnavailable": 0,
+       "identityChanged": 0,
+       "trackedIdentities": 300,
+       "foldersWithDebit": 5,
+       "bigIntStatReads": 0
+      }
+     }
+    },
+    {
+     "warmup": false,
+     "wallMs": 3629.4117,
+     "cpuMs": 3796,
+     "peakWorkingSetMB": 131.9453125,
+     "sampledPeakHeapUsedMB": 6.131378173828125,
+     "entriesPerSecond": 8066.596578172711,
+     "files": 27767,
+     "directories": 1510,
+     "skipped": 0,
+     "mappedBytes": 2039431719,
+     "measurement": {
+      "logicalBytes": 2039431719,
+      "uniqueBytes": 1867502209,
+      "hardLinkBytesExcluded": 171929510,
+      "allocatedBytes": null,
+      "allocatedBytesStatus": "notMeasured",
+      "folderAttribution": "smallestPath",
+      "hardLinks": {
+       "identityReliable": true,
+       "linkedFiles": 913,
+       "sharedIdentities": 300,
+       "identitiesWithLinksOutsideScope": 0,
+       "identityUnavailable": 0,
+       "identityChanged": 0,
+       "trackedIdentities": 300,
+       "foldersWithDebit": 5,
+       "bigIntStatReads": 0
+      }
+     }
+    },
+    {
+     "warmup": false,
+     "wallMs": 3627.0878,
+     "cpuMs": 3655,
+     "peakWorkingSetMB": 132.1484375,
+     "sampledPeakHeapUsedMB": 6.047142028808594,
+     "entriesPerSecond": 8071.764901858731,
+     "files": 27767,
+     "directories": 1510,
+     "skipped": 0,
+     "mappedBytes": 2039431719,
+     "measurement": {
+      "logicalBytes": 2039431719,
+      "uniqueBytes": 1867502209,
+      "hardLinkBytesExcluded": 171929510,
+      "allocatedBytes": null,
+      "allocatedBytesStatus": "notMeasured",
+      "folderAttribution": "smallestPath",
+      "hardLinks": {
+       "identityReliable": true,
+       "linkedFiles": 913,
+       "sharedIdentities": 300,
+       "identitiesWithLinksOutsideScope": 0,
+       "identityUnavailable": 0,
+       "identityChanged": 0,
+       "trackedIdentities": 300,
+       "foldersWithDebit": 5,
+       "bigIntStatReads": 0
+      }
+     }
+    },
+    {
+     "warmup": false,
+     "wallMs": 3611.5968,
+     "cpuMs": 3906,
+     "peakWorkingSetMB": 136.80078125,
+     "sampledPeakHeapUsedMB": 6.097972869873047,
+     "entriesPerSecond": 8106.386626547018,
+     "files": 27767,
+     "directories": 1510,
+     "skipped": 0,
+     "mappedBytes": 2039431719,
+     "measurement": {
+      "logicalBytes": 2039431719,
+      "uniqueBytes": 1867502209,
+      "hardLinkBytesExcluded": 171929510,
+      "allocatedBytes": null,
+      "allocatedBytesStatus": "notMeasured",
+      "folderAttribution": "smallestPath",
+      "hardLinks": {
+       "identityReliable": true,
+       "linkedFiles": 913,
+       "sharedIdentities": 300,
+       "identitiesWithLinksOutsideScope": 0,
+       "identityUnavailable": 0,
+       "identityChanged": 0,
+       "trackedIdentities": 300,
+       "foldersWithDebit": 5,
+       "bigIntStatReads": 0
+      }
+     }
+    },
+    {
+     "warmup": false,
+     "wallMs": 3593.5502,
+     "cpuMs": 3686,
+     "peakWorkingSetMB": 136.125,
+     "sampledPeakHeapUsedMB": 5.849155426025391,
+     "entriesPerSecond": 8147.096428484566,
+     "files": 27767,
+     "directories": 1510,
+     "skipped": 0,
+     "mappedBytes": 2039431719,
+     "measurement": {
+      "logicalBytes": 2039431719,
+      "uniqueBytes": 1867502209,
+      "hardLinkBytesExcluded": 171929510,
+      "allocatedBytes": null,
+      "allocatedBytesStatus": "notMeasured",
+      "folderAttribution": "smallestPath",
+      "hardLinks": {
+       "identityReliable": true,
+       "linkedFiles": 913,
+       "sharedIdentities": 300,
+       "identitiesWithLinksOutsideScope": 0,
+       "identityUnavailable": 0,
+       "identityChanged": 0,
+       "trackedIdentities": 300,
+       "foldersWithDebit": 5,
+       "bigIntStatReads": 0
+      }
+     }
+    },
+    {
+     "warmup": false,
+     "wallMs": 3710.1876,
+     "cpuMs": 3921,
+     "peakWorkingSetMB": 132.05859375,
+     "sampledPeakHeapUsedMB": 6.091686248779297,
+     "entriesPerSecond": 7890.975647700401,
+     "files": 27767,
+     "directories": 1510,
+     "skipped": 0,
+     "mappedBytes": 2039431719,
+     "measurement": {
+      "logicalBytes": 2039431719,
+      "uniqueBytes": 1867502209,
+      "hardLinkBytesExcluded": 171929510,
+      "allocatedBytes": null,
+      "allocatedBytesStatus": "notMeasured",
+      "folderAttribution": "smallestPath",
+      "hardLinks": {
+       "identityReliable": true,
+       "linkedFiles": 913,
+       "sharedIdentities": 300,
+       "identitiesWithLinksOutsideScope": 0,
+       "identityUnavailable": 0,
+       "identityChanged": 0,
+       "trackedIdentities": 300,
+       "foldersWithDebit": 5,
+       "bigIntStatReads": 0
+      }
+     }
+    },
+    {
+     "warmup": false,
+     "wallMs": 3580.8458,
+     "cpuMs": 3655,
+     "peakWorkingSetMB": 132.07421875,
+     "sampledPeakHeapUsedMB": 6.100959777832031,
+     "entriesPerSecond": 8176.0013234862,
+     "files": 27767,
+     "directories": 1510,
+     "skipped": 0,
+     "mappedBytes": 2039431719,
+     "measurement": {
+      "logicalBytes": 2039431719,
+      "uniqueBytes": 1867502209,
+      "hardLinkBytesExcluded": 171929510,
+      "allocatedBytes": null,
+      "allocatedBytesStatus": "notMeasured",
+      "folderAttribution": "smallestPath",
+      "hardLinks": {
+       "identityReliable": true,
+       "linkedFiles": 913,
+       "sharedIdentities": 300,
+       "identitiesWithLinksOutsideScope": 0,
+       "identityUnavailable": 0,
+       "identityChanged": 0,
+       "trackedIdentities": 300,
+       "foldersWithDebit": 5,
+       "bigIntStatReads": 0
+      }
+     }
+    }
+   ]
+  }
+ },
+ "corpusFirstVersion": {
+  "note": "First version (BigInt lstat for every file with nlink > 1), 6 rounds alternated after a warm-up, raw rows not kept: peak working set median base 132.2 MB (131.3-134.0), f6 160.7 MB (138.6-163.4), f6 without the BigInt lstat 134.9 MB (132.3-135.0); heap 6.00 / 7.68 / 6.01 MB."
+ },
+ "windows": {
+  "note": "C:\\Windows, read-only metadata, warm cache. Rounds alternated; round 0 is a warm-up. f6-v1 = first version (identity of every linked file read with BigInt; full paths kept). Same runner as bench/hardlinks-bench.js.",
+  "runs": [
+   {
+    "scanner": "base",
+    "round": 0,
+    "wallMs": 64814,
+    "cpuMs": 48327,
+    "wsMB": 100,
+    "heapMB": 35.48,
+    "eps": 3303,
+    "files": 160347,
+    "dirs": 53747,
+    "skipped": 52,
+    "mapped": 35216862082,
+    "measurement": null
+   },
+   {
+    "scanner": "f6-v1",
+    "round": 0,
+    "wallMs": 39353,
+    "cpuMs": 37718,
+    "wsMB": 133.1,
+    "heapMB": 56.68,
+    "eps": 5440,
+    "files": 160346,
+    "dirs": 53747,
+    "skipped": 52,
+    "mapped": 35216853890,
+    "measurement": {
+     "unique": 25429406009,
+     "excluded": 9787447881,
+     "identityReliable": true,
+     "linkedFiles": 83852,
+     "sharedIdentities": 34576,
+     "identitiesWithLinksOutsideScope": 1063,
+     "identityUnavailable": 0,
+     "identityChanged": 0,
+     "trackedIdentities": 35388,
+     "foldersWithDebit": 17311,
+     "bigIntStatReads": 771
+    }
+   },
+   {
+    "scanner": "base",
+    "round": 1,
+    "wallMs": 38485,
+    "cpuMs": 37327,
+    "wsMB": 101.4,
+    "heapMB": 35.46,
+    "eps": 5563,
+    "files": 160346,
+    "dirs": 53747,
+    "skipped": 52,
+    "mapped": 35216853890,
+    "measurement": null
+   },
+   {
+    "scanner": "f6-v1",
+    "round": 1,
+    "wallMs": 42636,
+    "cpuMs": 40499,
+    "wsMB": 133.2,
+    "heapMB": 57,
+    "eps": 5021,
+    "files": 160346,
+    "dirs": 53747,
+    "skipped": 52,
+    "mapped": 35216853890,
+    "measurement": {
+     "unique": 25429406009,
+     "excluded": 9787447881,
+     "identityReliable": true,
+     "linkedFiles": 83852,
+     "sharedIdentities": 34576,
+     "identitiesWithLinksOutsideScope": 1063,
+     "identityUnavailable": 0,
+     "identityChanged": 0,
+     "trackedIdentities": 35388,
+     "foldersWithDebit": 17311,
+     "bigIntStatReads": 771
+    }
+   },
+   {
+    "scanner": "base",
+    "round": 2,
+    "wallMs": 46338,
+    "cpuMs": 42608,
+    "wsMB": 100.9,
+    "heapMB": 35.18,
+    "eps": 4620,
+    "files": 160346,
+    "dirs": 53747,
+    "skipped": 52,
+    "mapped": 35216853890,
+    "measurement": null
+   },
+   {
+    "scanner": "f6-v1",
+    "round": 2,
+    "wallMs": 39999,
+    "cpuMs": 39733,
+    "wsMB": 129.4,
+    "heapMB": 56.88,
+    "eps": 5352,
+    "files": 160346,
+    "dirs": 53747,
+    "skipped": 52,
+    "mapped": 35216853890,
+    "measurement": {
+     "unique": 25429406009,
+     "excluded": 9787447881,
+     "identityReliable": true,
+     "linkedFiles": 83852,
+     "sharedIdentities": 34576,
+     "identitiesWithLinksOutsideScope": 1063,
+     "identityUnavailable": 0,
+     "identityChanged": 0,
+     "trackedIdentities": 35388,
+     "foldersWithDebit": 17311,
+     "bigIntStatReads": 771
+    }
+   },
+   {
+    "scanner": "base",
+    "round": 3,
+    "wallMs": 37299,
+    "cpuMs": 36937,
+    "wsMB": 101,
+    "heapMB": 35.39,
+    "eps": 5740,
+    "files": 160346,
+    "dirs": 53747,
+    "skipped": 52,
+    "mapped": 35216853890,
+    "measurement": null
+   },
+   {
+    "scanner": "f6-v1",
+    "round": 3,
+    "wallMs": 38458,
+    "cpuMs": 38046,
+    "wsMB": 129.4,
+    "heapMB": 56.85,
+    "eps": 5567,
+    "files": 160346,
+    "dirs": 53747,
+    "skipped": 52,
+    "mapped": 35216853890,
+    "measurement": {
+     "unique": 25429406009,
+     "excluded": 9787447881,
+     "identityReliable": true,
+     "linkedFiles": 83852,
+     "sharedIdentities": 34576,
+     "identitiesWithLinksOutsideScope": 1063,
+     "identityUnavailable": 0,
+     "identityChanged": 0,
+     "trackedIdentities": 35388,
+     "foldersWithDebit": 17311,
+     "bigIntStatReads": 771
+    }
+   }
+  ]
+ },
+ "windowsRetained": {
+  "note": "C:\\Windows with --expose-gc: retainedMB = heap still used after two full collections when the scanner sends its result. v1 = first version, v2 = final (folder keys shared, comparison without building paths). 2 rounds alternated.",
+  "runs": [
+   {
+    "name": "pre",
+    "round": 0,
+    "wallMs": 38666,
+    "cpuMs": 37733,
+    "wsMB": 97.9,
+    "heapPeakMB": 36.14,
+    "retainedMB": 3.34
+   },
+   {
+    "name": "v1",
+    "round": 0,
+    "wallMs": 37562,
+    "cpuMs": 37108,
+    "wsMB": 129.4,
+    "heapPeakMB": 56.71,
+    "retainedMB": 10.89,
+    "unique": 25429406009,
+    "identities": 35388,
+    "folders": 17311
+   },
+   {
+    "name": "v2",
+    "round": 0,
+    "wallMs": 39007,
+    "cpuMs": 38296,
+    "wsMB": 131.4,
+    "heapPeakMB": 55.62,
+    "retainedMB": 10.89,
+    "unique": 25429406009,
+    "identities": 35388,
+    "folders": 17311
+   },
+   {
+    "name": "pre",
+    "round": 1,
+    "wallMs": 37327,
+    "cpuMs": 36249,
+    "wsMB": 103.6,
+    "heapPeakMB": 34.38,
+    "retainedMB": 3.34
+   },
+   {
+    "name": "v1",
+    "round": 1,
+    "wallMs": 37420,
+    "cpuMs": 37187,
+    "wsMB": 135.6,
+    "heapPeakMB": 55.67,
+    "retainedMB": 10.89,
+    "unique": 25429156153,
+    "identities": 35388,
+    "folders": 17311
+   },
+   {
+    "name": "v2",
+    "round": 1,
+    "wallMs": 38027,
+    "cpuMs": 37765,
+    "wsMB": 134.3,
+    "heapPeakMB": 55.34,
+    "retainedMB": 10.86,
+    "unique": 25429156153,
+    "identities": 35388,
+    "folders": 17311
+   }
+  ]
+ },
+ "ledger": {
+  "kind": "hardlinks-ledger",
+  "environment": {
+   "date": "2026-12-17T00:49:32.552Z",
+   "os": "Windows_NT 10.0.26300",
+   "cpu": "Intel(R) Core(TM) i3-10100F CPU @ 3.60GHz",
+   "logicalCpus": 8,
+   "totalMemoryGB": 15.9,
+   "node": "v24.21.0",
+   "electron": "43.1.1"
+  },
+  "identities": 100000,
+  "foldersWithDebit": 20002,
+  "retainedHeapBytes": 10662556,
+  "bytesPerIdentity": 107
+ },
+ "corpusIntermediate": {
+  "note": "Intermediate version (Number id used when exact, BigInt only above 2^53; full paths kept per identity). Columns: wallMs, cpuMs, peakWorkingSetMB, sampledPeakHeapUsedMB; 6 rounds after a warm-up, alternated with the base.",
+  "base": [
+   [
+    3985,
+    3921,
+    132.9,
+    6
+   ],
+   [
+    4003,
+    4078,
+    131.9,
+    6.17
+   ],
+   [
+    3932,
+    4061,
+    133,
+    6.1
+   ],
+   [
+    4026,
+    4093,
+    132,
+    5.97
+   ],
+   [
+    3992,
+    4187,
+    131.1,
+    5.87
+   ],
+   [
+    4012,
+    4186,
+    131.1,
+    5.91
+   ]
+  ],
+  "f6": [
+   [
+    4057,
+    4062,
+    136.2,
+    6.15
+   ],
+   [
+    3984,
+    4109,
+    137.6,
+    6.21
+   ],
+   [
+    3947,
+    4108,
+    137.6,
+    6.19
+   ],
+   [
+    4006,
+    4312,
+    134.3,
+    7.83
+   ],
+   [
+    3965,
+    4061,
+    158,
+    6.18
+   ],
+   [
+    3975,
+    4171,
+    136.1,
+    7.52
+   ]
+  ]
+ }
+}

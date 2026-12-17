@@ -22,6 +22,7 @@ Ferramentas da linha de base de desempenho e compatibilidade criada na 1.15.0 (f
 | `node bench/write-cost.js` | Custo das gravações duráveis (F3) contra o método da 1.14.1, por arquivo | 1 min |
 | `node bench/quarantine-normalize.js` | Normalização, migração e gravação dos registros da quarentena (F4) com 100 a 50.000 registros sintéticos | 1–2 min |
 | `node bench/scan-storage.js` | Snapshots: `scan-snapshots.json` × `scans/` (F5). Gravar, abrir, histórico, índice, migração, disco e pico de memória (um processo por operação) com 5 e 20 relatórios de 40 a 10.000 candidatos | 8–10 min |
+| `node bench/hardlinks-bench.js` | Hard links (F6): scanner antes da F6 (extraído de `--base`, padrão `c52bb04`) × atual, alternados, no corpus (ou `--target <pasta>`), com a precisão contra a recontagem do corpus; `--no-hash` sem o hash dos duplicados; `--ledger` mede a memória por identidade | 1–2 min no corpus; 5 min em `C:\Windows` com `--rounds 3` |
 
 Opções comuns: `--app <pasta>` mede outra cópia do código (por exemplo, um `git worktree` da tag `v1.14.1`), `--label <nome>` dá nome aos resultados, `--runs` e `--rounds` mudam o número de repetições.
 

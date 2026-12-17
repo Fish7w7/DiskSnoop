@@ -106,7 +106,11 @@ function environment() {
 }
 
 function electronExecutable() {
-  return path.join(REPO_ROOT, "node_modules", "electron", "dist", "electron.exe");
+  const local = path.join(REPO_ROOT, "node_modules", "electron", "dist", "electron.exe");
+  if (fs.existsSync(local)) return local;
+  // A copy without node_modules (scripts/mutation-check.js, in tmp/): the
+  // electron package exports the path of its executable.
+  return require("electron");
 }
 
 function writeJson(file, value) {

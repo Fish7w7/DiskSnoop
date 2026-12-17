@@ -30,13 +30,15 @@ const SCAN_SETTINGS = {
   appInventoryReliable: true
 };
 
-function runScanner({ scannerPath, root, keepResult = false }) {
+// fileSystem: what the app reads from Win32_LogicalDisk for the volume. The
+// F6 scanner identifies hard links only on NTFS; older scanners ignore it.
+function runScanner({ scannerPath, root, keepResult = false, fileSystem = "NTFS", settings = {}, includedPaths, preload = "", exposeGc = false }) {
   return new Promise((resolve, reject) => {
     const child = fork(path.join(__dirname, "scanner-host.js"), [], {
       execPath: common.electronExecutable(),
       // Node options of the parent (such as node --test's) are not Electron's.
-      execArgv: [],
-      env: { ...process.env, ELECTRON_RUN_AS_NODE: "1", BENCH_SCANNER: scannerPath },
+      execArgv: exposeGc ? ["--expose-gc"] : [],
+      env: { ...process.env, ELECTRON_RUN_AS_NODE: "1", BENCH_SCANNER: scannerPath, BENCH_PRELOAD: preload },
       stdio: ["ignore", "ignore", "pipe", "ipc"],
       windowsHide: true
     });
@@ -59,6 +61,8 @@ function runScanner({ scannerPath, root, keepResult = false }) {
           directories: result.directories,
           skipped: result.skipped,
           mappedBytes: result.mappedBytes,
+          measurementVersion: result.measurementVersion || 1,
+          measurement: result.measurement || null,
           candidates: result.candidates.length,
           largeFolders: result.largeFolders.length,
           duplicateGroups: result.duplicateGroups.length,
@@ -72,7 +76,8 @@ function runScanner({ scannerPath, root, keepResult = false }) {
     });
     child.on("error", reject);
     startedAt = process.hrtime.bigint();
-    child.send({ type: "start", payload: { drive: { letter: path.parse(root).root.slice(0, 2) }, root, settings: SCAN_SETTINGS } });
+    const runSettings = { ...SCAN_SETTINGS, ...settings, ...(includedPaths && { includedPaths }) };
+    child.send({ type: "start", payload: { drive: { letter: path.parse(root).root.slice(0, 2), fileSystem }, root, settings: runSettings } });
   });
 }
 

@@ -617,11 +617,13 @@ function fakeScanner(next) {
 
 async function scan(app, id) {
   assert.deepEqual(JSON.parse(JSON.stringify(await app("scan:start", { drive: { letter: "C:", total: 100, free: 50, used: 50 } }))), { ok: true });
-  const deadline = Date.now() + 30000;
+  // Saving waits for the app inventory, the sync folders and the drive list
+  // (PowerShell), which can take long while the whole suite runs in parallel.
+  const deadline = Date.now() + 90000;
   for (;;) {
     const history = await app("history:list");
     if (history.some((item) => String(item.id) === id)) return history;
-    if (Date.now() > deadline) assert.fail(`scan ${id} was not saved`);
+    if (Date.now() > deadline) assert.fail(`scan ${id} was not saved in 90 s; history: ${JSON.stringify(history.map((item) => item.id))}`);
     await new Promise((resolve) => setTimeout(resolve, 25));
   }
 }

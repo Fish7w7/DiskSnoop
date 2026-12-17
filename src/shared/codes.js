@@ -130,6 +130,69 @@
   const UPDATE_STATUSES = Object.freeze(["idle", "checking", "up-to-date", "available", "ignored", "downloading", "downloaded", "restart-required", "offline", "error"]);
   const RECHECK_STATUSES = Object.freeze(["completed", "cancelled", "timeout", "failed"]);
 
+  // ---- Measurement method of a scan report -----------------------------------
+  // 1: every path counted once per path (1.14.1 and earlier; also any report
+  //    without the field). 2: hard links identified by dev + ino (F6 of
+  //    1.15): logical sizes keep their meaning, and the report adds the
+  //    unique bytes and the bytes counted more than once. Allocated space is
+  //    not measured by the Node engine (null).
+  const MEASUREMENT_VERSION = 2;
+
+  function measurementVersion(result) {
+    const value = result?.measurementVersion;
+    return Number.isInteger(value) && value >= 1 ? value : 1;
+  }
+
+  // The hard link figures of a report, or null (version 1, or missing data).
+  // Old reports are never reinterpreted.
+  function hardLinkMeasurement(result) {
+    if (measurementVersion(result) < 2) return null;
+    const m = result?.measurement;
+    const finite = (value) => typeof value === "number" && Number.isFinite(value) && value >= 0;
+    if (!m || !finite(m.logicalBytes) || !finite(m.uniqueBytes) || !finite(m.hardLinkBytesExcluded)) return null;
+    return {
+      logicalBytes: m.logicalBytes,
+      uniqueBytes: m.uniqueBytes,
+      hardLinkBytesExcluded: m.hardLinkBytesExcluded,
+      allocatedBytes: finite(m.allocatedBytes) ? m.allocatedBytes : null,
+      identityReliable: m.hardLinks?.identityReliable === true,
+      uniqueBytesStatus: uniqueBytesStatus(m),
+      // Linked paths counted once per path because their identity was not
+      // trusted (unavailable or changed during the scan).
+      pathsWithoutIdentity: (m.hardLinks?.identityUnavailable || 0) + (m.hardLinks?.identityChanged || 0)
+    };
+  }
+
+  // "exact" only when every linked path had a trusted identity and no bytes
+  // were added without one (elevated recheck); "notDeduplicated" when the
+  // volume gives no trusted identity; "partial" otherwise. Read from the
+  // counters, never from a recorded status alone, and the worst one wins.
+  function uniqueBytesStatus(m) {
+    const order = ["exact", "partial", "notDeduplicated"];
+    let status = m.hardLinks?.identityReliable === true ? "exact" : "notDeduplicated";
+    if (status === "exact" && ((m.hardLinks?.identityUnavailable || 0) > 0 || (m.hardLinks?.identityChanged || 0) > 0 || (m.recheckedBytesWithoutIdentity || 0) > 0)) status = "partial";
+    const recorded = order.includes(m.uniqueBytesStatus) ? m.uniqueBytesStatus : "exact";
+    return order[Math.max(order.indexOf(status), order.indexOf(recorded))];
+  }
+
+  // How two reports compare. Logical sizes (candidates, folders, mapped
+  // bytes) mean the same in versions 1 and 2, so the usual comparison stays
+  // valid. Unique bytes compare only between two reports of version 2 whose
+  // unique totals are exact. The bytes excluded for hard links are never a
+  // change in disk space.
+  function compareMeasurement(current, previous) {
+    const now = measurementVersion(current);
+    const before = measurementVersion(previous);
+    const a = hardLinkMeasurement(current);
+    const b = hardLinkMeasurement(previous);
+    return {
+      current: now,
+      previous: before,
+      sameMethod: now === before,
+      uniqueComparable: Boolean(a && b && a.uniqueBytesStatus === "exact" && b.uniqueBytesStatus === "exact")
+    };
+  }
+
   // ---- Structured errors ------------------------------------------------------
   // Codes carried by IPC errors ({ ok: false, code, params, error }). The text
   // is "error.<code>" in the i18n files; a code is never shown to the user.
@@ -252,6 +315,10 @@
     pendingOperation,
     UPDATE_STATUSES,
     RECHECK_STATUSES,
+    MEASUREMENT_VERSION,
+    measurementVersion,
+    hardLinkMeasurement,
+    compareMeasurement,
     ERROR_CODES,
     MOVE_FAILURE_KIND,
     isErrorCode,

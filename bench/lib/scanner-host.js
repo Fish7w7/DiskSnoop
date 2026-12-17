@@ -19,6 +19,12 @@ const sampler = setInterval(() => {
 }, 50);
 sampler.unref();
 
+function retainedAfterGc() {
+  global.gc();
+  global.gc();
+  return { retainedHeapAfterGcBytes: process.memoryUsage().heapUsed };
+}
+
 const send = process.send.bind(process);
 process.send = (message, ...rest) => {
   if (message?.type === "done") {
@@ -33,11 +39,17 @@ process.send = (message, ...rest) => {
         peakWorkingSetBytes: usage.maxRSS * 1024,
         sampledPeakRssBytes: Math.max(peakRss, memory.rss),
         sampledPeakHeapUsedBytes: Math.max(peakHeapUsed, memory.heapUsed),
-        resultJsonBytes: Buffer.byteLength(JSON.stringify(message.result))
+        resultJsonBytes: Buffer.byteLength(JSON.stringify(message.result)),
+        // With --expose-gc only: what is still held after a full collection.
+        ...(typeof global.gc === "function" && retainedAfterGc())
       }
     });
   }
   return send(message, ...rest);
 };
+
+// Tests only: a module that changes what the scanner sees (for example
+// tests/helpers/large-file-ids.js).
+if (process.env.BENCH_PRELOAD) require(process.env.BENCH_PRELOAD);
 
 require(scannerPath);
