@@ -22,7 +22,7 @@ const { execFileSync } = require("node:child_process");
 const common = require("./lib/common");
 const { runScanner } = require("./lib/scanner-run");
 
-const args = common.parseArgs(process.argv.slice(2), { base: "c52bb04", rounds: "6", target: "corpus", identities: "100000" });
+const args = common.parseArgs(process.argv.slice(2), { base: "8e4d2aa", rounds: "6", target: "corpus", identities: "100000" });
 
 function extractBase(ref) {
   const commit = execFileSync("git", ["rev-parse", "--verify", `${ref}^{commit}`], { cwd: common.REPO_ROOT, encoding: "utf8" }).trim();

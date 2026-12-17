@@ -10,7 +10,7 @@
     "node": "v24.21.0",
     "electron": "43.1.1"
   },
-  "note": "Medições novas da F9 (1.14.1 = worktree da tag v1.14.1, 2264b1f; 1.15.0 = release/1.15.0 em 9e31871 + mudanças não commitadas só de testes, bench e docs). Snapshots/histórico (F5), precisão e C:\\Windows (F6) e custo das gravações (F3) foram reutilizados: o código correspondente não mudou desde essas fases.",
+  "note": "Medições novas da F9 (1.14.1 = worktree da tag v1.14.1, bbe4a47; 1.15.0 = release/1.15.0 em 082ee75 + mudanças não commitadas só de testes, bench e docs). Snapshots/histórico (F5), precisão e C:\\Windows (F6) e custo das gravações (F3) foram reutilizados: o código correspondente não mudou desde essas fases.",
   "app": {
     "base": "f9-ref-1.14.1",
     "label": "f9-1.15.0",

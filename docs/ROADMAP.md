@@ -1,6 +1,6 @@
 # Roadmap técnico do DiskSnoop
 
-> Documento vivo. A versão oficial publicada é a **1.14.1** (tag `v1.14.1`, commit `2264b1f`). A 1.15.0 está em desenvolvimento na branch `release/1.15.0` e só é publicada com aprovação explícita do mantenedor.
+> Documento vivo. A versão oficial publicada é a **1.14.1** (tag `v1.14.1`, commit `bbe4a47`). A 1.15.0 está em desenvolvimento na branch `release/1.15.0` e só é publicada com aprovação explícita do mantenedor.
 > Benchmarks e evidências ficam em [`docs/benchmarks/`](benchmarks/). Estimativas e hipóteses aparecem sempre marcadas como tal.
 
 ## Visão
@@ -86,7 +86,7 @@ Publicada em 13/12/2026 (tag `v1.14.1`). A publicação **não** valida os itens
 | Instalação do Setup numa máquina limpa ou VM | Mantenedor | Pendente | Não. Refazer com o Setup da 1.15 (F9). |
 | Atualização real 1.14.0 → 1.14.1 pela release publicada (Setup e Portable) | Mantenedor | Pendente (agora possível: a release existe) | Não, mas é a base do teste 1.14.1 → 1.15.0 (F9). |
 | Conferência visual completa (5 temas × 2 idiomas) | Mantenedor | Pendente | Não. As capturas da linha de base da 1.15 (F1) servem de apoio. |
-| Execução do workflow `ci.yml` no GitHub | Mantenedor (aba Actions) | ✅ Confirmada em 14/12/2026: execução 49177829964 (push em `main`, commit `2264b1f`) concluída com sucesso, todas as etapas verdes | Não. |
+| Execução do workflow `ci.yml` no GitHub | Mantenedor (aba Actions) | ✅ Confirmada em 14/12/2026: execução 49177829964 (push em `main`, commit `bbe4a47`) concluída com sucesso, todas as etapas verdes | Não. |
 | Cota cheia do `localStorage` | Teste automatizado | Sem cobertura | Não. |
 
 ### 1. Objetivos
@@ -168,7 +168,7 @@ Unitários dos módulos novos. Integração com o `main.js` numa VM, o scanner r
 
 ## 1.15.0 — Foundation Update · 🔵 Implementado (builds oficiais gerados; validações manuais e publicação pendentes)
 
-Branch `release/1.15.0`, criada a partir de `v1.14.1` (`2264b1f`). Planejamento aprovado em 14/12/2026, com a divisão nas fases F0 a F9. Cada fase é validada e só recebe commit com autorização. Push, merge, tag e publicação também dependem de autorização.
+Branch `release/1.15.0`, criada a partir de `v1.14.1` (`bbe4a47`). Planejamento aprovado em 14/12/2026, com a divisão nas fases F0 a F9. Cada fase é validada e só recebe commit com autorização. Push, merge, tag e publicação também dependem de autorização.
 
 ### 1. Objetivos
 Tornar dados e código evolutivos **sem mudança visível**, com uma linha de base formal de medição. Nenhuma funcionalidade da 1.16 ou posterior, nenhum motor Rust, nenhum redesign e a versão oficial (`package.json`) ficou em 1.14.1 durante o desenvolvimento (trocada para 1.15.0 na finalização, em 17/12/2026).
@@ -228,7 +228,7 @@ Tornar dados e código evolutivos **sem mudança visível**, com uma linha de ba
 - `npm test`: 231/231 (eram 203). Novos: `durable-store` (14, com processos filhos mortos de verdade em cada etapa, 8 mortes aleatórias, disco cheio, arquivo travado pelo Windows, `rename` com erro, concorrência e fixtures antigas), `audit-log` (10, com mortes reais inclusive no meio da rotação), `scanner-skipped` (ACL real) e 3 na integração da quarentena e do histórico.
 - **Mutação** (`npm run test:mutation`): 18/18 mutações pegas por testes que falham (gravação, fila, temporários, Recovery, quarentena estrita, `.bak` do histórico, persistência do log, rotação, linha cortada, limite e total de `skippedPaths`, remetente do IPC e caminhos sensíveis do Windows).
 - **Playwright:** 5/5 no código de desenvolvimento e no executável empacotado (`tmp/bench/f3-release`, `verify-package` OK). Novos: versão vinda do `package.json`; em cada um dos 5 temas, a cor nativa da janela e todos os quadros do recarregamento até ficar pronto têm o brilho do tema; aviso de lista parcial em pt-BR e en-US. Portable aberto com `--user-data-dir` isolado: grava `settings.json` e `.bak`, sem temporários.
-- **Boot** (`bench/app-bench.js --boot-only`, 7 execuções, cache quente, mesma sessão; F2 = worktree do commit `0887611`):
+- **Boot** (`bench/app-bench.js --boot-only`, 7 execuções, cache quente, mesma sessão; F2 = worktree do commit `104de15`):
 
   | Mediana | F2 | F3 |
   |---|---|---|
@@ -250,7 +250,7 @@ Tornar dados e código evolutivos **sem mudança visível**, com uma linha de ba
   Quase todo o custo é o `fsync` no HD. As gravações acontecem por ação do usuário ou no fim do scan (histórico + snapshot ≈ +80 ms), fora do caminho do boot.
 - Builds oficiais em `release/` intactos (hash conferido antes e depois).
 
-**Ajustes da aprovação (14/12/2026):** política de backup × restauração explicitada; promoção de temporário com validação de estrutura (mutações D8 e D9); a interface explica que a rechecagem elevada só alcança os caminhos listados (aviso no painel e mensagem própria no resultado); custos das gravações e medições descartadas em [`docs/benchmarks/2026-12-14-f3.md`](benchmarks/2026-12-14-f3.md). Os ajustes da F2 estão no commit `0887611` (`@electron/asar` declarado, exceção do knip removida, lint que falha com baseline obsoleto).
+**Ajustes da aprovação (14/12/2026):** política de backup × restauração explicitada; promoção de temporário com validação de estrutura (mutações D8 e D9); a interface explica que a rechecagem elevada só alcança os caminhos listados (aviso no painel e mensagem própria no resultado); custos das gravações e medições descartadas em [`docs/benchmarks/2026-12-14-f3.md`](benchmarks/2026-12-14-f3.md). Os ajustes da F2 estão no commit `104de15` (`@electron/asar` declarado, exceção do knip removida, lint que falha com baseline obsoleto).
 
 **Diferenças visuais intencionais:** números em en-US com separador do inglês (1,234); aviso de lista parcial e do alcance da rechecagem; boot sem tempo mínimo; versão do boot preenchida pelo main.
 
@@ -521,7 +521,7 @@ Tornar dados e código evolutivos **sem mudança visível**, com uma linha de ba
 - **i18n:** chaves diretas (94 novas, pt-BR/en-US em paridade), dados como bindings de texto em `<bdi translate="no">`, sem `unsafeHTML`. O tradutor legado pula `[data-i18n-managed]`. aria-labels e títulos traduzidos.
 - **renderer.js:** 5.922 → 5.128 linhas (980 removidas, 186 adicionadas); módulos novos: 1.134 linhas.
 - **Relatório:** [`benchmarks/2026-12-17-f8.md`](benchmarks/2026-12-17-f8.md).
-- **Evidência (benchmark `bench/tabs-bench.js`, F7 `8c1bf2b` × F8, 15 rodadas):** render sem mudanças recria 0 elementos (antes: 203 / 1.505 / 434) e mantém 100% dos elementos; tempo de main thread 7,1 → 3,8 ms (Configurações), 59,7 → 8,7 ms (Histórico), 11,1 → 3,9 ms (Atualização). Download de atualização: 12.046 → 25 elementos adicionados, barra lateral mantida. Navegação 135,8 → 126,0 ms. Heap +0,23 MB; listeners sem crescimento após 300 renders. Bundle 338 → 360 KB. **84/84 capturas idênticas byte a byte** (5 temas × 2 idiomas, topo e roladas). Formatadores `Intl` passaram a ser reutilizados por idioma (mesma saída).
+- **Evidência (benchmark `bench/tabs-bench.js`, F7 `28cd66f` × F8, 15 rodadas):** render sem mudanças recria 0 elementos (antes: 203 / 1.505 / 434) e mantém 100% dos elementos; tempo de main thread 7,1 → 3,8 ms (Configurações), 59,7 → 8,7 ms (Histórico), 11,1 → 3,9 ms (Atualização). Download de atualização: 12.046 → 25 elementos adicionados, barra lateral mantida. Navegação 135,8 → 126,0 ms. Heap +0,23 MB; listeners sem crescimento após 300 renders. Bundle 338 → 360 KB. **84/84 capturas idênticas byte a byte** (5 temas × 2 idiomas, topo e roladas). Formatadores `Intl` passaram a ser reutilizados por idioma (mesma saída).
 - **Validação:** `npm test` 304 passam, 1 pulado; Playwright 10/10 em desenvolvimento e no `win-unpacked` (`tmp/bench/f8-release`, `verify-package` OK, mesma lista de arquivos da F6); mutações I1–I8 e L1–L4 12/12; duas mutações de render incremental pegas pelo Playwright; lint sem problemas novos; hashes do `release/` 5 OK. GitHub simulado no processo principal, nenhuma release real.
 - **Validações da aprovação (17/12/2026):**
   - **knip:** 6 exports sem uso, todos dos módulos da F8, deixaram de ser exportados (o limite de 60 da colisão de cor passou a ser testado pelo comportamento, 59 avisa e 61 não). knip limpo.

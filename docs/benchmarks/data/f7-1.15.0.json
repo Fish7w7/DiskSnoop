@@ -2,7 +2,7 @@
   "kind": "f7-ui",
   "date": "2026-12-17",
   "base": {
-    "commit": "b5a3e5b",
+    "commit": "a4d3336",
     "label": "f7-base"
   },
   "current": {
@@ -10,7 +10,7 @@
     "code": {
       "appDir": "D:\\ProjetosVscode\\DiskSnoop",
       "appVersion": "1.14.1",
-      "commit": "b5a3e5b639ea059964410fc1f7d3b6041ecb974c",
+      "commit": "a4d3336b379c381d09cd053a4a3e80a456383718",
       "branch": "release/1.15.0",
       "srcMatchesTag": false
     }

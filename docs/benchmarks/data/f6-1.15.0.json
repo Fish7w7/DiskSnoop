@@ -11,8 +11,8 @@
   "electron": "43.1.1"
  },
  "base": {
-  "ref": "c52bb04",
-  "commit": "c52bb04aaec4aac1b07ff501a5145ee8f34e8443"
+  "ref": "8e4d2aa",
+  "commit": "8e4d2aa4545cd9eed861463fedced78d149045f1"
  },
  "corpus": {
   "tool": "node bench/hardlinks-bench.js --rounds 6 --label corpus-f6",

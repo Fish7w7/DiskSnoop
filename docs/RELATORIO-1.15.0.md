@@ -1,6 +1,6 @@
 # Relatório consolidado: 1.14.1 × 1.15.0 (Foundation Update)
 
-> Fechamento da F9, em 17/12/2026. Compara a versão publicada **1.14.1** (tag `v1.14.1`, `2264b1f`) com a candidata **1.15.0** (branch `release/1.15.0`). O detalhe de cada fase está no [ROADMAP](ROADMAP.md), as medições estão em [`benchmarks/2026-12-17-f9.md`](benchmarks/2026-12-17-f9.md) e a arquitetura em [`ARQUITETURA.md`](ARQUITETURA.md).
+> Fechamento da F9, em 17/12/2026. Compara a versão publicada **1.14.1** (tag `v1.14.1`, `bbe4a47`) com a candidata **1.15.0** (branch `release/1.15.0`). O detalhe de cada fase está no [ROADMAP](ROADMAP.md), as medições estão em [`benchmarks/2026-12-17-f9.md`](benchmarks/2026-12-17-f9.md) e a arquitetura em [`ARQUITETURA.md`](ARQUITETURA.md).
 > **Finalização (17/12/2026):** a versão oficial passou a 1.15.0 e os builds oficiais estão em `release/`, com os artefatos da 1.14.1 arquivados em `release/archive-v1.14.1/`. Os resultados das verificações sobre os executáveis oficiais estão na seção da F9 do [ROADMAP](ROADMAP.md), e os hashes nas [notas da versão](release-notes/GitHub-Release-v1.15.0.md).
 > Escopo da 1.15: tornar dados e código evolutivos, sem recursos novos de limpeza, sem redesign e sem motor nativo.
 
