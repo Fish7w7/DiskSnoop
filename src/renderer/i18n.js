@@ -92,6 +92,10 @@
     return element.getAttribute?.("translate") === "no" || element.hasAttribute?.(MANAGED_ATTRIBUTE) === true;
   }
 
+  // Compiled patterns and recent answers of translateRenderedText, per pack.
+  const renderedCache = new WeakMap();
+  const MAX_CACHED_TEXTS = 4000;
+
   const PROTECTED_SELECTOR = '[translate="no"], [data-i18n-managed]';
 
   window.diskSnoopI18n = {
@@ -1081,11 +1085,22 @@
       const text = String(value ?? "").trim();
       if (!pack || !text) return null;
       if (pack.exact[text]) return pack.exact[text];
-      for (const [pattern, replacement] of pack.patterns || []) {
-        const regex = new RegExp(pattern);
-        if (regex.test(text)) return text.replace(regex, replacement);
+      // The same texts come back at every render, most of them without a
+      // translation: the answer is kept (the packs never change).
+      let known = renderedCache.get(pack);
+      if (!known) renderedCache.set(pack, (known = { texts: new Map(), patterns: (pack.patterns || []).map(([pattern, replacement]) => [new RegExp(pattern), replacement]) }));
+      const cached = known.texts.get(text);
+      if (cached !== undefined) return cached;
+      let translated = null;
+      for (const [regex, replacement] of known.patterns) {
+        if (regex.test(text)) {
+          translated = text.replace(regex, replacement);
+          break;
+        }
       }
-      return null;
+      if (known.texts.size >= MAX_CACHED_TEXTS) known.texts.clear();
+      known.texts.set(text, translated);
+      return translated;
     },
     translatePlaceholder(locale, value) {
       const pack = this.renderedText?.[locale];

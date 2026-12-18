@@ -965,14 +965,14 @@ function scanningScreen() {
       <main class="scan-page">
         <section class="scan-card">
           <h1>${escapeHtml(t("scan.title", { drive: state.selectedDrive?.letter || "" }))}</h1>
-          <p${progress.currentPath ? ` ${KEEP}` : ""}>${escapeHtml(progress.currentPath || t("scan.preparing"))}</p>
+          <p data-progress="path"${progress.currentPath ? ` ${KEEP}` : ""}>${escapeHtml(progress.currentPath || t("scan.preparing"))}</p>
           ${progressBar(progress.progress || 0)}
-          ${remainingText ? `<p class="scan-time-remaining" aria-live="polite">${escapeHtml(remainingText)}</p>` : ""}
+          ${remainingText ? `<p class="scan-time-remaining" data-progress="remaining" aria-live="polite">${escapeHtml(remainingText)}</p>` : ""}
           <div class="scan-grid">
-            <div><span>${escapeHtml(t("scan.files"))}</span><strong>${formatCount(progress.files)}</strong></div>
-            <div><span>${escapeHtml(t("scan.mapped"))}</span><strong>${formatBytes(progress.mappedBytes || 0)}</strong></div>
-            <div><span>${escapeHtml(t("scan.candidates"))}</span><strong>${formatCount(progress.candidates)}</strong></div>
-            <div><span>${escapeHtml(t("scan.skipped"))}</span><strong>${formatCount(progress.skipped)}</strong></div>
+            <div><span>${escapeHtml(t("scan.files"))}</span><strong data-progress="files">${formatCount(progress.files)}</strong></div>
+            <div><span>${escapeHtml(t("scan.mapped"))}</span><strong data-progress="mapped">${formatBytes(progress.mappedBytes || 0)}</strong></div>
+            <div><span>${escapeHtml(t("scan.candidates"))}</span><strong data-progress="candidates">${formatCount(progress.candidates)}</strong></div>
+            <div><span>${escapeHtml(t("scan.skipped"))}</span><strong data-progress="skipped">${formatCount(progress.skipped)}</strong></div>
           </div>
           <div class="button-row">
             <button class="secondary" data-action="${state.paused ? "resume-scan" : "pause-scan"}">${state.paused ? escapeHtml(t("scan.resume")) : escapeHtml(t("scan.pause"))}</button>
@@ -982,6 +982,35 @@ function scanningScreen() {
       </main>
     </div>
   `;
+}
+
+// Writes a progress report into the scan screen that is already shown,
+// without rebuilding it (about three times a second during a scan). Returns
+// false when the screen has to be rendered: not shown yet, or a line has to
+// appear or go away.
+function patchScanProgress(progress) {
+  const card = $("#app .scan-card");
+  if (!card || !progress) return false;
+  const line = (name) => card.querySelector(`[data-progress="${name}"]`);
+  const remaining = scanTimeRemainingText(progress);
+  const pathLine = line("path");
+  if (Boolean(line("remaining")) !== Boolean(remaining) || (pathLine.getAttribute("translate") === "no") !== Boolean(progress.currentPath)) return false;
+  const values = {
+    files: formatCount(progress.files),
+    mapped: formatBytes(progress.mappedBytes || 0),
+    candidates: formatCount(progress.candidates),
+    skipped: formatCount(progress.skipped),
+    ...(progress.currentPath && { path: progress.currentPath }),
+    ...(remaining && { remaining })
+  };
+  for (const [name, value] of Object.entries(values)) {
+    const element = line(name);
+    if (element.textContent !== value) element.textContent = value;
+  }
+  const width = `${Math.max(0, Math.min(100, progress.progress || 0))}%`;
+  const fill = card.querySelector(".progress-fill");
+  if (fill.style.width !== width) fill.style.width = width;
+  return true;
 }
 
 function toastOverlay() {
@@ -1581,7 +1610,18 @@ function measurementRows(result) {
   const uniqueLabel = measured.uniqueBytesStatus === "exact" ? t("overview.uniqueSize") : t("overview.uniqueSizePartial");
   return row(t("overview.logicalSize"), compactBytes(measured.logicalBytes))
     + row(uniqueLabel, compactBytes(measured.uniqueBytes))
+    + (measured.allocatedBytes === null ? "" : row(t(measured.uniqueBytesStatus === "exact" ? "overview.allocatedSize" : "overview.allocatedSizePartial"), compactBytes(measured.allocatedBytes)))
     + row(t("overview.hardLinkBytes"), compactBytes(measured.hardLinkBytesExcluded));
+}
+
+// The engine that made the report; nothing for reports before 1.16.
+function engineRow(result) {
+  const engine = result?.measurement?.engine;
+  if (!engine) return "";
+  const label = t(engine.used === "native" ? "overview.engineNative" : "overview.engineCompatibility");
+  // ENGINE_PLATFORM, ENGINE_FILE_SYSTEM: not a failure, the engine does not apply.
+  const failed = engine.used === "node" && engine.fallbackReason && !["ENGINE_PLATFORM", "ENGINE_FILE_SYSTEM"].includes(engine.fallbackReason);
+  return `<div${failed ? ` title="${escapeHtml(t("overview.engineFallbackHelp", { code: engine.fallbackReason }))}"` : ""}><span>${escapeHtml(t("overview.engine"))}</span><strong>${escapeHtml(failed ? t("overview.engineFallback") : label)}</strong></div>`;
 }
 
 function measurementNote(result) {
@@ -1775,6 +1815,7 @@ function overviewTab() {
               <div><span>${escapeHtml(t("overview.skipped"))}</span><strong>${formatCount(result.skipped)}</strong></div>
               <div><span>${escapeHtml(t("overview.roots"))}</span><strong>${formatCount(scannedRoots)}</strong></div>
               ${measurementRows(result)}
+              ${engineRow(result)}
             </div>
             <div class="report-note">
               ${icon("shield")}
@@ -4098,7 +4139,7 @@ function updateSettingsControl(target) {
   const toggle = target?.dataset?.settingToggle;
   if (!setting && !toggle) return false;
   const next = { ...state.settings };
-  if (setting) next[setting] = Number(target.value);
+  if (setting) next[setting] = target.dataset.settingText === undefined ? Number(target.value) : target.value;
   if (toggle) next[toggle] = target.checked;
   state.settings = normalizeTheme(next);
   persistSettingsSoon();
@@ -5088,7 +5129,7 @@ document.addEventListener("dblclick", async (event) => {
 api.onScanProgress((payload) => {
   state.scanProgress = payload;
   recordProgressSample(payload?.mappedBytes);
-  if (state.screen === "scanning") render();
+  if (state.screen === "scanning" && !patchScanProgress(payload)) render();
 });
 
 api.onScanDone(async (result) => {

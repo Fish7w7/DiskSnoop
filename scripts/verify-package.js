@@ -9,6 +9,8 @@
 //     code resolves inside the package;
 //   - nothing that must not ship is packaged: tests, fixtures, benchmarks,
 //     docs, the bundled renderer sources, source maps, temporary files;
+//   - disksnoop-engine.exe is next to the package and is the file whose
+//     SHA-256 the package expects;
 //   - the packaged bundle is byte-for-byte the one built from the sources
 //     and contains no code the CSP forbids.
 //
@@ -16,6 +18,7 @@
 
 const fs = require("node:fs");
 const path = require("node:path");
+const crypto = require("node:crypto");
 const asar = require("@electron/asar");
 const { forbiddenConstructs, OUTFILE } = require("./build-renderer");
 
@@ -28,6 +31,8 @@ const REQUIRED = [
   "src/main/preload.js",
   "src/scanner/scanner.js",
   "src/scanner/hardlinks.js",
+  "src/scanner/engines/native-engine.js",
+  "src/scanner/engines/engine-manifest.json",
   "src/shared/codes.js",
   "src/renderer/index.html",
   "src/renderer/styles.css",
@@ -43,6 +48,7 @@ const FORBIDDEN = [
   { name: "docs", pattern: /^docs\// },
   { name: "temporary files", pattern: /^tmp\/|\.tmp$/ },
   { name: "scripts", pattern: /^scripts\// },
+  { name: "engine sources", pattern: /^engine\// },
   { name: "source maps", pattern: /\.map$/ },
   { name: "bundle entry", pattern: /^src\/renderer\/bundle-entry\.js$/ },
   {
@@ -99,12 +105,20 @@ function main() {
   const forbidden = forbiddenConstructs(bundle);
   if (forbidden.length) errors.push(`packaged bundle contains code the CSP forbids: ${forbidden.join(", ")}`);
 
+  const engineFile = path.join(path.dirname(archive), "engine", "disksnoop-engine.exe");
+  if (!fs.existsSync(engineFile)) errors.push("missing: resources/engine/disksnoop-engine.exe");
+  else {
+    const expected = JSON.parse(read("src/scanner/engines/engine-manifest.json"));
+    const content = fs.readFileSync(engineFile);
+    if (content.length !== expected.bytes || crypto.createHash("sha256").update(content).digest("hex") !== expected.sha256) errors.push("the engine is not the one in engine-manifest.json");
+  }
+
   if (errors.length) {
     console.error(`Package check failed (${archive}):\n- ${errors.join("\n- ")}`);
     process.exit(1);
   }
   const ownFiles = [...files].filter((file) => !file.startsWith("node_modules/"));
-  console.log(`Package OK: ${ownFiles.length} app files (+ ${files.size - ownFiles.length} in node_modules), bundle verified.`);
+  console.log(`Package OK: ${ownFiles.length} app files (+ ${files.size - ownFiles.length} in node_modules), bundle and engine verified.`);
 }
 
 main();

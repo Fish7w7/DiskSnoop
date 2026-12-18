@@ -1,0 +1,18 @@
+[package]
+name = "disksnoop-engine"
+version = "1.0.0"
+edition = "2021"
+description = "DiskSnoop read-only file enumeration engine (Windows x64)."
+license = "MIT"
+publish = false
+
+# No dependencies on purpose: only std and the Windows functions declared in
+# src/win.rs, so the whole surface of the helper can be read in this folder.
+[dependencies]
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

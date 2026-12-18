@@ -7,11 +7,16 @@ const candidateSpace = require("../renderer/candidate-space");
 const codes = require("../shared/codes");
 const { classifyFile, classifyFolder, cacheChildLayout, directoryProtection, directoryContentRestriction, entryNames, protectedContext, statIdentity } = require("./cleanup-context");
 const { createHardLinkLedger, exactFolder, isReliableFileSystem, needsBigIntStat } = require("./hardlinks");
+const { EngineError } = require("./engines/contract");
+const { createNodeEngine } = require("./engines/node-engine");
+const { createNativeEngine } = require("./engines/native-engine");
 
 let paused = false;
 let cancelled = false;
 let config = null;
 let lastProgressAt = 0;
+// The engine that enumerates files in this attempt (engines/contract.js).
+let engine = null;
 
 const GB = 1024 * 1024 * 1024;
 const MB = 1024 * 1024;
@@ -21,12 +26,17 @@ const MB = 1024 * 1024;
 // affects this list: classification, protections and totals do not use it.
 const MAX_SKIPPED_PATH_DETAILS = 500;
 
-const state = {
+// Everything an attempt accumulates. A scan that changes engine starts again
+// from a new state: results of two engines are never combined.
+const createState = () => ({
   files: 0,
   directories: 0,
   skipped: 0,
   skippedPaths: new Map(),
   mappedBytes: 0,
+  // Bytes allocated on the volume, each file once (native engine only).
+  allocatedBytes: 0,
+  cloudFiles: 0,
   candidates: [],
   largeFolders: [],
   duplicateBuckets: new Map(),
@@ -35,9 +45,9 @@ const state = {
   currentRoot: "",
   // Hard link accounting (measurementVersion 2), created in start().
   hardLinks: null,
-  candidateRunId: "",
-  startedAt: ""
-};
+  candidateRunId: ""
+});
+let state = createState();
 
 function nowIso() {
   return new Date().toISOString();
@@ -75,7 +85,7 @@ function isSensitive(itemPath) {
 }
 
 function isIgnored(itemPath) {
-  return config.ignoredPaths.some((ignored) => isInsideRoot(itemPath, ignored));
+  return config.ignoredPaths.length > 0 && config.ignoredPaths.some((ignored) => isInsideRoot(itemPath, ignored));
 }
 
 function isInsideSyncRoot(itemPath) {
@@ -130,17 +140,18 @@ function maybeProgress(force = false) {
 // A file whose lstat reports more than one link (see hardlinks.js). Its id
 // is read again with BigInt precision only when the Number id may have been
 // rounded. Measurement only.
-async function trackHardLink(dirPath, dirKey, name, stat) {
+async function trackHardLink(dirPath, dirKey, entry, stat) {
+  const name = entry.name;
   let bigStat = null;
   if (state.hardLinks.reliable && needsBigIntStat(stat)) {
     state.hardLinks.bigIntStatReads += 1;
     try {
-      bigStat = await fs.lstat(path.join(dirPath, name), { bigint: true });
+      bigStat = await engine.exactStat(path.join(dirPath, name), entry, stat);
     } catch {
       bigStat = null;
     }
   }
-  state.hardLinks.ledger.add({ dir: dirPath, dirKey, name, root: state.currentRoot, stat, bigStat });
+  return state.hardLinks.ledger.add({ dir: dirPath, dirKey, name, root: state.currentRoot, stat, bigStat });
 }
 
 // Unique size of a folder item: its logical size minus the bytes of files
@@ -308,8 +319,8 @@ function fileCandidate(filePath, stat, restriction) {
   });
 }
 
-async function scanDir(dirPath, directoryStat, parentNames, inheritedRestriction = "") {
-  await waitIfPaused();
+async function scanDir(dirPath, directoryStat, parentNames, inheritedRestriction = "", depth = 0) {
+  if (paused || cancelled) await waitIfPaused();
   if (isIgnored(dirPath)) return null;
 
   state.directories += 1;
@@ -331,8 +342,9 @@ async function scanDir(dirPath, directoryStat, parentNames, inheritedRestriction
 
   let entries;
   try {
-    entries = await fs.readdir(dirPath, { withFileTypes: true });
+    entries = await engine.readFolder(dirPath, depth);
   } catch (error) {
+    if (error instanceof EngineError) throw error;
     recordSkippedPath(dirPath, error);
     record.restriction ||= "unverified";
     return record;
@@ -346,16 +358,21 @@ async function scanDir(dirPath, directoryStat, parentNames, inheritedRestriction
   const dependencyRoot = record.name.toLowerCase() === "node_modules";
   // Path key of this folder, computed at its first hard-linked file.
   let dirKey = "";
+  // Latest change of the contents (ms); a Date only in the finished record.
+  let modifiedMs = null;
+  const prefix = dirPath.endsWith("\\") ? dirPath : `${dirPath}\\`;
 
   for (const entry of entries) {
-    await waitIfPaused();
-    const fullPath = path.join(dirPath, entry.name);
+    if (paused || cancelled) await waitIfPaused();
+    const fullPath = prefix + entry.name;
     state.currentPath = fullPath;
 
     let stat;
     try {
-      stat = await fs.lstat(fullPath);
+      stat = engine.stat(fullPath, entry);
+      if (stat instanceof Promise) stat = await stat;
     } catch (error) {
+      if (error instanceof EngineError) throw error;
       recordSkippedPath(fullPath, error);
       record.restriction ||= "unverified";
       continue;
@@ -366,7 +383,14 @@ async function scanDir(dirPath, directoryStat, parentNames, inheritedRestriction
     }
 
     if (stat.isDirectory()) {
-      const child = await scanDir(fullPath, stat, names, pathRestriction);
+      // Listing a folder that is only in the cloud would make the provider
+      // fetch it: it is reported as not read.
+      if (stat.remoteList) {
+        recordSkippedPath(fullPath, { code: "CLOUD_ONLY" });
+        record.restriction ||= "unverified";
+        continue;
+      }
+      const child = await scanDir(fullPath, stat, names, pathRestriction || (stat.cloud ? "cloudSync" : ""), depth + 1);
       if (!child) {
         record.restriction ||= "unverified";
         continue;
@@ -375,7 +399,7 @@ async function scanDir(dirPath, directoryStat, parentNames, inheritedRestriction
       if (child.cacheLayout !== undefined) (cacheChildren ||= Object.create(null))[entry.name.toLowerCase()] = child.cacheLayout;
       record.size += child.size;
       record.files += child.files;
-      if (!record.modifiedAt || (child.modifiedAt && child.modifiedAt > record.modifiedAt)) record.modifiedAt = child.modifiedAt;
+      if (child.modifiedAt && (modifiedMs === null || child.modifiedAt.getTime() > modifiedMs)) modifiedMs = child.modifiedAt.getTime();
       summarizeChild(record, child);
       continue;
     }
@@ -390,12 +414,16 @@ async function scanDir(dirPath, directoryStat, parentNames, inheritedRestriction
     }
     state.files += 1;
     state.mappedBytes += stat.size;
-    if (stat.nlink > 1) await trackHardLink(dirPath, (dirKey ||= candidateSpace.pathKey(dirPath)), entry.name, stat);
+    let counted = "";
+    if (stat.nlink > 1) counted = await trackHardLink(dirPath, (dirKey ||= candidateSpace.pathKey(dirPath)), entry, stat);
+    if (engine.measuresAllocated && counted !== "deduplicated") state.allocatedBytes += stat.allocated;
+    if (stat.cloud) state.cloudFiles += 1;
     record.size += stat.size;
     record.files += 1;
-    if (!record.modifiedAt || stat.mtime > record.modifiedAt) record.modifiedAt = stat.mtime;
+    if (modifiedMs === null || stat.mtimeMs > modifiedMs) modifiedMs = stat.mtimeMs;
     const canBeProtectedFile = /\.(?:exe|msi|sys)$|^(?:bootmgr|bootnxt|ntuser\.dat|usrclass\.dat)/i.test(entry.name);
     const fileRestriction = stat.nlink !== 1 ? "linkedContent"
+      : stat.cloud ? "cloudSync"
       : pathRestriction || (dependencyRoot ? "installedDependency" : canBeProtectedFile ? protectedContext(fullPath) : "");
     if (fileRestriction) record.restriction ||= fileRestriction === "linkedContent" ? fileRestriction : "protectedDescendant";
     if (!fileRestriction) trackDuplicateCandidate(fullPath, stat);
@@ -403,6 +431,7 @@ async function scanDir(dirPath, directoryStat, parentNames, inheritedRestriction
     maybeProgress();
   }
 
+  if (modifiedMs !== null) record.modifiedAt = new Date(Math.round(modifiedMs));
   const modifiedAt = record.modifiedAt ? record.modifiedAt.toISOString() : null;
   record.cacheLayout = cacheChildLayout(record.name.toLowerCase(), entries, cacheChildren);
   const details = classifyFolder(record.path, config, {
@@ -466,6 +495,7 @@ async function inspectScanRoot(rootPath) {
   if (candidateSpace.pathKey(await fs.realpath(rootPath)) !== candidateSpace.pathKey(rootPath)) {
     throw new Error("A raiz do scan aponta para outro local.");
   }
+  await engine.openRoot(rootPath, stat);
   let parent = path.dirname(rootPath);
   if (parent === rootPath) return scanDir(rootPath, stat);
 
@@ -491,6 +521,34 @@ async function start(payload) {
     syncRootsReliable: payload.settings.syncRootsReliable === true,
     appInventoryReliable: payload.settings.appInventoryReliable === true
   };
+  const startedAt = nowIso();
+  post("progress", { progress: 2, currentPath: payload.root, files: 0, directories: 0, skipped: 0, mappedBytes: 0, candidates: 0 });
+  const requested = payload.engine || { mode: "compatibility" };
+  let fallbackReason = "";
+  try {
+    if (requested.mode !== "compatibility" && requested.path) {
+      try {
+        engine = createNativeEngine({ enginePath: requested.path, ignoredPaths: config.ignoredPaths, ...(requested.threads && { threads: requested.threads }) });
+        await runScan(payload, startedAt, { requested: requested.mode, used: "native", fallbackReason: "" });
+        return;
+      } catch (error) {
+        if (!(error instanceof EngineError) || cancelled) throw error;
+        fallbackReason = error.code;
+        console.error("Native engine failed, starting again with the compatibility engine:", error.code, error.message);
+      } finally {
+        engine.dispose();
+      }
+    }
+    engine = createNodeEngine();
+    await runScan(payload, startedAt, { requested: requested.mode, used: "node", fallbackReason: fallbackReason || requested.reason || "" });
+  } catch (error) {
+    post("error", { error: error.message });
+  }
+}
+
+// One complete attempt with the current engine, from an empty state.
+async function runScan(payload, startedAt, engineUse) {
+  state = createState();
   state.candidateRunId = crypto.randomBytes(8).toString("hex");
   const identityReliable = isReliableFileSystem(payload.drive?.fileSystem);
   state.hardLinks = {
@@ -498,71 +556,73 @@ async function start(payload) {
     bigIntStatReads: 0,
     ledger: createHardLinkLedger({ reliable: identityReliable, reason: identityReliable ? "" : "fileSystem" })
   };
-  state.startedAt = nowIso();
-  post("progress", { progress: 2, currentPath: payload.root, files: 0, directories: 0, skipped: 0, mappedBytes: 0, candidates: 0 });
-
-  try {
-    const roots = scanRoots(payload.root);
-    const rootSummaries = [];
-    for (const rootPath of roots) {
-      state.currentPath = rootPath;
-      state.currentRoot = exactFolder(rootPath);
-      maybeProgress(true);
-      try {
-        const summary = await inspectScanRoot(rootPath);
-        if (summary) rootSummaries.push(summary);
-      } catch (error) {
-        if (cancelled) throw error;
-        recordSkippedPath(rootPath, error);
+  const roots = scanRoots(payload.root);
+  const rootSummaries = [];
+  for (const rootPath of roots) {
+    state.currentPath = rootPath;
+    state.currentRoot = exactFolder(rootPath);
+    maybeProgress(true);
+    try {
+      const summary = await inspectScanRoot(rootPath);
+      if (summary) {
+        await engine.finishRoot();
+        rootSummaries.push(summary);
       }
+    } catch (error) {
+      if (cancelled || error instanceof EngineError) throw error;
+      recordSkippedPath(rootPath, error);
+    } finally {
+      engine.closeRoot();
     }
-    state.largeFolders.sort((a, b) => b.size - a.size);
-    state.largeFolders.forEach(withUniqueSize);
-    state.candidates.forEach(withUniqueSize);
-    rootSummaries.forEach(withUniqueSize);
-    state.candidates = removeRedundantChildCandidates(state.candidates);
-    state.candidates.sort((a, b) => Number(a.riskLevel === "protected") - Number(b.riskLevel === "protected") || b.size - a.size);
-    const result = {
-      cleanupVersion: candidateSpace.CLEANUP_CONTEXT_VERSION,
-      id: `${Date.now()}`,
-      drive: payload.drive,
-      root: payload.root,
-      startedAt: state.startedAt,
-      finishedAt: nowIso(),
-      files: state.files,
-      directories: state.directories,
-      skipped: state.skipped,
-      skippedPaths: [...state.skippedPaths.values()],
-      mappedBytes: state.mappedBytes,
-      // Since 1.15 (F6). mappedBytes stays the logical size (every path),
-      // as in measurement version 1.
-      measurementVersion: codes.MEASUREMENT_VERSION,
-      measurement: {
-        logicalBytes: state.mappedBytes,
-        uniqueBytes: state.mappedBytes - state.hardLinks.ledger.excludedBytes,
-        // exact | partial (some linked paths counted per path) | notDeduplicated.
-        uniqueBytesStatus: state.hardLinks.ledger.uniqueBytesStatus(),
-        hardLinkBytesExcluded: state.hardLinks.ledger.excludedBytes,
-        allocatedBytes: null,
-        allocatedBytesStatus: "notMeasured",
-        folderAttribution: "smallestPath",
-        hardLinks: { ...state.hardLinks.ledger.summary(), bigIntStatReads: state.hardLinks.bigIntStatReads }
-      },
-      rootSummary: rootSummaries[0] || null,
-      scanRoots: roots,
-      largeFolders: state.largeFolders.slice(0, 500),
-      candidates: state.candidates.slice(0, 1000),
-      duplicateGroups: await duplicateGroups(),
-      duplicateHashSkipped: state.duplicateHashSkipped,
-      duplicateHashDisabled: config.verifyDuplicateHashes === false ? "settings" : config.syncRootsReliable !== true ? "syncDetectionUnavailable" : "",
-      syncRootsReliable: config.syncRootsReliable,
-      appInventoryReliable: config.appInventoryReliable
-    };
-    post("progress", { progress: 100, currentPath: payload.root, files: state.files, directories: state.directories, skipped: state.skipped, mappedBytes: state.mappedBytes, candidates: state.candidates.length });
-    if (process.send) process.send({ type: "done", result });
-  } catch (error) {
-    post("error", { error: error.message });
   }
+  state.largeFolders.sort((a, b) => b.size - a.size);
+  state.largeFolders.forEach(withUniqueSize);
+  state.candidates.forEach(withUniqueSize);
+  rootSummaries.forEach(withUniqueSize);
+  state.candidates = removeRedundantChildCandidates(state.candidates);
+  state.candidates.sort((a, b) => Number(a.riskLevel === "protected") - Number(b.riskLevel === "protected") || b.size - a.size);
+  const result = {
+    cleanupVersion: candidateSpace.CLEANUP_CONTEXT_VERSION,
+    id: `${Date.now()}`,
+    drive: payload.drive,
+    root: payload.root,
+    startedAt,
+    finishedAt: nowIso(),
+    files: state.files,
+    directories: state.directories,
+    skipped: state.skipped,
+    skippedPaths: [...state.skippedPaths.values()],
+    mappedBytes: state.mappedBytes,
+    // Since 1.15 (F6). mappedBytes stays the logical size (every path),
+    // as in measurement version 1.
+    measurementVersion: codes.MEASUREMENT_VERSION,
+    measurement: {
+      logicalBytes: state.mappedBytes,
+      uniqueBytes: state.mappedBytes - state.hardLinks.ledger.excludedBytes,
+      // exact | partial (some linked paths counted per path) | notDeduplicated.
+      uniqueBytesStatus: state.hardLinks.ledger.uniqueBytesStatus(),
+      hardLinkBytesExcluded: state.hardLinks.ledger.excludedBytes,
+      // Space the files take on the volume (clusters, NTFS compression and
+      // sparse files; cloud-only files take none), each identity once.
+      allocatedBytes: engine.measuresAllocated ? state.allocatedBytes : null,
+      allocatedBytesStatus: engine.measuresAllocated ? state.hardLinks.ledger.uniqueBytesStatus() : "notMeasured",
+      ...(engine.measuresAllocated && { cloudFiles: state.cloudFiles }),
+      engine: { ...engineUse, ...(engine.usage() && { helper: engine.usage() }) },
+      folderAttribution: "smallestPath",
+      hardLinks: { ...state.hardLinks.ledger.summary(), bigIntStatReads: state.hardLinks.bigIntStatReads }
+    },
+    rootSummary: rootSummaries[0] || null,
+    scanRoots: roots,
+    largeFolders: state.largeFolders.slice(0, 500),
+    candidates: state.candidates.slice(0, 1000),
+    duplicateGroups: await duplicateGroups(),
+    duplicateHashSkipped: state.duplicateHashSkipped,
+    duplicateHashDisabled: config.verifyDuplicateHashes === false ? "settings" : config.syncRootsReliable !== true ? "syncDetectionUnavailable" : "",
+    syncRootsReliable: config.syncRootsReliable,
+    appInventoryReliable: config.appInventoryReliable
+  };
+  post("progress", { progress: 100, currentPath: payload.root, files: state.files, directories: state.directories, skipped: state.skipped, mappedBytes: state.mappedBytes, candidates: state.candidates.length });
+  if (process.send) process.send({ type: "done", result });
 }
 
 process.on("message", (message) => {
@@ -572,6 +632,7 @@ process.on("message", (message) => {
   if (message.type === "resume") paused = false;
   if (message.type === "cancel") {
     cancelled = true;
+    engine?.dispose();
     post("error", { error: "Scan cancelado." });
     setTimeout(() => process.exit(0), 20);
   }

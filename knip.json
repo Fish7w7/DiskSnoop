@@ -7,6 +7,7 @@
     "tests/*.test.js",
     "bench/**/*.js",
     "tests/e2e/*.js",
+    "tests/helpers/broken-engine.js",
     "tests/helpers/*-child.js",
     "tests/helpers/large-file-ids.js"
   ],

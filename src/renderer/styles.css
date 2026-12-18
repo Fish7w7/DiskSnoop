@@ -3975,13 +3975,14 @@ details.settings-card[open] summary::after {
     color-mix(in srgb, white 35%, transparent) 50%,
     transparent 70%
   );
-  background-size: 200% 100%;
+  /* Moved by the compositor: no repaint per frame. */
+  will-change: transform;
   animation: progress-shimmer 1.6s ease-in-out infinite;
 }
 
 @keyframes progress-shimmer {
-  0% { background-position: 200% 0; }
-  100% { background-position: -200% 0; }
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
 }
 
 @media (prefers-reduced-motion: reduce) {
