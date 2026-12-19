@@ -6,6 +6,7 @@
 // scanner asks for them, so each request is normally answered by the next
 // frame; nothing is sent back to it after the first request.
 
+const fs = require("node:fs/promises");
 const os = require("node:os");
 const path = require("node:path");
 const { spawn } = require("node:child_process");
@@ -31,6 +32,7 @@ const FRAME = { hello: 1, folder: 2, heartbeat: 3, end: 4, fatal: 5 };
 const KIND = { link: 1, directory: 2, file: 4, cloud: 16, remote: 32 };
 const ATTRIBUTE_DIRECTORY = 0x10;
 const ATTRIBUTE_REPARSE = 0x400;
+const TAG_MOUNT_POINT = 0xa0000003;
 
 // Windows errors with the codes Node's fs uses for them, so that reports say
 // the same with both engines.
@@ -247,6 +249,10 @@ function createNativeEngine({ enginePath, ignoredPaths = [], threads = DEFAULT_T
       // The walk never leaves the volume (links and mount points are not
       // followed), so every entry has the device number of the root.
       dev = rootStat.dev;
+      // A root that is itself a mounted volume would be listed as the empty
+      // folder under it: the compatibility engine reads it.
+      const parent = path.dirname(rootPath);
+      if (parent !== rootPath && (await fs.lstat(parent)).dev !== dev) throw new EngineError("ENGINE_MOUNTED_ROOT");
       await verify(enginePath);
       const process_ = spawn(enginePath, [], {
         cwd: path.dirname(enginePath),
@@ -306,6 +312,13 @@ function createNativeEngine({ enginePath, ignoredPaths = [], threads = DEFAULT_T
     },
 
     exactStat: (_fullPath, entry, stat) => ({ dev: BigInt(dev), ino: entry.exactId(), size: BigInt(stat.size), nlink: BigInt(stat.nlink) }),
+    // Junctions and mounted volumes have the same tag. readlink answers only
+    // for a junction and refuses a volume name, without opening the volume.
+    async isMountedVolume(fullPath, entry) {
+      if (entry.folder.u32[entry.at * 2 + 18] !== TAG_MOUNT_POINT) return false;
+      return fs.readlink(fullPath).then(() => false, (error) => error.code === "EINVAL");
+    },
+
     // Only skipped folders may be left; the end frame proves that the engine
     // read the whole tree.
     async finishRoot() {

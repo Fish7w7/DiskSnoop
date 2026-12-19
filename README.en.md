@@ -169,6 +169,9 @@ The portable build checks the downloaded executable's size and SHA-256 against t
 ## Known limitations
 
 * Locked files and paths without read permission may be skipped. An administrator recheck is read-only and requires UAC approval. The number of inaccessible items is exact, but the list keeps only the first 500 paths, and the recheck covers only those.
+* Symbolic links and junctions aren't followed. A **volume mounted inside a folder** isn't read by the native engine and is listed under **Inaccessible items**. To scan it, use its drive letter or the **Compatibility** engine.
+* Folders whose contents are **cloud-only** aren't opened, to avoid a download, and are also listed under **Inaccessible items**. Cloud-only files count in the logical size but take up zero space on disk.
+* Only the native engine measures the **space used on disk**. It adds up the files, each one once, and doesn't include folders, alternate data streams, the NTFS file table, or anything that couldn't be read. That's why it's lower than the used space Windows shows.
 * Some paths in `ProgramData`, `Program Files`, or `Windows` may require administrator permission to read.
 * Some USB and virtual drives, as well as drives behind certain storage controllers, provide no health data through Windows Storage cmdlets.
 * App leftover detection is conservative and can still flag folders used by installed software.

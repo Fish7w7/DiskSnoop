@@ -48,6 +48,45 @@ for (const [mode, used] of [["automatic", "native"], ["native", "native"], ["com
   });
 }
 
+test("o que o scan deixou de fora aparece com o motivo e não vai para a rechecagem elevada", async () => {
+  const fixture = e2e.createScanFixture();
+  const { app, page, problems } = await e2e.start(e2e.newProfile("engine-left-out"), { "settings.json": e2e.settings({ language: "pt-BR", includedPaths: [fixture.root] }) });
+  const show = async (skippedPaths) => {
+    await page.evaluate((items) => {
+      const report = JSON.parse(localStorage.getItem("disksnoop:lastScan"));
+      localStorage.setItem("disksnoop:lastScan", JSON.stringify({ ...report, skipped: items.length, skippedPaths: items }));
+    }, skippedPaths);
+    await page.reload();
+    await e2e.harness.waitReady(page);
+    await e2e.openTab(page, "overview");
+  };
+  const cloud = { path: "C:\\Nuvem", reason: "CLOUD_ONLY" };
+  const volume = { path: "C:\\Montado", reason: "MOUNTED_VOLUME" };
+  try {
+    await page.click('[data-action="show-disks"]');
+    await startScan(page, fixture.root);
+    await page.waitForSelector(".nav-item[data-tab]", { timeout: 120000 });
+    await show([cloud, volume]);
+    await expect(page.locator(".inaccessible-row span")).toHaveText(["Só na nuvem (não aberta, para não baixar)", "Outro volume montado nesta pasta"]);
+    await expect(page.locator('[data-action="retry-inaccessible"]')).toHaveCount(0);
+
+    // With a path Windows refused, only that one is rechecked.
+    await app.evaluate(({ ipcMain }) => {
+      ipcMain.removeHandler("access:recheckElevated");
+      ipcMain.handle("access:recheckElevated", (_event, paths) => {
+        globalThis.recheckedPaths = paths;
+        return { ok: true, value: { status: "cancelled" } };
+      });
+    });
+    await show([cloud, { path: "C:\\Negado", reason: "EPERM" }, volume]);
+    await page.click('[data-action="retry-inaccessible"]');
+    await expect.poll(() => app.evaluate(() => globalThis.recheckedPaths)).toEqual(["C:\\Negado"]);
+    expect(problems).toEqual([]);
+  } finally {
+    await app.close();
+  }
+});
+
 test("a tela de progresso é atualizada no lugar, sem ser recriada", async () => {
   const fixture = e2e.createScanFixture();
   const { app, page } = await e2e.start(e2e.newProfile("engine-progress"), { "settings.json": e2e.settings({ language: "en-US", includedPaths: [fixture.root] }) });

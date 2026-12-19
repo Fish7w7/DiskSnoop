@@ -2297,7 +2297,8 @@ ipcMain.handle("scan:start", async (_event, options) => {
         // be read.
         await readRecordList("history.json");
         const engineUse = message.result.measurement?.engine;
-        if (engineUse?.used === "node" && engineUse.requested !== "compatibility" && !nativeEngineFailed && selection.path) {
+        // ENGINE_MOUNTED_ROOT: not a failure, only that root needs Node.
+        if (engineUse?.used === "node" && engineUse.requested !== "compatibility" && engineUse.fallbackReason !== "ENGINE_MOUNTED_ROOT" && !nativeEngineFailed && selection.path) {
           nativeEngineFailed = true;
           await appendAuditEntry("scan-engine-fallback", { reason: engineUse.fallbackReason }).catch(() => {});
         }

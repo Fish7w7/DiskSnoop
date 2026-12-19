@@ -378,6 +378,7 @@ async function scanDir(dirPath, directoryStat, parentNames, inheritedRestriction
       continue;
     }
     if (stat.isSymbolicLink()) {
+      if (await engine.isMountedVolume(fullPath, entry)) recordSkippedPath(fullPath, { code: "MOUNTED_VOLUME" });
       record.restriction ||= "linkedContent";
       continue;
     }

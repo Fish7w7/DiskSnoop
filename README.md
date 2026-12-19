@@ -238,6 +238,9 @@ Os dados ficam em `%APPDATA%\DiskSnoop` (ou na pasta indicada por `--user-data-d
 
 * Arquivos bloqueados ou sem permissão podem não ser analisados completamente; a rechecagem elevada depende de confirmação no UAC e continua sendo somente leitura. O total de itens sem acesso é exato, mas a lista guarda só os primeiros 500 caminhos, e a rechecagem considera apenas esses.
 * Alguns discos USB, virtuais ou controladores específicos não fornecem dados de saúde pelos cmdlets de Storage.
+* Links simbólicos e junctions não são seguidos. Um **volume montado dentro de uma pasta** não é lido pelo motor nativo e aparece em **Itens sem acesso**. Para analisá-lo, use a letra dele ou o motor **Compatibilidade**.
+* Pastas cujo conteúdo está **só na nuvem** não são abertas, para não provocar download, e também aparecem em **Itens sem acesso**. Arquivos só na nuvem contam no tamanho lógico, mas ocupam zero no disco.
+* O **espaço ocupado no disco** só é medido pelo motor nativo. Ele soma os arquivos, cada um uma vez, e não inclui pastas, fluxos alternativos (ADS), a tabela de arquivos do NTFS nem o que não pôde ser lido. Por isso fica abaixo do espaço usado que o Windows mostra.
 * Algumas pastas em `ProgramData`, `Program Files` ou `Windows` podem exigir permissão de administrador.
 * A detecção de sobras de aplicativos é conservadora e pode mostrar pastas que ainda pertencem a programas instalados.
 * Alterações concorrentes no disco podem interromper operações. Se uma exclusão permanente for interrompida no meio, o item fica bloqueado para restauração, e a exclusão pode ser concluída depois com uma nova confirmação. Os totais de exclusão do Histórico só contabilizam operações concluídas.

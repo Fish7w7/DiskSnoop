@@ -1619,8 +1619,8 @@ function engineRow(result) {
   const engine = result?.measurement?.engine;
   if (!engine) return "";
   const label = t(engine.used === "native" ? "overview.engineNative" : "overview.engineCompatibility");
-  // ENGINE_PLATFORM, ENGINE_FILE_SYSTEM: not a failure, the engine does not apply.
-  const failed = engine.used === "node" && engine.fallbackReason && !["ENGINE_PLATFORM", "ENGINE_FILE_SYSTEM"].includes(engine.fallbackReason);
+  // Not failures: the native engine does not apply to that scan.
+  const failed = engine.used === "node" && engine.fallbackReason && !["ENGINE_PLATFORM", "ENGINE_FILE_SYSTEM", "ENGINE_MOUNTED_ROOT"].includes(engine.fallbackReason);
   return `<div${failed ? ` title="${escapeHtml(t("overview.engineFallbackHelp", { code: engine.fallbackReason }))}"` : ""}><span>${escapeHtml(t("overview.engine"))}</span><strong>${escapeHtml(failed ? t("overview.engineFallback") : label)}</strong></div>`;
 }
 
@@ -1709,6 +1709,14 @@ async function loadDiskHealth(driveLetter) {
   }
 }
 
+// Folders the scan left out on purpose. An administrator recheck would not
+// help: it would download cloud folders or add another volume to this one.
+const LEFT_OUT_REASONS = { CLOUD_ONLY: "access.reasonCloudOnly", MOUNTED_VOLUME: "access.reasonMountedVolume" };
+
+function recheckablePaths() {
+  return (state.scanResult?.skippedPaths || []).filter((item) => !Object.hasOwn(LEFT_OUT_REASONS, item.reason)).map((item) => item.path).filter(Boolean);
+}
+
 function inaccessibleItemsPanel() {
   const items = Array.isArray(state.scanResult?.skippedPaths) ? state.scanResult.skippedPaths : [];
   if (!items.length) return "";
@@ -1721,16 +1729,16 @@ function inaccessibleItemsPanel() {
           <h2>${escapeHtml(t("access.title"))}</h2>
           <p>${escapeHtml(t("access.description"))}</p>
         </div>
-        <button class="secondary" data-action="retry-inaccessible" ${state.accessRetrying ? "disabled" : ""}>
+        ${recheckablePaths().length ? `<button class="secondary" data-action="retry-inaccessible" ${state.accessRetrying ? "disabled" : ""}>
           ${icon("shield")}${escapeHtml(t(state.accessRetrying ? "access.retrying" : "access.retryElevated"))}
-        </button>
+        </button>` : ""}
       </div>
       ${total > items.length ? `<p class="inaccessible-partial-note">${escapeHtml(t("access.partialList", { shown: formatCount(items.length), total: formatCount(total) }))} ${escapeHtml(t("access.partialRecheck", { shown: formatCount(items.length), unlisted: formatCount(total - items.length) }))}</p>` : ""}
       <div class="inaccessible-list">
         ${items.map((item) => `
           <div class="inaccessible-row">
             <code ${KEEP} title="${escapeHtml(item.path)}">${escapeHtml(item.path)}</code>
-            <span ${KEEP}>${escapeHtml(item.reason || "UNKNOWN")}</span>
+            <span ${KEEP}>${escapeHtml(Object.hasOwn(LEFT_OUT_REASONS, item.reason) ? t(LEFT_OUT_REASONS[item.reason]) : item.reason || "UNKNOWN")}</span>
           </div>
         `).join("")}
       </div>
@@ -3780,7 +3788,7 @@ function mergeElevatedRecheckResults(results) {
 }
 
 async function retryInaccessiblePaths() {
-  const paths = (state.scanResult?.skippedPaths || []).map((item) => item.path).filter(Boolean);
+  const paths = recheckablePaths();
   if (!paths.length || state.accessRetrying || !api.recheckPathsElevated) return;
   // Paths beyond the listed ones were never recorded, so they cannot be
   // rechecked: the result says so instead of implying the total was checked.

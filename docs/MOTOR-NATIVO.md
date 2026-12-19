@@ -18,7 +18,7 @@
 - Abre cada pasta só com acesso de listagem (`NtOpenFile`), com caminho NT: caminhos longos, nomes Unicode e nomes terminados em ponto ou espaço funcionam.
 - Lista com `GetFileInformationByHandleEx` e consulta cada entrada com `NtQueryInformationByName`, sem abrir o arquivo. A consulta é necessária porque a listagem não traz o número de links, que faz parte das proteções, e pode estar desatualizada.
 - Até 4 pastas são lidas em paralelo, e a saída segue a ordem de um percurso em profundidade, a mesma do motor Node. Por isso os relatórios são iguais.
-- **Links, junctions e pontos de montagem** nunca são seguidos.
+- **Links, junctions e pontos de montagem** nunca são seguidos. Um volume montado numa pasta é registrado como não lido (`MOUNTED_VOLUME`).
 - **Nuvem:** placeholders são reconhecidos pela tag e pelos atributos. Nenhum conteúdo é lido, e uma pasta cuja listagem não está no disco não é aberta (aparece como não lida, `CLOUD_ONLY`).
 - **Limites:** 16 MB de pastas prontas no executável e 1 MB na fila do scanner. Se o scanner pausa, o pipe enche e o executável para de ler. A listagem de uma única pasta é mantida inteira, como no motor Node.
 - Modo `--volumes`: imprime os discos fixos. Substitui a consulta PowerShell, que continua como alternativa.
@@ -67,8 +67,16 @@ Se o app ou o scanner some, o `stdin` do executável fecha e ele termina.
 |---|---|---|
 | Arquivo de nuvem fora das pastas sincronizadas conhecidas | Não é reconhecido um a um | Protegido e sem hash |
 | Pasta com a listagem só na nuvem | É aberta | Não é aberta; aparece como não lida |
-| Volume montado dentro de uma pasta | Percorrido como pasta comum | Não é seguido, como uma junction |
+| Volume montado dentro de uma pasta | Percorrido como pasta comum | Não é lido; aparece como não lido (`MOUNTED_VOLUME`) |
 | Entrada listada que não pode ser consultada | Conforme o `lstat` | Contada pela listagem e protegida (número de links desconhecido) |
+
+### O que o relatório informa quando não cobre tudo
+
+- Tudo o que não foi lido entra no total **Sem acesso** e na lista **Itens sem acesso** da Visão Geral (até 500 caminhos), com o motivo: o erro do Windows, `CLOUD_ONLY` ou `MOUNTED_VOLUME`. Na tela, os dois últimos aparecem por extenso.
+- A rechecagem como administrador ignora `CLOUD_ONLY` e `MOUNTED_VOLUME`: ela baixaria conteúdo da nuvem ou somaria outro volume ao disco.
+- Se a própria pasta escolhida no escopo for um volume montado, o scan é feito pelo motor Node (`ENGINE_MOUNTED_ROOT`), que a lê.
+- Links, junctions e pastas ignoradas nas Configurações não são listados: os primeiros apontam para um conteúdo que tem caminho próprio, e as últimas foram escolha do usuário.
+- A distinção entre junction e volume montado é testada com um ponto de montagem para um volume inexistente. Um volume real montado numa pasta ainda não foi testado.
 
 ## 7. Compilar
 

@@ -173,6 +173,31 @@ test("conteúdo que não está no disco: protegido, sem hash, e a pasta não é 
   for (const folder of result.largeFolders) assert.equal(folder.riskLevel, "protected", folder.path);
 });
 
+test("volume montado numa pasta: não é lido e aparece na lista; uma junction comum não", options, async (t) => {
+  const root = tempDir(t, "engine-mount");
+  write(path.join(root, "dados", "a.txt"), 10);
+  fs.symlinkSync(path.join(root, "dados"), path.join(root, "juncao"), "junction");
+  // The reparse point of a mounted volume, to a volume that does not exist:
+  // a real one could be emptied by the cleanup of this folder.
+  const mount = path.join(root, "volume");
+  fs.symlinkSync("\\\\?\\Volume{00000000-0000-0000-0000-000000000001}\\", mount, "junction");
+  try {
+    const result = await scan(root, { mode: "native" });
+    assert.equal(result.measurement.engine.used, "native");
+    assert.deepEqual([result.files, result.skipped], [1, 1]);
+    assert.deepEqual(result.skippedPaths, [{ path: mount, reason: "MOUNTED_VOLUME" }]);
+  } finally {
+    fs.rmdirSync(mount);
+  }
+});
+
+test("raiz que é um volume montado: fica para o motor Node", options, async (t) => {
+  const root = tempDir(t, "engine-mounted-root");
+  const engine = createNativeEngine({ enginePath: ENGINE_FILE });
+  t.after(() => engine.dispose());
+  await assert.rejects(engine.openRoot(root, { dev: fs.lstatSync(root).dev + 1 }), { code: "ENGINE_MOUNTED_ROOT" });
+});
+
 for (const [fault, after, code] of [["exit", 0, "ENGINE_EXIT"], ["exit", 60000, "ENGINE_EXIT"], ["garbage", 60000, "ENGINE_PROTOCOL"], ["silent", 60000, "ENGINE_TIMEOUT"]]) {
   test(`falha do motor (${fault}, após ${after} bytes): recomeça no Node, sem misturar resultados`, options, async (t) => {
     const root = buildTree(t);

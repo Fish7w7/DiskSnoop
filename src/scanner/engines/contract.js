@@ -11,6 +11,9 @@
 //   engine.readFolder(path, depth)       entries of a folder, in listing
 //                                        order (or a promise of them)
 //   engine.stat(fullPath, entry)         metadata (or a promise of it)
+//   await engine.isMountedVolume(fullPath, entry)
+//                                        for an entry reported as a link: is it
+//                                        another volume, which is not read?
 //   await engine.finishRoot()            after the last folder of a root:
 //                                        throws if the engine did not finish
 //   engine.closeRoot()                   the root is done or was abandoned
