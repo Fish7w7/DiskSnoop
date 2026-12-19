@@ -6,6 +6,7 @@
 const path = require("node:path");
 const { fork } = require("node:child_process");
 const common = require("./common");
+const { ENGINE_FILE } = require("../../scripts/build-engine");
 
 // Default settings of DiskSnoop 1.14.1 (main.js defaultSettings), with the
 // protection checks reported as reliable so duplicate hashing runs as it
@@ -44,9 +45,11 @@ async function forkHost(options) {
   }
 }
 
+// engine: { mode: "native" } (also path, threads) starts disksnoop-engine.exe;
+// without it the scanner uses the compatibility engine (Node).
 // fileSystem: what the app reads from Win32_LogicalDisk for the volume. The
 // F6 scanner identifies hard links only on NTFS; older scanners ignore it.
-async function runScanner({ scannerPath, root, keepResult = false, fileSystem = "NTFS", settings = {}, includedPaths, preload = "", exposeGc = false }) {
+async function runScanner({ scannerPath, root, keepResult = false, fileSystem = "NTFS", settings = {}, includedPaths, preload = "", exposeGc = false, engine, onChild }) {
   const child = await forkHost({
     execPath: common.electronExecutable(),
     // Node options of the parent (such as node --test's) are not Electron's.
@@ -59,10 +62,16 @@ async function runScanner({ scannerPath, root, keepResult = false, fileSystem = 
     let metrics = null;
     let stderr = "";
     let startedAt = 0;
+    onChild?.(child);
     child.stderr.on("data", (chunk) => { stderr += chunk; });
     child.on("message", (message) => {
       if (message?.type === "bench-metrics") metrics = message.payload;
-      if (message?.type === "error") reject(new Error(`Scanner error: ${message.payload?.error}`));
+      if (message?.type === "error") {
+        reject(new Error(`Scanner error: ${message.payload?.error}`));
+        // Otherwise the scanner keeps this process alive. With onChild, the
+        // caller watches how the scanner ends by itself.
+        if (!onChild && child.connected) child.disconnect();
+      }
       if (message?.type === "done") {
         const wallMs = Number(process.hrtime.bigint() - startedAt) / 1e6;
         const result = message.result;
@@ -91,8 +100,14 @@ async function runScanner({ scannerPath, root, keepResult = false, fileSystem = 
     child.on("error", reject);
     startedAt = process.hrtime.bigint();
     const runSettings = { ...SCAN_SETTINGS, ...settings, ...(includedPaths && { includedPaths }) };
-    child.send({ type: "start", payload: { drive: { letter: path.parse(root).root.slice(0, 2), fileSystem }, root, settings: runSettings } });
+    child.send({ type: "start", payload: { drive: { letter: path.parse(root).root.slice(0, 2), fileSystem }, root, settings: runSettings, ...(engine && { engine: { path: ENGINE_FILE, ...engine } }) } });
   });
 }
 
-module.exports = { runScanner, SCAN_SETTINGS };
+// Wall time, CPU and memory of the scan including the helper process.
+function totals(run) {
+  const helper = run.measurement?.engine?.helper || { cpuMs: 0, peakWorkingSetBytes: 0 };
+  return { wallMs: run.wallMs, cpuMs: run.cpuMs + helper.cpuMs, scannerMB: run.peakWorkingSetBytes / 1024 ** 2, helperMB: helper.peakWorkingSetBytes / 1024 ** 2, entriesPerSecond: run.entriesPerSecond };
+}
+
+module.exports = { runScanner, totals, SCAN_SETTINGS };

@@ -1,4 +1,50 @@
 window.diskSnoopLocalChangelog = {
+  "1.16.0": {
+    "pt-BR": {
+      title: "DiskSnoop v1.16.0 — Performance & Native Engine Update",
+      sections: [
+        {
+          title: "Motor nativo",
+          items: [
+            "O scan usa um motor nativo em Rust, somente leitura, em discos NTFS. Nas medições, o scan ficou de 1,7 a 7,6 vezes mais rápido, com os mesmos resultados. As regras de limpeza e a quarentena não mudaram.",
+            "Se o motor nativo falhar, o scan recomeça do início com o motor de compatibilidade, sem misturar resultados. A escolha do motor fica em Configurações, Análise.",
+            "O relatório mostra também o espaço ocupado no disco, que considera compactação, arquivos esparsos e arquivos que estão só na nuvem.",
+            "Arquivos gerenciados por OneDrive e similares são reconhecidos um a um, ficam protegidos e não são lidos.",
+            "Pastas que estão só na nuvem e volumes montados dentro de uma pasta não são lidos e aparecem em Itens sem acesso, com o motivo."
+          ]
+        },
+        {
+          title: "Desempenho",
+          items: [
+            "A lista de discos é obtida em milissegundos, e o aplicativo abre bem mais rápido.",
+            "A tela de progresso atualiza só os números, sem redesenhar a janela, e usa menos CPU e GPU."
+          ]
+        }
+      ]
+    },
+    "en-US": {
+      title: "DiskSnoop v1.16.0 — Performance & Native Engine Update",
+      sections: [
+        {
+          title: "Native engine",
+          items: [
+            "Scans use a native, read-only engine written in Rust on NTFS drives. In our measurements, scans were 1.7 to 7.6 times faster, with the same results. Cleanup rules and quarantine haven't changed.",
+            "If the native engine fails, the scan starts again with the compatibility engine, without mixing results. You can choose the engine in Settings, Analysis.",
+            "The report also shows the space used on disk, which accounts for compression, sparse files, and files that are only in the cloud.",
+            "Files managed by OneDrive and similar services are recognized one by one, stay protected, and aren't read.",
+            "Cloud-only folders and volumes mounted inside a folder aren't read and are listed under Inaccessible items, with the reason."
+          ]
+        },
+        {
+          title: "Performance",
+          items: [
+            "The drive list takes milliseconds, and the app opens much faster.",
+            "The progress screen updates only the numbers instead of redrawing the window, and uses less CPU and GPU."
+          ]
+        }
+      ]
+    }
+  },
   "1.15.0": {
     "pt-BR": {
       title: "DiskSnoop v1.15.0 — Foundation Update",

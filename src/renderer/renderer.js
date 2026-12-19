@@ -965,14 +965,14 @@ function scanningScreen() {
       <main class="scan-page">
         <section class="scan-card">
           <h1>${escapeHtml(t("scan.title", { drive: state.selectedDrive?.letter || "" }))}</h1>
-          <p${progress.currentPath ? ` ${KEEP}` : ""}>${escapeHtml(progress.currentPath || t("scan.preparing"))}</p>
+          <p data-progress="path"${progress.currentPath ? ` ${KEEP}` : ""}>${escapeHtml(progress.currentPath || t("scan.preparing"))}</p>
           ${progressBar(progress.progress || 0)}
-          ${remainingText ? `<p class="scan-time-remaining" aria-live="polite">${escapeHtml(remainingText)}</p>` : ""}
+          ${remainingText ? `<p class="scan-time-remaining" data-progress="remaining" aria-live="polite">${escapeHtml(remainingText)}</p>` : ""}
           <div class="scan-grid">
-            <div><span>${escapeHtml(t("scan.files"))}</span><strong>${formatCount(progress.files)}</strong></div>
-            <div><span>${escapeHtml(t("scan.mapped"))}</span><strong>${formatBytes(progress.mappedBytes || 0)}</strong></div>
-            <div><span>${escapeHtml(t("scan.candidates"))}</span><strong>${formatCount(progress.candidates)}</strong></div>
-            <div><span>${escapeHtml(t("scan.skipped"))}</span><strong>${formatCount(progress.skipped)}</strong></div>
+            <div><span>${escapeHtml(t("scan.files"))}</span><strong data-progress="files">${formatCount(progress.files)}</strong></div>
+            <div><span>${escapeHtml(t("scan.mapped"))}</span><strong data-progress="mapped">${formatBytes(progress.mappedBytes || 0)}</strong></div>
+            <div><span>${escapeHtml(t("scan.candidates"))}</span><strong data-progress="candidates">${formatCount(progress.candidates)}</strong></div>
+            <div><span>${escapeHtml(t("scan.skipped"))}</span><strong data-progress="skipped">${formatCount(progress.skipped)}</strong></div>
           </div>
           <div class="button-row">
             <button class="secondary" data-action="${state.paused ? "resume-scan" : "pause-scan"}">${state.paused ? escapeHtml(t("scan.resume")) : escapeHtml(t("scan.pause"))}</button>
@@ -982,6 +982,35 @@ function scanningScreen() {
       </main>
     </div>
   `;
+}
+
+// Writes a progress report into the scan screen that is already shown,
+// without rebuilding it (about three times a second during a scan). Returns
+// false when the screen has to be rendered: not shown yet, or a line has to
+// appear or go away.
+function patchScanProgress(progress) {
+  const card = $("#app .scan-card");
+  if (!card || !progress) return false;
+  const line = (name) => card.querySelector(`[data-progress="${name}"]`);
+  const remaining = scanTimeRemainingText(progress);
+  const pathLine = line("path");
+  if (Boolean(line("remaining")) !== Boolean(remaining) || (pathLine.getAttribute("translate") === "no") !== Boolean(progress.currentPath)) return false;
+  const values = {
+    files: formatCount(progress.files),
+    mapped: formatBytes(progress.mappedBytes || 0),
+    candidates: formatCount(progress.candidates),
+    skipped: formatCount(progress.skipped),
+    ...(progress.currentPath && { path: progress.currentPath }),
+    ...(remaining && { remaining })
+  };
+  for (const [name, value] of Object.entries(values)) {
+    const element = line(name);
+    if (element.textContent !== value) element.textContent = value;
+  }
+  const width = `${Math.max(0, Math.min(100, progress.progress || 0))}%`;
+  const fill = card.querySelector(".progress-fill");
+  if (fill.style.width !== width) fill.style.width = width;
+  return true;
 }
 
 function toastOverlay() {
@@ -1581,7 +1610,18 @@ function measurementRows(result) {
   const uniqueLabel = measured.uniqueBytesStatus === "exact" ? t("overview.uniqueSize") : t("overview.uniqueSizePartial");
   return row(t("overview.logicalSize"), compactBytes(measured.logicalBytes))
     + row(uniqueLabel, compactBytes(measured.uniqueBytes))
+    + (measured.allocatedBytes === null ? "" : row(t(measured.uniqueBytesStatus === "exact" ? "overview.allocatedSize" : "overview.allocatedSizePartial"), compactBytes(measured.allocatedBytes)))
     + row(t("overview.hardLinkBytes"), compactBytes(measured.hardLinkBytesExcluded));
+}
+
+// The engine that made the report; nothing for reports before 1.16.
+function engineRow(result) {
+  const engine = result?.measurement?.engine;
+  if (!engine) return "";
+  const label = t(engine.used === "native" ? "overview.engineNative" : "overview.engineCompatibility");
+  // Not failures: the native engine does not apply to that scan.
+  const failed = engine.used === "node" && engine.fallbackReason && !["ENGINE_PLATFORM", "ENGINE_FILE_SYSTEM", "ENGINE_MOUNTED_ROOT"].includes(engine.fallbackReason);
+  return `<div${failed ? ` title="${escapeHtml(t("overview.engineFallbackHelp", { code: engine.fallbackReason }))}"` : ""}><span>${escapeHtml(t("overview.engine"))}</span><strong>${escapeHtml(failed ? t("overview.engineFallback") : label)}</strong></div>`;
 }
 
 function measurementNote(result) {
@@ -1669,6 +1709,14 @@ async function loadDiskHealth(driveLetter) {
   }
 }
 
+// Folders the scan left out on purpose. An administrator recheck would not
+// help: it would download cloud folders or add another volume to this one.
+const LEFT_OUT_REASONS = { CLOUD_ONLY: "access.reasonCloudOnly", MOUNTED_VOLUME: "access.reasonMountedVolume" };
+
+function recheckablePaths() {
+  return (state.scanResult?.skippedPaths || []).filter((item) => !Object.hasOwn(LEFT_OUT_REASONS, item.reason)).map((item) => item.path).filter(Boolean);
+}
+
 function inaccessibleItemsPanel() {
   const items = Array.isArray(state.scanResult?.skippedPaths) ? state.scanResult.skippedPaths : [];
   if (!items.length) return "";
@@ -1681,16 +1729,16 @@ function inaccessibleItemsPanel() {
           <h2>${escapeHtml(t("access.title"))}</h2>
           <p>${escapeHtml(t("access.description"))}</p>
         </div>
-        <button class="secondary" data-action="retry-inaccessible" ${state.accessRetrying ? "disabled" : ""}>
+        ${recheckablePaths().length ? `<button class="secondary" data-action="retry-inaccessible" ${state.accessRetrying ? "disabled" : ""}>
           ${icon("shield")}${escapeHtml(t(state.accessRetrying ? "access.retrying" : "access.retryElevated"))}
-        </button>
+        </button>` : ""}
       </div>
       ${total > items.length ? `<p class="inaccessible-partial-note">${escapeHtml(t("access.partialList", { shown: formatCount(items.length), total: formatCount(total) }))} ${escapeHtml(t("access.partialRecheck", { shown: formatCount(items.length), unlisted: formatCount(total - items.length) }))}</p>` : ""}
       <div class="inaccessible-list">
         ${items.map((item) => `
           <div class="inaccessible-row">
             <code ${KEEP} title="${escapeHtml(item.path)}">${escapeHtml(item.path)}</code>
-            <span ${KEEP}>${escapeHtml(item.reason || "UNKNOWN")}</span>
+            <span ${KEEP}>${escapeHtml(Object.hasOwn(LEFT_OUT_REASONS, item.reason) ? t(LEFT_OUT_REASONS[item.reason]) : item.reason || "UNKNOWN")}</span>
           </div>
         `).join("")}
       </div>
@@ -1775,6 +1823,7 @@ function overviewTab() {
               <div><span>${escapeHtml(t("overview.skipped"))}</span><strong>${formatCount(result.skipped)}</strong></div>
               <div><span>${escapeHtml(t("overview.roots"))}</span><strong>${formatCount(scannedRoots)}</strong></div>
               ${measurementRows(result)}
+              ${engineRow(result)}
             </div>
             <div class="report-note">
               ${icon("shield")}
@@ -3739,7 +3788,7 @@ function mergeElevatedRecheckResults(results) {
 }
 
 async function retryInaccessiblePaths() {
-  const paths = (state.scanResult?.skippedPaths || []).map((item) => item.path).filter(Boolean);
+  const paths = recheckablePaths();
   if (!paths.length || state.accessRetrying || !api.recheckPathsElevated) return;
   // Paths beyond the listed ones were never recorded, so they cannot be
   // rechecked: the result says so instead of implying the total was checked.
@@ -4098,7 +4147,7 @@ function updateSettingsControl(target) {
   const toggle = target?.dataset?.settingToggle;
   if (!setting && !toggle) return false;
   const next = { ...state.settings };
-  if (setting) next[setting] = Number(target.value);
+  if (setting) next[setting] = target.dataset.settingText === undefined ? Number(target.value) : target.value;
   if (toggle) next[toggle] = target.checked;
   state.settings = normalizeTheme(next);
   persistSettingsSoon();
@@ -5088,7 +5137,7 @@ document.addEventListener("dblclick", async (event) => {
 api.onScanProgress((payload) => {
   state.scanProgress = payload;
   recordProgressSample(payload?.mappedBytes);
-  if (state.screen === "scanning") render();
+  if (state.screen === "scanning" && !patchScanProgress(payload)) render();
 });
 
 api.onScanDone(async (result) => {

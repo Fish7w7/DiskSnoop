@@ -42,6 +42,17 @@ Abra a [release mais recente](https://github.com/Fish7w7/DiskSnoop/releases/late
 9. **Restaure se precisar.** Abra **Quarentena → Ativos**, selecione o item e clique em **Restaurar**. O DiskSnoop usa o caminho original registrado e bloqueia a restauração se já houver um item nesse local.
 10. **Confirme antes de excluir definitivamente.** Em **Quarentena → Ativos**, confira o caminho original, clique em **Excluir permanentemente**, digite a palavra solicitada e confirme também no diálogo nativo do Windows. Depois da exclusão, o DiskSnoop não consegue recuperar o item.
 
+## Novidades da versão 1.16.0
+
+Performance & Native Engine Update: scans mais rápidos, com as mesmas regras de limpeza e a mesma quarentena.
+
+* O scan usa um **motor nativo** em Rust, somente leitura, em discos NTFS. Nas medições, ficou de 1,7 a 7,6 vezes mais rápido que o motor anterior, com relatórios iguais ([medições](docs/benchmarks/2026-12-18-motor-nativo.md)). Ele usa um pouco mais de memória.
+* Se o motor nativo não puder ser usado ou falhar, o scan é feito do início com o motor de compatibilidade. A escolha fica em **Configurações → Análise**.
+* O relatório mostra o **espaço ocupado no disco**, que considera compactação, arquivos esparsos e arquivos só na nuvem.
+* O aplicativo abre mais rápido, e a tela de progresso usa menos CPU e GPU.
+
+Detalhes técnicos: [docs/MOTOR-NATIVO.md](docs/MOTOR-NATIVO.md).
+
 ## Novidades da versão 1.15.0
 
 Foundation Update: dados mais seguros e medições mais exatas, sem recursos novos de limpeza e sem mudança visual.
@@ -227,11 +238,15 @@ Os dados ficam em `%APPDATA%\DiskSnoop` (ou na pasta indicada por `--user-data-d
 
 * Arquivos bloqueados ou sem permissão podem não ser analisados completamente; a rechecagem elevada depende de confirmação no UAC e continua sendo somente leitura. O total de itens sem acesso é exato, mas a lista guarda só os primeiros 500 caminhos, e a rechecagem considera apenas esses.
 * Alguns discos USB, virtuais ou controladores específicos não fornecem dados de saúde pelos cmdlets de Storage.
+* Links simbólicos e junctions não são seguidos. Um **volume montado dentro de uma pasta** não é lido pelo motor nativo e aparece em **Itens sem acesso**. Para analisá-lo, use a letra dele ou o motor **Compatibilidade**.
+* Pastas cujo conteúdo está **só na nuvem** não são abertas, para não provocar download, e também aparecem em **Itens sem acesso**. Arquivos só na nuvem contam no tamanho lógico, mas ocupam zero no disco.
+* O **espaço ocupado no disco** só é medido pelo motor nativo. Ele soma os arquivos, cada um uma vez, e não inclui pastas, fluxos alternativos (ADS), a tabela de arquivos do NTFS nem o que não pôde ser lido. Por isso fica abaixo do espaço usado que o Windows mostra.
 * Algumas pastas em `ProgramData`, `Program Files` ou `Windows` podem exigir permissão de administrador.
 * A detecção de sobras de aplicativos é conservadora e pode mostrar pastas que ainda pertencem a programas instalados.
 * Alterações concorrentes no disco podem interromper operações. Se uma exclusão permanente for interrompida no meio, o item fica bloqueado para restauração, e a exclusão pode ser concluída depois com uma nova confirmação. Os totais de exclusão do Histórico só contabilizam operações concluídas.
 * Se uma restauração para outro disco for interrompida durante a cópia, o arquivo parcial no destino não é apagado automaticamente, porque não é possível provar que foi criado pelo DiskSnoop. O item continua na quarentena, e a restauração fica recusada até que o arquivo parcial seja removido manualmente.
 * Sem a detecção de pastas sincronizadas (por exemplo, quando o PowerShell está bloqueado por política), mover para a quarentena e a verificação de duplicados por hash ficam indisponíveis.
+* O motor nativo não tem assinatura de código. Se um antivírus ou uma política do Windows o bloquear, o scan continua com o motor de compatibilidade, mais lento e sem o espaço ocupado no disco.
 * A versão portable não consegue substituir automaticamente o executável enquanto ele estiver aberto.
 * Algumas mensagens de erro do Windows podem aparecer no idioma original do sistema.
 
@@ -249,6 +264,8 @@ npm run dev
 ```
 
 `npm run dev` e `npm start` geram antes o bundle do renderer (`npm run build`, com esbuild) em `src/renderer/dist/`, que não é versionado.
+
+O motor nativo é opcional no desenvolvimento: sem ele, o scan usa o motor Node. Para compilá-lo, instale o Rust (`x86_64-pc-windows-msvc`) e as ferramentas de build C++ do Visual Studio e rode `npm run build:engine`. O `npm run dist` precisa dele e o compila antes de empacotar.
 
 ### Validar
 

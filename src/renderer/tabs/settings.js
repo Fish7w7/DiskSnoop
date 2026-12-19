@@ -6,7 +6,7 @@
 import { html, nothing } from "lit-html";
 import { live } from "lit-html/directives/live.js";
 import { icon, message } from "./shared.js";
-import { ACCENT_PRESETS, CATEGORIES, DETECTORS, IGNORE_PRESETS, SCAN_LIMITS, SHORTCUTS, THEMES, accentWarningList } from "./settings-data.js";
+import { ACCENT_PRESETS, CATEGORIES, DETECTORS, IGNORE_PRESETS, SCAN_ENGINES, SCAN_LIMITS, SHORTCUTS, THEMES, accentWarningList } from "./settings-data.js";
 
 function heading(ctx, iconName, title, subtitle) {
   return html`<div class="settings-detail-heading"><span>${icon(iconName)}</span><div><h2>${title}</h2><p>${subtitle}</p></div></div>`;
@@ -80,6 +80,18 @@ function settingSelect(ctx, [labelKey, field, list, fallback]) {
       <span>${ctx.t(labelKey)}</span>
       <div class="select-shell"><select data-setting=${field}>${options(list, Number(current), label)}</select>${icon("chevron")}</div>
     </div>
+  `;
+}
+
+function engineSelect(ctx) {
+  const { t } = ctx;
+  const current = SCAN_ENGINES.find(([value]) => value === ctx.state.settings.scanEngine) || SCAN_ENGINES[0];
+  return html`
+    <div class="setting-row">
+      <span>${t("settings.engineLabel")}</span>
+      <div class="select-shell"><select data-setting="scanEngine" data-setting-text>${options(SCAN_ENGINES.map(([value, key]) => [key, value]), current[0], t)}</select>${icon("chevron")}</div>
+    </div>
+    <span>${t(current[2])}</span>
   `;
 }
 
@@ -169,6 +181,10 @@ const SECTIONS = {
       <section class="settings-card vertical">
         <h3>${t("settings.scanLimits")}</h3>
         ${SCAN_LIMITS.map((limit) => settingSelect(ctx, limit))}
+      </section>
+      <section class="settings-card vertical">
+        <h3>${t("settings.engineTitle")}</h3>
+        ${engineSelect(ctx)}
       </section>
       <section class="settings-card vertical">
         <h3>${t("settings.detectors")}</h3>

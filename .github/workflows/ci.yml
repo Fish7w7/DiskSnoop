@@ -33,12 +33,17 @@ jobs:
         run: npm ci
       - name: Build renderer bundle
         run: npm run build
+      # The runner image has the Rust toolchain and the MSVC linker.
+      - name: Build native engine
+        run: npm run build:engine
       - name: Syntax check
         run: npm run check
       - name: Lint (fails on problems not in eslint-baseline.json)
         run: npm run lint
       - name: Tests
         run: npm test
+        env:
+          DISKSNOOP_REQUIRE_ENGINE: "1"
       - name: Unused code report (knip)
         run: npx knip --no-progress
         continue-on-error: true

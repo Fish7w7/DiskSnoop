@@ -111,10 +111,11 @@ function compareLinks(a, b) {
 // strings are computed once per folder and shared by its files.
 function createHardLinkLedger({ reliable, reason = "" }) {
   // dev -> ino -> { size, links, nlink, dirKey, dir, name, root } for the
-  // winning link.
+  // winning link, while the scan can still find other links of the file.
   const volumes = new Map();
   const debits = new Map();
   let identityCount = 0;
+  let sharedIdentities = 0;
   const totals = {
     linkedFiles: 0, // paths with nlink > 1 seen in the scope
     excludedBytes: 0,
@@ -160,6 +161,7 @@ function createHardLinkLedger({ reliable, reason = "" }) {
       return "changed";
     }
     known.links += 1;
+    if (known.links === 2) sharedIdentities += 1;
     if (stat.nlink > known.nlink) known.nlink = stat.nlink;
     totals.excludedBytes += size;
     const link = { dirKey, dir, name: String(name), root };
@@ -170,6 +172,9 @@ function createHardLinkLedger({ reliable, reason = "" }) {
     } else {
       debitAncestors(dir, size, root);
     }
+    // Every link was seen: no other path can match this identity, so it does
+    // not need to be kept (most identities of C:\Windows end here).
+    if (known.links >= known.nlink) files.delete(identity.ino);
     return "deduplicated";
   }
 
@@ -187,11 +192,9 @@ function createHardLinkLedger({ reliable, reason = "" }) {
   }
 
   function summary() {
-    let shared = 0;
     let outside = 0;
     for (const files of volumes.values()) {
       for (const item of files.values()) {
-        if (item.links > 1) shared += 1;
         if (item.nlink > item.links) outside += 1;
       }
     }
@@ -200,7 +203,7 @@ function createHardLinkLedger({ reliable, reason = "" }) {
       ...(reason && { identityReason: reason }),
       linkedFiles: totals.linkedFiles,
       // Files (identities) reached through more than one path in the scope.
-      sharedIdentities: shared,
+      sharedIdentities,
       // Identities with links the scan did not see (outside the scope or
       // ignored): their bytes count once, in the scope.
       identitiesWithLinksOutsideScope: outside,

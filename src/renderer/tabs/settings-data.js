@@ -30,6 +30,13 @@ export const SCAN_LIMITS = [
   ["settings.oldFileAfter", "oldFileDays", [[30], [90], [180], [365]].map(([days]) => [{ days }, days])]
 ];
 
+// [setting value, label key, help key].
+export const SCAN_ENGINES = [
+  ["automatic", "settings.engineAutomatic", "settings.engineAutomaticHelp"],
+  ["native", "settings.engineNative", "settings.engineNativeHelp"],
+  ["compatibility", "settings.engineCompatibility", "settings.engineCompatibilityHelp"]
+];
+
 export const DETECTORS = [
   ["settings.detectorNodeModules", "detectNodeModules"],
   ["settings.detectorBuildCaches", "detectBuildCaches"],

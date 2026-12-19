@@ -1,6 +1,6 @@
 {
   "name": "disksnoop",
-  "version": "1.15.0",
+  "version": "1.16.0",
   "description": "Investigador visual de armazenamento para Windows.",
   "main": "src/main/main.js",
   "author": "DiskSnoop contributors",
@@ -20,11 +20,12 @@
     "test": "npm run build && node --test \"tests/*.test.js\"",
     "test:e2e": "npm run build && playwright test",
     "test:mutation": "npm run build && node scripts/mutation-check.js",
-    "pack": "npm run build && electron-builder --dir",
-    "dist": "npm run build && electron-builder --win --publish never && node scripts/release-checksums.js verify && node scripts/verify-package.js",
-    "dist:portable": "npm run build && electron-builder --win portable --publish never && node scripts/verify-package.js",
+    "pack": "npm run build:engine && npm run build && electron-builder --dir",
+    "dist": "npm run build:engine && npm run build && electron-builder --win --publish never && node scripts/release-checksums.js verify && node scripts/verify-package.js",
+    "dist:portable": "npm run build:engine && npm run build && electron-builder --win portable --publish never && node scripts/verify-package.js",
     "release:checksums": "node scripts/release-checksums.js generate",
-    "release:verify": "node scripts/release-checksums.js verify"
+    "release:verify": "node scripts/release-checksums.js verify",
+    "build:engine": "node scripts/build-engine.js"
   },
   "build": {
     "appId": "com.disksnoop.app",
@@ -92,7 +93,13 @@
     "portable": {
       "artifactName": "DiskSnoop-Portable-${version}-${arch}.${ext}",
       "unpackDirName": true
-    }
+    },
+    "extraResources": [
+      {
+        "from": "engine/bin/disksnoop-engine.exe",
+        "to": "engine/disksnoop-engine.exe"
+      }
+    ]
   },
   "dependencies": {
     "electron-updater": "^6.8.9"

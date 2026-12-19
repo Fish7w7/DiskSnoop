@@ -10,7 +10,8 @@ const common = require("../../bench/lib/common");
 const harness = require("../../bench/lib/app-harness");
 
 const MB = 1024 * 1024;
-const VERSION = require("../../package.json").version;
+// E2E_VERSION: version of a packaged candidate (E2E_EXECUTABLE) built with another version.
+const VERSION = process.env.E2E_VERSION || require("../../package.json").version;
 const png = require("../../bench/lib/png");
 const OLD_TIME = Date.UTC(2024, 0, 15) / 1000;
 const EXECUTABLE = process.env.E2E_EXECUTABLE ? path.resolve(process.env.E2E_EXECUTABLE) : "";

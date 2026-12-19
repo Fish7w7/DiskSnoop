@@ -37,7 +37,7 @@ Estas regras valem para todas as versões e só mudam com aprovação explícita
 
 | Status | Significado |
 |---|---|
-| ⚪ Planejado | Escopo definido; nada implementado. |
+| ⚪ Em pausa | Possibilidade futura, sem data nem compromisso; nada implementado. |
 | 🟡 Em desenvolvimento | Implementação em andamento. |
 | 🔵 Implementado | Código e testes automatizados concluídos; validação manual pendente. |
 | 🟢 Validado | Testes automatizados, execução real e checklist manual aprovados pelo mantenedor. |
@@ -48,17 +48,15 @@ Estas regras valem para todas as versões e só mudam com aprovação explícita
 | Versão | Tema | Status | Depende de |
 |---|---|---|---|
 | 1.14.1 | Security & Stability | 🚀 Publicado (validações manuais pendentes, ver a seção da versão) | — |
-| 1.15.0 | Foundation Update | 🔵 Implementado: F0 a F9 validadas, versão 1.15.0 definida e builds oficiais gerados em 17/12/2026. Validações manuais, CI no GitHub e publicação pendentes | 1.14.1 |
-| 1.16.0 | Performance Update (+ decisão sobre o motor nativo) | ⚪ Planejado | 1.15.0 |
-| 1.17.0 | Intelligent Cleanup | ⚪ Planejado | 1.15.0, 1.16.0 |
-| 1.18.0 | Native Engine (se aprovado na 1.16) | ⚪ Planejado | 1.16.0, assinatura digital |
-| 1.19.0 | Storage Explorer | ⚪ Planejado | 1.15.0, 1.18.0 (ou motor Node) |
-| 2.0.0 | Consolidação | ⚪ Planejado | todas |
+| 1.15.0 | Foundation Update | 🚀 Publicado em 17/12/2026 (validações manuais pendentes, ver a seção da versão) | 1.14.1 |
+| 1.16.0 | Performance & Native Engine Update | 🔵 Implementado: versão 1.16.0 definida e builds oficiais gerados em 18/12/2026. Validações manuais, CI e publicação pendentes | 1.15.0 |
+| Sem versão | Intelligent Cleanup e Storage Explorer: possibilidades, sem compromisso de implementação | ⚪ Em pausa | 1.16.0 |
+| 2.0.0 | Consolidação: possibilidade, sem compromisso de implementação | ⚪ Em pausa | todas |
 
-**Ordem aprovada:** Native Engine (1.18) antes de Storage Explorer (1.19). O tamanho alocado, os hard links por FileId e a detecção de placeholders de nuvem vêm do motor nativo. Com essa ordem, o método de medição não muda de novo depois que o Explorer sair.
+**Ordem:** o motor nativo, do qual o Storage Explorer depende (tamanho alocado, identidade dos arquivos e detecção de nuvem), foi antecipado para a 1.16.0.
 
 ```
-1.14.1 ─► 1.15 ─► 1.16 (decisão sobre o nativo) ─► 1.17 ─► 1.18 (se aprovado) ─► 1.19 ─► 2.0
+1.14.1 ─► 1.15 ─► 1.16 (com o motor nativo) ─► pausa por tempo indeterminado
 ```
 
 ## Classificação das evidências
@@ -166,7 +164,7 @@ Unitários dos módulos novos. Integração com o `main.js` numa VM, o scanner r
 
 ---
 
-## 1.15.0 — Foundation Update · 🔵 Implementado (builds oficiais gerados; validações manuais e publicação pendentes)
+## 1.15.0 — Foundation Update · 🚀 Publicado em 17/12/2026 (validações manuais pendentes)
 
 Branch `release/1.15.0`, criada a partir de `v1.14.1` (`bbe4a47`). Planejamento aprovado em 14/12/2026, com a divisão nas fases F0 a F9. Cada fase é validada e só recebe commit com autorização. Push, merge, tag e publicação também dependem de autorização.
 
@@ -726,34 +724,32 @@ Migração da quarentena (o mais grave); caminho do `index.html` validado pelo `
 Relatório e metodologia em [`benchmarks/2026-12-14-baseline-1.14.1.md`](benchmarks/2026-12-14-baseline-1.14.1.md). Ferramentas em [`../bench/`](../bench/).
 
 
-## 1.16.0 — Performance Update · ⚪ Planejado
+## 1.16.0 — Performance & Native Engine Update · 🔵 Implementado (builds oficiais gerados; publicação pendente)
 
-1. **Objetivos:** reduzir tempo, CPU e RAM do scan em Node e da interface; criar o contrato de motor de varredura; **decidir sobre o motor nativo** com base em todos os critérios de D4.
-2. **Problemas corrigidos:**
-   - Progresso inventado e estimativa de tempo errada em scans parciais.
-   - Piscar na busca.
-   - `new RegExp` a cada texto traduzido (o tradutor percorre só o que não é dado desde a F7; o custo por texto da interface continua). Otimização geral do tradutor de texto renderizado: padrões compilados uma vez e menos textos ausentes do dicionário consultados, medindo contra [`benchmarks/2026-12-17-f7.md`](benchmarks/2026-12-17-f7.md).
-   - Duplicados que só batem por nome.
-   - IDs de pastas grandes que dependem da ordem da varredura.
-   - **Memória da contabilização de hard links (F6):** cerca de 215 B retidos por arquivo com hard links e pico de memória cerca de 30 MB maior em `C:\Windows` (35 mil identidades; meta de 5% não atingida e aceita na F6). Otimizar sem perder precisão nem a contabilização por pasta: por exemplo, identidades e débitos em estruturas compactas (arrays tipados e índices de pasta em vez de strings), liberar a identidade quando todos os links já foram vistos e, no contrato de motor, deixar a agregação fora do processo de listagem. Medir contra os números de [`benchmarks/2026-12-16-f6.md`](benchmarks/2026-12-16-f6.md).
-3. **Funcionalidades:**
-   - **Contrato de motor:** a listagem separada da agregação e da classificação; protocolo v2 e resultado gravado em arquivo.
-   - **Scanner Node:** fila de diretórios limitada.
-   - **Hash em etapas:** tamanho → primeiros e últimos 64 KB → hash completo.
-   - **Progresso:** barra por bytes e etapas visíveis.
-   - **Protótipo Rust somente leitura**, fora do instalador.
-4. **Arquivos afetados:** `scanner.js` (dividido), `main.js`, `renderer.js`, `i18n.js`, `engine/` (experimental), `bench/`.
-5. **Dependências técnicas:** linha de base da 1.15; toolchain Rust.
-6. **Riscos de regressão:** ordem não determinística, pausar e cancelar com operações em andamento, `EMFILE`, pico de memória, mais grupos de "possível duplicado".
-7. **Critérios de aceitação:**
-   - Mesmos totais e mesmo conjunto de candidatos da 1.15.
-   - O scanner Node só muda se ficar mais rápido sem passar de +20% de memória.
-   - Pausar e cancelar respondem em menos de 500 ms.
-   - **Relatório da decisão sobre o nativo** cobrindo velocidade, CPU, RAM, precisão, estabilidade e custo de manutenção, de ponta a ponta e com cache frio.
-8. **Benchmarks:** corpus, `C:\Windows`, perfil e pasta de desenvolvimento; cache frio e quente; 5 execuções com mediana e p90.
-9. **Migração:** formato de scan v2 com a mesma medição da 1.15; o renderer lê v1 e v2.
+**Decisão do mantenedor (18/12/2026):** antecipar para a 1.16.0 o motor nativo previsto para a 1.18.0 e encerrar a sequência de fases longas. Detalhes em [`MOTOR-NATIVO.md`](MOTOR-NATIVO.md); medições em [`benchmarks/2026-12-18-motor-nativo.md`](benchmarks/2026-12-18-motor-nativo.md).
 
-## 1.17.0 — Intelligent Cleanup · ⚪ Planejado
+**Feito:**
+- Contrato de motor: enumeração separada da agregação e da classificação, que continuam só em JavaScript.
+- Motor Rust somente leitura, adotado como padrão em discos NTFS: 1,7× no corpus, 7,6× numa pasta de desenvolvimento e 4,6× em `C:\Windows`, com relatórios iguais e menos CPU. Usa de 8 a 49 MB a mais de memória.
+- Seleção Automático, Nativo e Compatibilidade; em qualquer falha, o scan recomeça no Node sem misturar resultados.
+- Integridade do executável conferida antes de cada início.
+- Espaço alocado no disco e reconhecimento de arquivos de nuvem um a um.
+- Lista de discos sem PowerShell (abertura de 3,0 s para 0,6 s), tela de progresso atualizada no lugar e tradutor com padrões compilados uma vez.
+- Hard links: a identidade é liberada quando todos os links já foram vistos.
+
+**Não feito, de propósito:** hash de duplicados em etapas, progresso por bytes, IDs de pastas grandes independentes da ordem e fila paralela no scanner Node (redundante com o nativo). A espera de cerca de 2 s pela detecção de apps e pastas sincronizadas no primeiro scan continua, porque as proteções dependem dela.
+
+**Validação dos builds oficiais (18/12/2026):** 327 testes unitários (326 passaram e 1 foi pulado, porque exige elevação), 15 de 15 testes no app empacotado, 16 de 16 verificações do Portable, e conteúdo do Setup e do Portable idêntico ao app testado. O motor nativo funcionou no Portable; com o motor adulterado, os arquivos extraídos dos dois pacotes fizeram o scan com o Node.
+
+**Cobertura do scan:** volumes montados numa pasta e pastas só na nuvem não são lidos pelo motor nativo, aparecem em **Itens sem acesso** com o motivo e ficam fora da rechecagem elevada.
+
+**Pendente:** CI no GitHub, publicação e validações manuais (instalação e desinstalação do Setup numa VM, atualização real 1.15.0 → 1.16.0, comportamento de antivírus e SmartScreen com o novo executável, revisão visual, volumes não NTFS, volume real montado numa pasta, pasta real do OneDrive só na nuvem e exclusão elevada).
+
+# Possibilidades futuras (desenvolvimento em pausa)
+
+**Decisão do mantenedor (18/12/2026):** depois da publicação da 1.16.0, o desenvolvimento ativo do DiskSnoop fica pausado por tempo indeterminado. Os itens abaixo são só possibilidades, sem data e sem compromisso de implementação.
+
+## Intelligent Cleanup · ⚪ Em pausa
 
 1. **Objetivos:** recomendações mais úteis e mais explicadas, sem afrouxar proteções.
 2. **Problemas corrigidos:** Sobras de Apps limitada a 2 GB ou mais, duplicados só para leitura, espaço "liberado" que não foi liberado, protocolo de IA só em português.
@@ -773,40 +769,19 @@ Relatório e metodologia em [`benchmarks/2026-12-14-baseline-1.14.1.md`](benchma
 8. **Testes:** suite de regras, integração em lote, **interrupção durante movimentação em lote**, paridade de i18n.
 9. **Migração:** `CLEANUP_CONTEXT_VERSION` vai para 4; relatórios antigos ficam só para leitura.
 
-## 1.18.0 — Native Engine · ⚪ Planejado (depende da decisão na 1.16)
-
-1. **Objetivos:** motor Rust **somente leitura** (D3) como padrão no Windows x64, com o motor Node como alternativa.
-2. **Problemas corrigidos:** detecção precisa de placeholders de nuvem por atributos (nunca lidos), hard links por FileId, tamanho alocado, tipos de reparse point. **Memória dos hard links:** o livro de identidades da F6 roda no processo Node e custa cerca de 215 B por arquivo com links; no motor nativo, a deduplicação e a atribuição por pasta devem ficar no helper, com estruturas compactas, entregando ao JS só os totais e os débitos por pasta (mesma regra do menor caminho e mesmo desempate, para que os relatórios continuem comparáveis).
-3. **Funcionalidades:**
-   - Executável à parte, `disksnoop-engine.exe`, sem rede e sem nenhuma API de escrita.
-   - Listagem com `GetFileInformationByHandleEx(FileIdBothDirectoryInfo)`.
-   - Lotes por diretório; a classificação continua em JS.
-   - Escolha de motor (Automático / Nativo / Compatibilidade), com troca automática se o helper falhar.
-4. **Arquivos afetados:** `engine/`, seleção do motor no `main.js`, `extraResources`, CI, Configurações.
-5. **Dependências técnicas:** contrato e decisão da 1.16; **assinatura digital**; Rust no CI.
-6. **Riscos de regressão:** antivírus bloquear o helper, caminhos longos e Unicode, totais diferentes por desenho, ARM64 usando o motor Node.
-7. **Critérios de aceitação:**
-   - Os critérios da decisão se confirmam no build de release.
-   - Equivalência no corpus, com diferenças documentadas.
-   - Troca automática testada.
-   - Zero falhas.
-   - **Nenhum conteúdo lido**, verificado por auditoria do código e teste com placeholders.
-8. **Benchmarks:** Node contra nativo, de ponta a ponta, com cache frio e quente.
-9. **Migração:** formato de scan v3, `measurementVersion: 3` e aviso nas comparações.
-
-## 1.19.0 — Storage Explorer · ⚪ Planejado
+## Storage Explorer · ⚪ Em pausa
 
 1. **Objetivos:** ver onde está o espaço, o que mudou e o que pode ser removido.
 2. **Problemas corrigidos:** tamanhos de pasta descartados e medidos de novo depois; ausência de mapa visual.
 3. **Funcionalidades:** árvore compacta guardada por scan, com consulta por trechos pelo processo principal; treemap colorido por risco; tamanho lógico ou no disco; "o que cresceu" por pasta; lit-html em Pastas, Arquivos e Conteúdo.
 4. **Arquivos afetados:** armazenamento do `main.js`, `large-folder-tree.js`, `content-browser.js`, novo `treemap.js`, `overview-comparison.js`.
-5. **Dependências técnicas:** 1.15 e 1.18 (ou motor Node, só com tamanho lógico).
+5. **Dependências técnicas:** 1.16 (ou motor Node, só com tamanho lógico).
 6. **Riscos de regressão:** tamanho dos snapshots, memória do processo principal, desempenho do treemap, acessibilidade do canvas.
 7. **Critérios de aceitação:** limites de tamanho e tempo definidos a partir das medições da 1.15; diferença por pasta correta no corpus.
 8. **Benchmarks:** tamanho e tempo de gravação e leitura da árvore, memória e renderização.
 9. **Migração:** scans sem árvore pedem um novo scan; a comparação por pasta só funciona entre scans com árvore.
 
-## 2.0.0 — Consolidação · ⚪ Planejado
+## 2.0.0 — Consolidação · ⚪ Em pausa
 
 1. **Objetivos:** remover o legado e estabilizar os contratos, sem funcionalidades novas.
 2. **Problemas corrigidos:** dicionário de tradução renderizada removido, campos antigos em português deixam de ser gravados, `scan-snapshots.json` arquivado, configurações v3.
@@ -814,6 +789,6 @@ Relatório e metodologia em [`benchmarks/2026-12-14-baseline-1.14.1.md`](benchma
 4. **Arquivos afetados:** todos, para limpeza.
 5. **Dependências técnicas:** todas as abas migradas.
 6. **Riscos de regressão:** perder a capacidade de restaurar itens antigos. **Proibido por D7.**
-7. **Critérios de aceitação:** zero texto em português na interface em inglês, verificado automaticamente; matriz de atualização a partir da 1.10, 1.14, 1.15 e 1.18.
+7. **Critérios de aceitação:** zero texto em português na interface em inglês, verificado automaticamente; matriz de atualização a partir da 1.10, 1.14, 1.15 e 1.16.
 8. **Testes:** suite completa de ponta a ponta e **interrupção em cada migração**.
 9. **Migração:** downgrade para antes da 1.15 deixa de ser suportado; a leitura de dados antigos continua para sempre.

@@ -19,6 +19,7 @@ const {
 const { resolveBootBackground, resolveBootThemePreference } = require("./boot-theme");
 const { createDurableStore } = require("./durable-store");
 const { createScanStore } = require("./scan-store");
+const { engineFilePath, listVolumes, normalizeEngineMode, selectEngine } = require("./scan-engine");
 const { createAuditLog } = require("./audit-log");
 const { createTaskbarBadgeController } = require("./taskbar-badge");
 const { isSupportedLanguage, resolveInitialLanguage } = require("./system-language");
@@ -85,6 +86,8 @@ try {
 let mainWindow;
 let activeScan = null;
 let scanRevision = 0;
+// The native engine failed in this session: "automatic" stops using it.
+let nativeEngineFailed = false;
 let protectedActionCount = 0;
 let updateDownload = null;
 let autoUpdaterConfigured = false;
@@ -98,7 +101,8 @@ const paths = {
   scanner: path.join(__dirname, "..", "scanner", "scanner.js"),
   renderer: path.join(__dirname, "..", "renderer", "index.html"),
   icon: path.join(__dirname, "..", "assets", "app-icon.ico"),
-  badgeScanComplete: path.join(__dirname, "..", "assets", "badge-scan-complete.png")
+  badgeScanComplete: path.join(__dirname, "..", "assets", "badge-scan-complete.png"),
+  engine: engineFilePath({ isPackaged: app.isPackaged, resourcesPath: process.resourcesPath, appRoot: path.join(__dirname, "..", "..") })
 };
 
 // Every IPC channel goes through this sender check: only the main frame of
@@ -160,6 +164,7 @@ const defaultSettings = {
   largeFolderSize: 2 * 1024 * 1024 * 1024,
   duplicateFileSize: 50 * 1024 * 1024,
   verifyDuplicateHashes: true,
+  scanEngine: "automatic",
   oldFileDays: 90,
   detectNodeModules: true,
   detectBuildCaches: true,
@@ -299,6 +304,7 @@ async function getSettings() {
     ...saved,
     settingsVersion: defaultSettings.settingsVersion,
     theme: resolveBootThemePreference(saved.theme ?? defaultSettings.theme),
+    scanEngine: normalizeEngineMode(saved.scanEngine),
     language: languageResolution.language,
     appearance: normalizeAppearance(saved.appearance),
     ignoredPaths: Array.isArray(saved.ignoredPaths) ? saved.ignoredPaths : defaultSettings.ignoredPaths,
@@ -382,6 +388,14 @@ async function getDrives() {
     const total = stat.blocks * stat.bsize;
     const free = stat.bavail * stat.bsize;
     return [{ letter: root, name: "Sistema", type: "Unknown", total, free, used: total - free, fileSystem: "" }];
+  }
+
+  // A few milliseconds instead of about 2 s of PowerShell, which stays as the
+  // alternative when the helper cannot be used.
+  try {
+    return await listVolumes(paths.engine);
+  } catch (error) {
+    console.warn("DiskSnoop lists the drives with PowerShell:", error.code || error.message);
   }
 
   const script = `
@@ -1711,6 +1725,7 @@ ipcMain.handle("settings:save", (_event, requestedSettings) => queueSettingsSave
     ...nextSettings,
     language: isSupportedLanguage(nextSettings?.language) ? nextSettings.language : current.language,
     theme: resolveBootThemePreference(nextSettings?.theme ?? current.theme),
+    scanEngine: normalizeEngineMode(nextSettings.scanEngine ?? current.scanEngine),
     appearance: normalizeAppearance(nextSettings?.appearance ?? current.appearance),
     update: {
       ...current.update,
@@ -2281,6 +2296,12 @@ ipcMain.handle("scan:start", async (_event, options) => {
         // Fails early, before the snapshot is saved, if the history cannot
         // be read.
         await readRecordList("history.json");
+        const engineUse = message.result.measurement?.engine;
+        // ENGINE_MOUNTED_ROOT: not a failure, only that root needs Node.
+        if (engineUse?.used === "node" && engineUse.requested !== "compatibility" && engineUse.fallbackReason !== "ENGINE_MOUNTED_ROOT" && !nativeEngineFailed && selection.path) {
+          nativeEngineFailed = true;
+          await appendAuditEntry("scan-engine-fallback", { reason: engineUse.fallbackReason }).catch(() => {});
+        }
         const freshDrives = await getDrives();
         if (activeScan !== worker) return;
         const freshDrive = freshDrives.find((item) => item.letter === drive.letter) || drive;
@@ -2334,12 +2355,14 @@ ipcMain.handle("scan:start", async (_event, options) => {
     send("scan:error", { error: "Não foi possível concluir o scan com segurança." });
   });
 
+  const selection = selectEngine({ mode: settings.scanEngine, fileSystem: drive?.fileSystem, failedBefore: nativeEngineFailed, enginePath: paths.engine });
   const installedRoots = installedLocations(inventory?.apps || installedAppsInventory.cachedApps());
   worker.send({
     type: "start",
     payload: {
       drive,
       root: driveRoot,
+      engine: selection,
       settings: {
         ...settings,
         installedRoots,

@@ -76,3 +76,8 @@ latest.yml
 
 # Generated renderer bundle (npm run build)
 src/renderer/dist/
+
+# Native engine (npm run build:engine)
+engine/bin/
+engine/target/
+src/scanner/engines/engine-manifest.json

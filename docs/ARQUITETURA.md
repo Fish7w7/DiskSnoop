@@ -1,4 +1,4 @@
-# Arquitetura do DiskSnoop (1.15.0) e migração a partir da 1.14.1
+# Arquitetura do DiskSnoop (1.16.0) e migração a partir da 1.14.1
 
 Visão de conjunto do que a Foundation Update (1.15.0) mudou por dentro. Os detalhes de cada fase, com evidências, estão em [`ROADMAP.md`](ROADMAP.md); os dados guardados e o comportamento ao voltar para a 1.14.1 estão no [README](../README.md#dados-locais-e-log-de-auditoria).
 
@@ -9,6 +9,7 @@ Visão de conjunto do que a Foundation Update (1.15.0) mudou por dentro. Os deta
 | Principal (Electron, Node) | `src/main/main.js` e módulos de `src/main/` | Janela, IPC validado (`ipc-guard.js`), arquivos de dados, quarentena, atualizações, instância única |
 | Renderer (Chromium, `sandbox: true`, `contextIsolation`) | `src/renderer/` → `dist/renderer.bundle.js` | Interface; só fala com o principal pela API do `preload.js` (`window.diskScope`) |
 | Scanner (processo filho) | `src/scanner/scanner.js` | Percorre o disco e devolve o relatório; não grava nada |
+| Motor nativo (processo filho do scanner, 1.16.0) | `engine/` → `resources\engine\disksnoop-engine.exe` | Lista pastas e lê metadados, somente leitura. Opcional: sem ele, o scanner usa o `fs` do Node. Ver [`MOTOR-NATIVO.md`](MOTOR-NATIVO.md) |
 
 O compartilhado entre principal e renderer fica em `src/shared/codes.js` (códigos canônicos) e em `src/renderer/candidate-space.js` (usado também pelo principal e pelo scanner).
 
@@ -35,6 +36,7 @@ Temporários órfãos (`*.tmp`) só são removidos quando o destino existe, é v
 ## 4. Medição (F6)
 
 - Relatórios com `measurementVersion: 2`: tamanho lógico (`mappedBytes`, como antes), bytes únicos e bytes contados mais de uma vez por hard links (NTFS, identificados por volume e número do arquivo com precisão total).
+- **1.16.0:** com o motor nativo, também os bytes alocados no volume (`allocatedBytes`) e o motor usado (`measurement.engine`). A versão da medição continua 2.
 - Relatórios antigos continuam com a medição v1; a comparação entre scans avisa quando os métodos diferem.
 
 ## 5. Renderer (F2, F7, F8)
