@@ -16,7 +16,7 @@
 Na ordem em que o electron-builder gera os artefatos:
 
 1. `win-unpacked\DiskSnoop.exe` (o app);
-2. `win-unpacked\resources\elevate.exe` (usado pela rechecagem elevada);
+2. `win-unpacked\resources\elevate.exe` (usado pela rechecagem elevada) e, desde a 1.16.0, `win-unpacked\resources\engine\disksnoop-engine.exe` (motor nativo; ver a seção 6);
 3. o desinstalador do NSIS (gerado durante o build do Setup);
 4. `DiskSnoop-Setup-<versão>-x64.exe`;
 5. `DiskSnoop-Portable-<versão>-x64.exe`.
@@ -50,4 +50,10 @@ Na ordem em que o electron-builder gera os artefatos:
 
 - Escolher o provedor e contratar: decisão do mantenedor, fora da 1.15.0.
 - Depois da primeira release assinada, acompanhar a reputação no SmartScreen e documentar no README.
-- O roadmap lista a assinatura como dependência da 1.18.0 (motor nativo, que adiciona outro executável a assinar).
+- A 1.16.0 adiciona outro executável a assinar (o motor nativo) e é distribuída sem assinatura, como as anteriores.
+
+## 6. Motor nativo (1.16.0)
+
+- `disksnoop-engine.exe` não tem assinatura. O app só o inicia se o SHA-256 for o gravado dentro do `app.asar` no build ([`MOTOR-NATIVO.md`](MOTOR-NATIVO.md), seção 5). Isso comprova que é o arquivo daquele build, não a autoria.
+- Um executável novo e sem reputação pode ser bloqueado por antivírus ou pelo Smart App Control. Nesse caso, o scan usa o motor de compatibilidade, e nenhuma proteção é relaxada.
+- **Ao adotar a assinatura:** assinar muda o hash. O motor precisa ser assinado **antes** de `engine-manifest.json` ser gravado e do empacotamento, e o electron-builder não deve assiná-lo de novo. O `verify-package` acusa a divergência.

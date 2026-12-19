@@ -44,6 +44,17 @@ Open the [latest release](https://github.com/Fish7w7/DiskSnoop/releases/latest) 
 9. **Restore an item if needed.** Open **Quarantine → Active**, select the item, and click **Restore**. DiskSnoop uses the recorded original path and stops if an item already exists there.
 10. **Confirm permanent deletion.** In **Quarantine → Active**, verify the original path, click **Delete permanently**, type the word shown in the prompt, and confirm again in the native Windows dialog. DiskSnoop cannot recover items after deletion.
 
+## What's new in 1.16.0
+
+Performance & Native Engine Update: faster scans, with the same cleanup rules and the same quarantine.
+
+* Scans use a read-only **native engine** written in Rust on NTFS drives. In our measurements it was 1.7 to 7.6 times faster than the previous engine, with identical reports ([measurements, in Portuguese](docs/benchmarks/2026-12-18-motor-nativo.md)). It uses slightly more memory.
+* If the native engine can't be used or fails, the scan runs from the beginning with the compatibility engine. You can choose the engine in **Settings → Analysis**.
+* The report shows the **space used on disk**, which accounts for compression, sparse files, and cloud-only files.
+* The app opens faster, and the progress screen uses less CPU and GPU.
+
+Technical details (in Portuguese): [docs/MOTOR-NATIVO.md](docs/MOTOR-NATIVO.md).
+
 ## What's new in 1.15.0
 
 Foundation Update: safer data and more accurate measurements, with no new cleanup features and no visual changes.
@@ -178,6 +189,8 @@ Use Node.js 22.12 or later with npm on Windows. Run these commands from the repo
 npm install
 npm run dev
 ```
+
+The native engine is optional during development: without it, scans use the Node engine. To build it, install Rust (`x86_64-pc-windows-msvc`) and the Visual Studio C++ build tools, then run `npm run build:engine`. `npm run dist` needs it and builds it before packaging.
 
 `npm run dev` and `npm start` first build the renderer bundle (`npm run build`, with esbuild) into `src/renderer/dist/`, which is not versioned.
 
