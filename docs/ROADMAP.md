@@ -37,7 +37,7 @@ Estas regras valem para todas as versões e só mudam com aprovação explícita
 
 | Status | Significado |
 |---|---|
-| ⚪ Planejado | Escopo definido; nada implementado. |
+| ⚪ Em pausa | Possibilidade futura, sem data nem compromisso; nada implementado. |
 | 🟡 Em desenvolvimento | Implementação em andamento. |
 | 🔵 Implementado | Código e testes automatizados concluídos; validação manual pendente. |
 | 🟢 Validado | Testes automatizados, execução real e checklist manual aprovados pelo mantenedor. |
@@ -49,14 +49,14 @@ Estas regras valem para todas as versões e só mudam com aprovação explícita
 |---|---|---|---|
 | 1.14.1 | Security & Stability | 🚀 Publicado (validações manuais pendentes, ver a seção da versão) | — |
 | 1.15.0 | Foundation Update | 🚀 Publicado em 17/12/2026 (validações manuais pendentes, ver a seção da versão) | 1.14.1 |
-| 1.16.0 | Performance & Native Engine Update | 🔵 Implementado: motor nativo adotado e builds candidatos gerados em 18/12/2026. Versão oficial, validações manuais, CI e publicação pendentes | 1.15.0 |
-| Futuro | Intelligent Cleanup e Storage Explorer, sem data | ⚪ Planejado | 1.16.0 |
-| 2.0.0 | Consolidação | ⚪ Planejado | todas |
+| 1.16.0 | Performance & Native Engine Update | 🔵 Implementado: versão 1.16.0 definida e builds oficiais gerados em 18/12/2026. Validações manuais, CI e publicação pendentes | 1.15.0 |
+| Sem versão | Intelligent Cleanup e Storage Explorer: possibilidades, sem compromisso de implementação | ⚪ Em pausa | 1.16.0 |
+| 2.0.0 | Consolidação: possibilidade, sem compromisso de implementação | ⚪ Em pausa | todas |
 
 **Ordem:** o motor nativo, do qual o Storage Explorer depende (tamanho alocado, identidade dos arquivos e detecção de nuvem), foi antecipado para a 1.16.0.
 
 ```
-1.14.1 ─► 1.15 ─► 1.16 (com o motor nativo) ─► futuro, sem data
+1.14.1 ─► 1.15 ─► 1.16 (com o motor nativo) ─► pausa por tempo indeterminado
 ```
 
 ## Classificação das evidências
@@ -724,7 +724,7 @@ Migração da quarentena (o mais grave); caminho do `index.html` validado pelo `
 Relatório e metodologia em [`benchmarks/2026-12-14-baseline-1.14.1.md`](benchmarks/2026-12-14-baseline-1.14.1.md). Ferramentas em [`../bench/`](../bench/).
 
 
-## 1.16.0 — Performance & Native Engine Update · 🔵 Implementado (candidatos gerados; publicação pendente)
+## 1.16.0 — Performance & Native Engine Update · 🔵 Implementado (builds oficiais gerados; publicação pendente)
 
 **Decisão do mantenedor (18/12/2026):** antecipar para a 1.16.0 o motor nativo previsto para a 1.18.0 e encerrar a sequência de fases longas. Detalhes em [`MOTOR-NATIVO.md`](MOTOR-NATIVO.md); medições em [`benchmarks/2026-12-18-motor-nativo.md`](benchmarks/2026-12-18-motor-nativo.md).
 
@@ -739,15 +739,17 @@ Relatório e metodologia em [`benchmarks/2026-12-14-baseline-1.14.1.md`](benchma
 
 **Não feito, de propósito:** hash de duplicados em etapas, progresso por bytes, IDs de pastas grandes independentes da ordem e fila paralela no scanner Node (redundante com o nativo). A espera de cerca de 2 s pela detecção de apps e pastas sincronizadas no primeiro scan continua, porque as proteções dependem dela.
 
-**Validação (18/12/2026):** 325 testes unitários (324 passaram e 1 foi pulado, porque exige elevação), 14 de 14 testes no app empacotado, 16 de 16 verificações do Portable, conteúdo do Setup idêntico ao app testado e mutações do scanner, dos hard links e do motor detectadas pelos testes. Com o motor adulterado, o app empacotado fez o scan com o Node.
+**Validação dos builds oficiais (18/12/2026):** 327 testes unitários (326 passaram e 1 foi pulado, porque exige elevação), 15 de 15 testes no app empacotado, 16 de 16 verificações do Portable, e conteúdo do Setup e do Portable idêntico ao app testado. O motor nativo funcionou no Portable; com o motor adulterado, os arquivos extraídos dos dois pacotes fizeram o scan com o Node.
 
-**Pendente:** definir a versão oficial, gerar os builds finais, CI no GitHub, publicação e validações manuais (instalação e desinstalação do Setup numa VM, atualização real 1.15.0 → 1.16.0, comportamento de antivírus e SmartScreen com o novo executável, revisão visual, volumes não NTFS e exclusão elevada).
+**Cobertura do scan:** volumes montados numa pasta e pastas só na nuvem não são lidos pelo motor nativo, aparecem em **Itens sem acesso** com o motivo e ficam fora da rechecagem elevada.
 
-# Futuro (sem data)
+**Pendente:** CI no GitHub, publicação e validações manuais (instalação e desinstalação do Setup numa VM, atualização real 1.15.0 → 1.16.0, comportamento de antivírus e SmartScreen com o novo executável, revisão visual, volumes não NTFS, volume real montado numa pasta, pasta real do OneDrive só na nuvem e exclusão elevada).
 
-O DiskSnoop é considerado estável e utilizável a partir da 1.16.0. Os itens abaixo são opcionais.
+# Possibilidades futuras (desenvolvimento em pausa)
 
-## Intelligent Cleanup · ⚪ Planejado
+**Decisão do mantenedor (18/12/2026):** depois da publicação da 1.16.0, o desenvolvimento ativo do DiskSnoop fica pausado por tempo indeterminado. Os itens abaixo são só possibilidades, sem data e sem compromisso de implementação.
+
+## Intelligent Cleanup · ⚪ Em pausa
 
 1. **Objetivos:** recomendações mais úteis e mais explicadas, sem afrouxar proteções.
 2. **Problemas corrigidos:** Sobras de Apps limitada a 2 GB ou mais, duplicados só para leitura, espaço "liberado" que não foi liberado, protocolo de IA só em português.
@@ -767,7 +769,7 @@ O DiskSnoop é considerado estável e utilizável a partir da 1.16.0. Os itens a
 8. **Testes:** suite de regras, integração em lote, **interrupção durante movimentação em lote**, paridade de i18n.
 9. **Migração:** `CLEANUP_CONTEXT_VERSION` vai para 4; relatórios antigos ficam só para leitura.
 
-## Storage Explorer · ⚪ Planejado
+## Storage Explorer · ⚪ Em pausa
 
 1. **Objetivos:** ver onde está o espaço, o que mudou e o que pode ser removido.
 2. **Problemas corrigidos:** tamanhos de pasta descartados e medidos de novo depois; ausência de mapa visual.
@@ -779,7 +781,7 @@ O DiskSnoop é considerado estável e utilizável a partir da 1.16.0. Os itens a
 8. **Benchmarks:** tamanho e tempo de gravação e leitura da árvore, memória e renderização.
 9. **Migração:** scans sem árvore pedem um novo scan; a comparação por pasta só funciona entre scans com árvore.
 
-## 2.0.0 — Consolidação · ⚪ Planejado
+## 2.0.0 — Consolidação · ⚪ Em pausa
 
 1. **Objetivos:** remover o legado e estabilizar os contratos, sem funcionalidades novas.
 2. **Problemas corrigidos:** dicionário de tradução renderizada removido, campos antigos em português deixam de ser gravados, `scan-snapshots.json` arquivado, configurações v3.

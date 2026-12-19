@@ -1,5 +1,3 @@
-<!-- RASCUNHO: preencher bytes e SHA-256 com os builds oficiais da 1.16.0 antes de publicar. -->
-
 ## Português (Brasil)
 
 A 1.16.0 (Performance & Native Engine Update) deixa o scan e a abertura do aplicativo bem mais rápidos. As regras de limpeza, as proteções e a quarentena não mudaram.
@@ -26,7 +24,8 @@ A 1.16.0 (Performance & Native Engine Update) deixa o scan e a abertura do aplic
 - O motor nativo usa mais memória: de 8 a 49 MB a mais nas medições.
 - O executável do motor, como os demais, não tem assinatura de código. Um antivírus ou uma política do Windows pode bloqueá-lo. Nesse caso, o scan usa o motor de compatibilidade, que não mede o espaço ocupado no disco.
 - O primeiro scan depois de abrir ainda pode esperar cerca de 2 s pela detecção de aplicativos instalados e pastas sincronizadas, de que as proteções dependem.
-- Volumes montados dentro de uma pasta não são percorridos pelo motor nativo.
+- O motor nativo não lê volumes montados dentro de uma pasta nem abre pastas que estão só na nuvem. Elas aparecem em **Itens sem acesso**, com o motivo. Para analisar um volume montado, use a letra dele ou o motor Compatibilidade.
+- O espaço ocupado no disco soma só os arquivos lidos, e fica abaixo do espaço usado que o Windows mostra.
 
 ### Como atualizar
 
@@ -37,8 +36,10 @@ A 1.16.0 (Performance & Native Engine Update) deixa o scan e a abertura do aplic
 
 | Arquivo | Bytes | SHA-256 |
 |---|---:|---|
-| `DiskSnoop-Portable-1.16.0-x64.exe` | — | — |
-| `DiskSnoop-Setup-1.16.0-x64.exe` | — | — |
+| `DiskSnoop-Portable-1.16.0-x64.exe` | 91.965.107 | `030c06b86a64668179ed1bda177ccd53535c97c98e223f051c2e4d05e420306c` |
+| `DiskSnoop-Setup-1.16.0-x64.exe` | 92.246.567 | `f35e1f9f8a69955f53c172a43aca3283a6162d44749a6c3a6c946cc2a86bd152` |
+
+A lista completa, com o blockmap, está no `SHA256SUMS.txt` da release. No PowerShell: `Get-FileHash .\DiskSnoop-Setup-1.16.0-x64.exe -Algorithm SHA256`.
 
 ## English
 
@@ -66,7 +67,8 @@ A 1.16.0 (Performance & Native Engine Update) deixa o scan e a abertura do aplic
 - The native engine uses more memory: 8 to 49 MB more in our measurements.
 - Like the other executables, the engine isn't code-signed. Antivirus software or a Windows policy may block it. In that case, scans use the compatibility engine, which doesn't measure the space used on disk.
 - The first scan after startup may still wait about 2 s for the detection of installed apps and synced folders, which the protections depend on.
-- The native engine doesn't enter volumes mounted inside a folder.
+- The native engine doesn't read volumes mounted inside a folder or open cloud-only folders. They're listed under **Inaccessible items** with the reason. To scan a mounted volume, use its drive letter or the Compatibility engine.
+- The space used on disk adds up only the files that were read, so it's lower than the used space Windows shows.
 
 ### How to update
 
@@ -77,5 +79,7 @@ A 1.16.0 (Performance & Native Engine Update) deixa o scan e a abertura do aplic
 
 | File | Bytes | SHA-256 |
 |---|---:|---|
-| `DiskSnoop-Portable-1.16.0-x64.exe` | — | — |
-| `DiskSnoop-Setup-1.16.0-x64.exe` | — | — |
+| `DiskSnoop-Portable-1.16.0-x64.exe` | 91,965,107 | `030c06b86a64668179ed1bda177ccd53535c97c98e223f051c2e4d05e420306c` |
+| `DiskSnoop-Setup-1.16.0-x64.exe` | 92,246,567 | `f35e1f9f8a69955f53c172a43aca3283a6162d44749a6c3a6c946cc2a86bd152` |
+
+The full list, including the blockmap, is in the release's `SHA256SUMS.txt`. In PowerShell: `Get-FileHash .\DiskSnoop-Setup-1.16.0-x64.exe -Algorithm SHA256`.
