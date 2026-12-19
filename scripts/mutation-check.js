@@ -14,6 +14,9 @@ const { spawnSync } = require("node:child_process");
 
 const ROOT = path.resolve(__dirname, "..");
 const WORK = path.join(ROOT, "tmp", "mutation");
+// engine: without the built engine its tests are skipped. scripts: the
+// tests use the paths of build-engine.js.
+const COPIED = ["src", "tests", "bench/lib", "package.json", "engine", "scripts"];
 
 const MUTATIONS = [
   // Durable writes (src/main/durable-store.js)
@@ -79,12 +82,12 @@ const MUTATIONS = [
   { id: "H4", what: "unreliable volumes are deduplicated", file: "src/scanner/hardlinks.js", find: "    if (!reliable) {", replace: "    if (false) {", tests: ["tests/hardlinks.test.js"] },
   { id: "H5", what: "BigInt stat not checked against the first lstat", file: "src/scanner/hardlinks.js", find: "  if (Number(bigStat.size) !== stat.size || Number(bigStat.nlink) !== stat.nlink) return null;\n", replace: "", tests: ["tests/hardlinks.test.js"] },
   { id: "H6", what: "any file system counts as reliable", file: "src/scanner/hardlinks.js", find: "return String(fileSystem || \"\").trim().toUpperCase() === \"NTFS\";", replace: "return true;", tests: ["tests/hardlinks.test.js"] },
-  { id: "H7", what: "scanner does not look up hard links", file: "src/scanner/scanner.js", find: "    if (stat.nlink > 1) await trackHardLink(dirPath, (dirKey ||= candidateSpace.pathKey(dirPath)), entry.name, stat);\n", replace: "", tests: ["tests/hardlinks.test.js"] },
-  { id: "H8", what: "unique bytes reported as the logical size", file: "src/scanner/scanner.js", find: "        uniqueBytes: state.mappedBytes - state.hardLinks.ledger.excludedBytes,", replace: "        uniqueBytes: state.mappedBytes,", tests: ["tests/hardlinks.test.js"] },
-  { id: "H9", what: "folders keep no unique size", file: "src/scanner/scanner.js", find: "    state.largeFolders.forEach(withUniqueSize);\n", replace: "", tests: ["tests/hardlinks.test.js"] },
+  { id: "H7", what: "scanner does not look up hard links", file: "src/scanner/scanner.js", find: "    if (stat.nlink > 1) counted = await trackHardLink(dirPath, (dirKey ||= candidateSpace.pathKey(dirPath)), entry, stat);\n", replace: "", tests: ["tests/hardlinks.test.js"] },
+  { id: "H8", what: "unique bytes reported as the logical size", file: "src/scanner/scanner.js", find: "      uniqueBytes: state.mappedBytes - state.hardLinks.ledger.excludedBytes,", replace: "      uniqueBytes: state.mappedBytes,", tests: ["tests/hardlinks.test.js"] },
+  { id: "H9", what: "folders keep no unique size", file: "src/scanner/scanner.js", find: "  state.largeFolders.forEach(withUniqueSize);\n", replace: "", tests: ["tests/hardlinks.test.js"] },
   { id: "H10", what: "reports without measurementVersion are read as version 2", file: "src/shared/codes.js", find: "    if (measurementVersion(result) < 2) return null;\n", replace: "", tests: ["tests/hardlinks.test.js"] },
   { id: "H11", what: "partial unique bytes compared", file: "src/shared/codes.js", find: "      uniqueComparable: Boolean(a && b && a.uniqueBytesStatus === \"exact\" && b.uniqueBytesStatus === \"exact\")", replace: "      uniqueComparable: Boolean(a && b && a.identityReliable && b.identityReliable)", tests: ["tests/hardlinks.test.js"] },
-  { id: "H12", what: "mappedBytes no longer logical", file: "src/scanner/scanner.js", find: "      mappedBytes: state.mappedBytes,\n      // Since 1.15 (F6).", replace: "      mappedBytes: state.mappedBytes - state.hardLinks.ledger.excludedBytes,\n      // Since 1.15 (F6).", tests: ["tests/hardlinks.test.js"] },
+  { id: "H12", what: "mappedBytes no longer logical", file: "src/scanner/scanner.js", find: "    mappedBytes: state.mappedBytes,\n    // Since 1.15 (F6).", replace: "    mappedBytes: state.mappedBytes - state.hardLinks.ledger.excludedBytes,\n    // Since 1.15 (F6).", tests: ["tests/hardlinks.test.js"] },
   { id: "H13", what: "the scanner never reads BigInt ids", file: "src/scanner/scanner.js", find: "  if (state.hardLinks.reliable && needsBigIntStat(stat)) {", replace: "  if (false) {", tests: ["tests/hardlinks.test.js"] },
   { id: "H14", what: "path separator sorted before other characters", file: "src/scanner/hardlinks.js", find: "index === dir.length ? 92 :", replace: "index === dir.length ? 0 :", tests: ["tests/hardlinks.test.js"] },
   { id: "H15", what: "no tie-break between paths with the same key", file: "src/scanner/hardlinks.js", find: "\n    || compareJoinedKeys(a.dir, a.name, b.dir, b.name);", replace: "; // no tie-break", tests: ["tests/hardlinks.test.js"] },
@@ -102,7 +105,13 @@ const MUTATIONS = [
   { id: "L1", what: "lit-html regions translated by the rendered-text translator", file: "src/renderer/i18n.js", find: "    return element.getAttribute?.(\"translate\") === \"no\" || element.hasAttribute?.(MANAGED_ATTRIBUTE) === true;", replace: "    return element.getAttribute?.(\"translate\") === \"no\";", tests: ["tests/i18n-data.test.js"], extra: [["  const PROTECTED_SELECTOR = '[translate=\"no\"], [data-i18n-managed]';","  const PROTECTED_SELECTOR = '[translate=\"no\"]';"]] },
   { id: "L2", what: "data in tab messages bound without the data mark", file: "src/renderer/tabs/shared.js", find: "(part.param ? html`<bdi translate=\"no\">${part.value}</bdi>` : part.text)", replace: "(part.param ? part.value : part.text)", tests: ["tests/tabs.test.js"] },
   { id: "L3", what: "history cards keyed by position", file: "src/renderer/tabs/history-data.js", find: "    const key = id && !seen.has(id) ? id : `${id}#${index}`;", replace: "    const key = String(index);", tests: ["tests/tabs.test.js"] },
-  { id: "L4", what: "tab root without the i18n marker", file: "src/renderer/tabs/index.js", find: "  root.setAttribute(window.diskSnoopI18n.MANAGED_ATTRIBUTE, id);\n", replace: "", tests: ["tests/tabs.test.js"] }
+  { id: "L4", what: "tab root without the i18n marker", file: "src/renderer/tabs/index.js", find: "  root.setAttribute(window.diskSnoopI18n.MANAGED_ATTRIBUTE, id);\n", replace: "", tests: ["tests/tabs.test.js"] },
+  // 1.16: native engine
+  { id: "E1", what: "the native engine starts without checking its hash", file: "src/scanner/engines/engine-binary.js", find: "  if (crypto.createHash(\"sha256\").update(content).digest(\"hex\") !== manifest.sha256) throw new EngineError(\"ENGINE_INTEGRITY\");\n", replace: "", tests: ["tests/engine.test.js"] },
+  { id: "E2", what: "partial native results are kept by the fallback", file: "src/scanner/scanner.js", find: "  state = createState();\n  state.candidateRunId", replace: "  state.candidateRunId", tests: ["tests/engine.test.js"] },
+  { id: "E3", what: "an engine failure fails the scan", file: "src/scanner/scanner.js", find: "if (!(error instanceof EngineError) || cancelled) throw error;", replace: "throw error;", tests: ["tests/engine.test.js"] },
+  { id: "E4", what: "cloud-only files are not protected", file: "src/scanner/scanner.js", find: "      : stat.cloud ? \"cloudSync\"\n", replace: "", tests: ["tests/engine.test.js"] },
+  { id: "E5", what: "allocated bytes counted once per link", file: "src/scanner/scanner.js", find: " && counted !== \"deduplicated\"", replace: "", tests: ["tests/engine.test.js"] }
 ];
 
 function copy(from, to) {
@@ -119,7 +128,7 @@ function applyEdit(text, find, replace, label) {
 }
 
 function testCopy(dir, tests) {
-  return spawnSync(process.execPath, ["--test", "--test-reporter=tap", "--test-timeout=120000", ...tests], { cwd: dir, encoding: "utf8", windowsHide: true, timeout: 600000 });
+  return spawnSync(process.execPath, ["--test", "--test-reporter=tap", "--test-timeout=120000", ...tests], { cwd: dir, encoding: "utf8", windowsHide: true, timeout: 600000, maxBuffer: 256 * 1024 * 1024 });
 }
 
 // The same tests on an unchanged copy must pass first: otherwise a mutation
@@ -127,7 +136,7 @@ function testCopy(dir, tests) {
 function checkBaseline(selected) {
   const dir = path.join(WORK, "baseline");
   fs.rmSync(dir, { recursive: true, force: true });
-  for (const item of ["src", "tests", "bench/lib", "package.json"]) copy(item, dir);
+  for (const item of COPIED) copy(item, dir);
   const tests = [...new Set(selected.flatMap((mutation) => mutation.tests))];
   const result = testCopy(dir, tests);
   fs.rmSync(dir, { recursive: true, force: true });
@@ -140,7 +149,7 @@ function checkBaseline(selected) {
 function run(mutation) {
   const dir = path.join(WORK, mutation.id);
   fs.rmSync(dir, { recursive: true, force: true });
-  for (const item of ["src", "tests", "bench/lib", "package.json"]) copy(item, dir);
+  for (const item of COPIED) copy(item, dir);
   const target = path.join(dir, mutation.file);
   let text = fs.readFileSync(target, "utf8");
   text = applyEdit(text, mutation.find, mutation.replace, mutation.id);

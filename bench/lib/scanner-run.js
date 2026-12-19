@@ -66,7 +66,12 @@ async function runScanner({ scannerPath, root, keepResult = false, fileSystem = 
     child.stderr.on("data", (chunk) => { stderr += chunk; });
     child.on("message", (message) => {
       if (message?.type === "bench-metrics") metrics = message.payload;
-      if (message?.type === "error") reject(new Error(`Scanner error: ${message.payload?.error}`));
+      if (message?.type === "error") {
+        reject(new Error(`Scanner error: ${message.payload?.error}`));
+        // Otherwise the scanner keeps this process alive. With onChild, the
+        // caller watches how the scanner ends by itself.
+        if (!onChild && child.connected) child.disconnect();
+      }
       if (message?.type === "done") {
         const wallMs = Number(process.hrtime.bigint() - startedAt) / 1e6;
         const result = message.result;

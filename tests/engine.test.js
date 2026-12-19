@@ -144,6 +144,18 @@ test("arquivo esparso: o espaço alocado é o real, não o lógico", options, as
   assert.ok(result.measurement.allocatedBytes < MB, `alocado: ${result.measurement.allocatedBytes}`);
 });
 
+test("hard links: o espaço alocado conta cada arquivo uma vez", options, async (t) => {
+  const dir = tempDir(t, "engine-links");
+  write(path.join(dir, "a", "um.bin"), MB);
+  fs.mkdirSync(path.join(dir, "b"));
+  for (const name of ["dois.bin", "tres.bin"]) fs.linkSync(path.join(dir, "a", "um.bin"), path.join(dir, "b", name));
+  const { mappedBytes, measurement } = await scan(dir, { mode: "native" });
+  assert.equal(mappedBytes, 3 * MB);
+  assert.equal(measurement.uniqueBytes, MB);
+  assert.equal(measurement.allocatedBytes, MB);
+  assert.equal(measurement.allocatedBytesStatus, "exact");
+});
+
 test("conteúdo que não está no disco: protegido, sem hash, e a pasta não é aberta", options, async (t) => {
   const root = tempDir(t, "engine-cloud");
   // FILE_ATTRIBUTE_OFFLINE can be set on ordinary files.
