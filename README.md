@@ -53,35 +53,6 @@ Performance & Native Engine Update: scans mais rápidos, com as mesmas regras de
 
 Detalhes técnicos: [docs/MOTOR-NATIVO.md](docs/MOTOR-NATIVO.md).
 
-## Novidades da versão 1.15.0
-
-Foundation Update: dados mais seguros e medições mais exatas, sem recursos novos de limpeza e sem mudança visual.
-
-* Configurações, histórico, relatórios e quarentena são gravados de forma atômica. Uma queda de energia no meio de uma gravação deixa a versão anterior ou a nova, nunca um arquivo pela metade.
-* Cada relatório de scan fica num arquivo compactado próprio. O histórico abre lendo só o índice, mesmo com muitos relatórios grandes.
-* Hard links deixam de inflar o total do scan. O relatório mostra também os **bytes únicos** e os bytes contados mais de uma vez, que não são espaço liberável.
-* Em inglês, nomes de arquivos, pastas e caminhos não são mais traduzidos por engano. Números e datas seguem o idioma escolhido.
-* Configurações, Histórico e Atualização atualizam só o que muda na tela, mantendo o foco e a rolagem.
-* A 1.15.0 lê os dados das versões 1.10.0 a 1.14.1, e voltar para a 1.14.1 continua seguro (veja [Dados locais e log de auditoria](#dados-locais-e-log-de-auditoria)).
-
-Detalhes técnicos: [docs/ARQUITETURA.md](docs/ARQUITETURA.md).
-
-## Novidades da versão 1.14.1
-
-Versão de segurança e estabilidade, sem recursos novos.
-
-* Pastas sincronizadas com a nuvem (OneDrive, Dropbox, Google Drive e outras) ficam protegidas, porque mover um item delas para a quarentena também o apagaria da nuvem. Quando o DiskSnoop não consegue confirmar quais pastas são sincronizadas, mover para a quarentena e a verificação de duplicados por hash ficam bloqueados. Um aviso explica o motivo e oferece **Repetir detecção**, sem reiniciar o aplicativo.
-* As atualizações baixadas pelo aplicativo são conferidas com o `SHA256SUMS.txt` da release antes de serem salvas e novamente antes de serem abertas.
-* Uma restauração, movimentação entre discos ou exclusão permanente interrompida (por queda de energia, por exemplo) é reconhecida no início seguinte. O DiskSnoop conclui a operação quando consegue comprovar que o arquivo é o mesmo; caso contrário, o item fica bloqueado para revisão.
-* Apenas uma janela do DiskSnoop fica aberta: abrir o aplicativo de novo traz a janela existente para a frente.
-* **Abrir** em um arquivo mostra o arquivo no Explorador em vez de executá-lo.
-
-## Novidades da versão 1.14.0
-
-* Escolha o idioma na tela de boas-vindas ou nas Configurações. O DiskSnoop usa um idioma compatível do sistema na primeira execução e lembra sua escolha.
-* A detecção contextual explica por que um item apareceu, onde a evidência foi encontrada e o impacto de mover o item.
-* A quarentena revalida os itens antes de mover, verifica o destino ao restaurar e pede confirmação nativa para excluir definitivamente. A simulação e o Histórico distinguem os tamanhos estimados da variação medida de espaço livre.
-
 ---
 
 ## O que ele faz
